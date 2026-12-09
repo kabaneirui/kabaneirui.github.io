@@ -1,0 +1,53 @@
+/* Additive growth UI; collectibles are local SVG overlays on the original rabbit. */
+.affection-summary { padding:13px 15px; margin:0 0 21px; border:1px solid #d5dbc9; border-radius:9px; background:#fffdf580; }
+.affection-summary > div { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:11px; color:#7d8c70; }
+.affection-summary strong { font:11px var(--mono); color:#8e789b; }
+.affection-summary progress { display:block; width:100%; height:6px; margin:11px 0 8px; border:0; border-radius:8px; background:#e5dfeb; accent-color:#bba2c7; }
+.affection-summary progress::-webkit-progress-bar { background:#e5dfeb; border-radius:8px; }
+.affection-summary progress::-webkit-progress-value { background:#bba2c7; border-radius:8px; }
+.affection-summary progress::-moz-progress-bar { background:#bba2c7; border-radius:8px; }
+.affection-summary p { margin:0; font-size:9px; line-height:1.8; color:#909580; }
+#pet-growth-stage { color:#80708d; }
+.collection-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:3px; }
+.collection-heading .section-eyebrow { font-size:8px; letter-spacing:1px; }
+.collection-heading h3 { font-size:17px; margin:8px 0 0; }
+.collection-heading > span { flex-shrink:0; padding:7px 9px; border-radius:20px; background:#eee8f2; font:10px var(--mono); color:#93839d; }
+.pet-collection { display:grid; gap:9px; margin-top:16px; }
+.collection-card { display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:11px; align-items:center; padding:12px; border:1px solid #dde2d2; border-radius:10px; background:#fffdf5; }
+.collection-card > img { width:45px; height:45px; padding:5px; border-radius:12px; background:#f4f0e6; }
+.collection-card h4 { font-size:12px; margin:0 0 4px; font-weight:600; }
+.collection-card p { font-size:10px; color:#919981; line-height:1.65; margin:0 0 4px; }
+.collection-card small { color:#9e8aa8; font-size:9px; line-height:1.6; display:block; }
+.collection-card button { min-height:34px; padding:7px 10px; font-size:10px; color:#6e815e; border:1px solid #d6deca; background:#eff3e7; border-radius:6px; white-space:nowrap; }
+.collection-card.is-equipped { border-color:#bdcaaa; background:#f2f5e9; }
+.collection-card.is-equipped button { background:#e2eacb; border-color:#bdcaaa; }
+.collection-card.is-locked > img { opacity:.45; filter:saturate(.3); }
+.collection-card button:disabled { color:#a2a697; background:#f4f3ed; border-color:#e5e5da; cursor:not-allowed; }
+.collection-play-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.collection-play-actions button, .desktop-pet-play-gift { min-height:34px; padding:8px 10px; border:1px solid #d5c9e0; border-radius:7px; background:#f1ebf6; color:#8b7899; font-size:10px; }
+.collection-play-actions button:disabled { opacity:.6; cursor:not-allowed; }
+.collection-message { font-size:10px; line-height:1.8; color:#8b7899; min-height:18px; margin:12px 0; }
+.collection-rules { font-size:10px; line-height:1.8; color:#919a82; }
+.collection-rules summary { cursor:pointer; padding:5px 0; color:#7d8e71; }
+.collection-rules p { margin:8px 0 0; }
+.desktop-pet-affection { margin:-3px 0 12px; padding:7px 9px; border-radius:6px; background:#f1ebf4; color:#9683a1; font-size:10px; line-height:1.6; }
+.desktop-pet-play-gift { display:block; width:100%; margin-top:9px; }
+.desktop-pet-menu-links { flex-wrap:wrap; }
+.desktop-pet-menu-links button { flex:1 1 40%; }
+.pet-gift-accessory, .pet-gift-toy { position:absolute; pointer-events:none; filter:drop-shadow(0 2px 1px #7a6d6e19); }
+.pet-gift-accessory { top:23%; left:25%; width:15%; height:15%; transform:rotate(-12deg); }
+.pet-gift-accessory[data-gift="moon-pin"] { top:61%; left:43%; width:15%; height:15%; transform:rotate(8deg); }
+.pet-gift-toy { bottom:0; right:0; width:29%; height:29%; transform:rotate(8deg); }
+.pet-gift-toy[data-gift="carrot"] { width:32%; height:32%; right:0; bottom:0; transform:rotate(-8deg); }
+.desktop-pet:not([data-pose="idle"]):not([data-pose="happy"]):not([data-pose="blink"]):not([data-pose="look"]) .pet-gift-accessory { display:none; }
+.pet-gift-hearts { display:none; }
+.desktop-pet.has-heart-gift.is-gift-reacting .pet-gift-hearts { display:block; }
+.pet-gift-hearts > span { position:absolute; top:15%; left:8%; color:#d4a0b7; font-size:23px; animation:gift-hearts 2.2s ease-out 1 both; }
+.pet-gift-hearts > span:nth-child(2) { left:72%; top:24%; font-size:19px; animation-delay:.15s; }
+.pet-gift-hearts > span:nth-child(3) { left:62%; top:3%; font-size:15px; animation-delay:.25s; }
+.desktop-pet.is-playing-gift .pet-gift-toy { animation:gift-roll 1.1s ease-in-out 2; }
+@keyframes gift-roll { 0%,100% { transform:translateX(0) rotate(8deg); } 50% { transform:translateX(-26px) rotate(-55deg) translateY(-4px); } }
+@keyframes gift-hearts { 0% { transform:translateY(5px) scale(.65); opacity:0; } 20%,75% { opacity:1; } 100% { transform:translateY(-16px) scale(1.1); opacity:0; } }
+@media(max-width:600px) { .pet-tabs { gap:6px; } .pet-tabs button { padding:12px 3px; font-size:10px; } }
+@media(max-width:360px) { .collection-card { grid-template-columns:35px minmax(0,1fr) auto; gap:7px; padding:10px 8px; } .collection-card > img { width:34px; height:34px; padding:3px; } .collection-card button { padding:6px; font-size:9px; } .collection-heading { gap:6px; } .collection-heading .section-eyebrow { font-size:7px; letter-spacing:0; } .pet-tabs button { font-size:9px; } }
+@media(prefers-reduced-motion:reduce) { .desktop-pet.is-playing-gift .pet-gift-toy, .pet-gift-hearts > span { animation:none!important; } }

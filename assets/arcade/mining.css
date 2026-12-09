@@ -1,0 +1,30 @@
+/* Four little cabinets share a two-by-two game shelf, including on narrow screens. */
+.game-switcher { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.game-choice { width:100%; }
+/* The old floating sticker must not cover the fourth game selector. */
+.arcade-wrap > .cabinet-sticker { display:none; }
+.mining-cabinet { background:#eee5cd; box-shadow:7px 8px 0 #d6dfcb; }
+.mining-heading-carrot { width:40px; height:40px; transform:rotate(12deg); }
+.mining-scoreboard { display:grid; grid-template-columns:1fr 1fr; gap:7px 16px; margin:0 0 12px; font-size:10px; color:#948464; }
+.mining-scoreboard strong { font:500 12px var(--mono); color:#596d52; padding-left:4px; }
+.mining-screen { background:#fbf7ea; }
+.mining-stage { position:relative; overflow:hidden; border:1px solid #d8d5bc; border-radius:5px; background:#f3ead4; }
+#mining-board { display:block; width:100%; height:auto; aspect-ratio:360 / 440; touch-action:manipulation; outline-offset:-3px; }
+#mining-board:focus-visible { outline:2px dashed #8ba071; }
+.mining-overlay { position:absolute; inset:34% 6% auto; padding:18px 11px; border:1px solid #dbd8c3; border-radius:12px; background:#fffdf4f2; text-align:center; pointer-events:none; box-shadow:0 4px 20px #4a563914; }
+.mining-overlay > span { font:8px var(--mono); letter-spacing:1.6px; color:#ab936e; }
+.mining-overlay h3 { margin:10px 0 8px; font-size:17px; line-height:1.5; color:#697956; }
+.mining-overlay p { white-space:pre-line; margin:0; font-size:10px; line-height:1.7; color:#998a70; }
+.mining-timer { height:4px; margin:0 0 12px; border-radius:4px; overflow:hidden; background:#d9d1b7; }
+.mining-timer-fill { display:block; height:100%; background:#92a679; transform-origin:left; }
+.mining-timer.is-low .mining-timer-fill { background:#c89570; }
+.mining-cabinet .screen-bottom { gap:8px; }
+.mining-aim { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mining-fire { width:100%; min-height:43px; margin:12px 0 0; padding:10px; border:1px solid #bdaf84; border-radius:7px; background:#fff9e9; color:#7b6c45; font-size:12px; font-weight:600; touch-action:manipulation; }
+.mining-fire:not(:disabled):active { background:#e7d8ac; }
+.mining-fire:disabled { opacity:.58; cursor:default; }
+.mining-cabinet .game-status { min-height:32px; margin:9px 0; font-size:10px; }
+.mining-cabinet .cabinet-bottom { font-size:8px; flex-wrap:wrap; gap:8px; }
+@media(min-width:801px) and (max-height:850px) { .mining-stage { max-width:245px; margin:0 auto; } .mining-overlay { padding:13px 8px; } .mining-overlay h3 { font-size:15px; } }
+@media(max-width:420px) { .mining-cabinet { box-shadow:5px 6px 0 #d6dfcb; } .game-choice { font-size:11px; } }
+@media(max-width:360px) { .mining-overlay { padding:12px 7px; inset:31% 5% auto; } .mining-overlay h3 { font-size:14px; } .mining-overlay p { font-size:9px; } .mining-scoreboard { font-size:9px; gap:7px 10px; } .mining-cabinet .cabinet-bottom { font-size:7px; } }

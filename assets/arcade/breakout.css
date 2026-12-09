@@ -1,0 +1,25 @@
+/* A third, action-oriented cabinet. All drawing is local canvas vector art. */
+.breakout-cabinet { background:#e9e1ed; box-shadow:7px 8px 0 #d6dfcb; }
+.breakout-heading-ball { color:#a58db4; font-size:39px; line-height:1; transform:rotate(-18deg); }
+.breakout-scoreboard { display:flex; gap:10px; justify-content:space-between; margin:0 0 12px; font-size:10px; color:#877994; }
+.breakout-scoreboard strong { font:500 12px var(--mono); color:#626f57; padding-left:3px; }
+.breakout-screen { background:#faf8f0; }
+.breakout-stage { position:relative; overflow:hidden; border:1px solid #d5dccc; border-radius:5px; background:#fbfaf2; }
+#breakout-board { width:100%; height:auto; aspect-ratio:360 / 420; display:block; touch-action:none; outline-offset:-3px; }
+#breakout-board:focus-visible { outline:2px dashed #8ba071; }
+.breakout-overlay { position:absolute; inset:38% 7% auto; border:1px solid #d8decd; border-radius:12px; padding:19px 10px; background:#fffdf5ef; text-align:center; box-shadow:0 4px 20px #4a563914; pointer-events:none; }
+.breakout-overlay > span { color:#a298ae; font:8px var(--mono); letter-spacing:1.5px; }
+.breakout-overlay h3 { margin:12px 0 8px; font-size:17px; line-height:1.5; color:#687a59; }
+.breakout-overlay p { margin:0; font-size:9px; line-height:1.7; color:#97a088; }
+.breakout-screen .screen-bottom { justify-content:space-between; }
+.breakout-controls { display:flex; align-items:center; gap:12px; margin:12px 0 0; }
+.breakout-controls button { width:42px; height:36px; flex-shrink:0; padding:0; font-size:19px; border:1px solid #c1cbb3; border-radius:7px; background:#fffdf7; touch-action:none; }
+.breakout-controls button:active { background:#dbe6ca; }
+.breakout-controls input { width:100%; min-width:0; height:28px; margin:0; accent-color:#93a87e; }
+.breakout-cabinet .game-status { min-height:32px; margin:10px 0; font-size:10px; }
+.breakout-cabinet .cabinet-bottom { font-size:8px; gap:8px; flex-wrap:wrap; }
+.pet-passport > .pet-best-records { margin:0 0 13px; }
+.game-choice { min-width:0; }
+@media(min-width:801px) and (max-height:850px) { .breakout-stage { width:100%; max-width:245px; margin:0 auto; } .breakout-overlay { padding:15px 8px; } .breakout-overlay h3 { font-size:15px; } }
+@media(max-width:420px) { .game-switcher { gap:5px; } .game-choice { font-size:10px; padding:10px 3px; } .game-choice span { font-size:8px; margin-right:4px; } .breakout-cabinet { box-shadow:5px 6px 0 #d6dfcb; } }
+@media(max-width:360px) { .breakout-overlay { padding:14px 7px; inset:36% 5% auto; } .breakout-overlay h3 { font-size:14px; } .breakout-scoreboard { font-size:9px; gap:5px; } .breakout-scoreboard strong { font-size:11px; } .breakout-cabinet .cabinet-bottom { font-size:7px; } }

@@ -1,0 +1,414 @@
+import { store } from './store.js';
+import { GIFTS, MAX_AFFECTION, growthProgress } from './pet-growth.js';
+import { clampPetPoint, petPoint, petRatios, isPetDrag, menuPoint, petOverlaps, planPetWalk } from './companion-geometry.js';
+import { createDailyLife, dailyAllowed, dailyLine, WALK_FRAMES } from './companion-life.js';
+
+const poses = ['idle', 'happy', 'feed', 'sleep', 'wash', 'drag', 'blink', 'look', 'stretch', 'doze', ...WALK_FRAMES];
+const art = (pose) => `/assets/arcade/pet-art/${pose}.webp`;
+
+/** Viewport companion. Autonomous routines never change saved position or pet stats. */
+export function initCompanion({ onCare, onManage }) {
+  const $ = (id) => document.getElementById(id);
+  const root = $('desktop-pet');
+  root.hidden = false;
+  const touch = $('pet-touch');
+  const menu = $('desktop-pet-menu');
+  const bubble = $('pet-speech');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let preferences = store.get().settings.companion;
+  let pet = store.get().pet;
+  let point = { left: 0, top: 0 };
+  let drag = null;
+  let suppressClick = false;
+  let opened = false;
+  let poseTimer = null;
+  let giftTimer = null;
+  let careUntil = 0;
+  let bubbleTimer = null;
+  let currentPose = 'idle';
+  let queuedLayout = null;
+  let walkFrame = null;
+  let walking = null;
+  let routine = null;
+  let lastInteraction = performance.now();
+  let busyUntil = 0;
+  let gameHovered = false;
+  let heldPointer = null;
+  let quietTimer = null;
+  let hovered = false;
+  let nextCelebrationAt = 0;
+  let windowFocused = document.hasFocus();
+  const game = $('arcade');
+  for (const pose of poses) { const image = new Image(); image.src = art(pose); }
+
+  function viewport() {
+    const visual = window.visualViewport;
+    return {
+      width: Math.min(document.documentElement.clientWidth, visual?.width ?? window.innerWidth),
+      height: visual?.height ?? window.innerHeight,
+      offsetLeft: visual?.offsetLeft ?? 0, offsetTop: visual?.offsetTop ?? 0,
+    };
+  }
+  function dimensions() { return { width: root.offsetWidth, height: root.offsetHeight }; }
+  function obstacles() {
+    const screen = viewport();
+    return [...document.querySelectorAll('#arcade, .site-header, main button, main a, main input, main select, main textarea, .site-footer a')]
+      .filter((el) => (el === game || !game.contains(el)) && el.getClientRects().length)
+      .map((el) => { const r = el.getBoundingClientRect(); return { left: r.left - screen.offsetLeft, top: r.top - screen.offsetTop, width: r.width, height: r.height }; })
+      .filter((r) => r.top < screen.height && r.top + r.height > 0);
+  }
+  function walkPlan() { return planPetWalk(point, viewport(), dimensions(), obstacles(), Math.random() < .5 ? -1 : 1); }
+  function context() {
+    const active = document.activeElement;
+    return {
+      ...preferences,
+      hidden: document.hidden || !windowFocused,
+      sleeping: pet.sleeping,
+      reducedMotion: reducedMotion.matches,
+      dragging: !!drag,
+      menuOpen: opened || !!document.querySelector('dialog[open]'),
+      gameBusy: gameHovered || heldPointer !== null || performance.now() < busyUntil || (game.contains(active) && active.matches(':focus-visible')),
+      typing: active?.matches('input, textarea, select, [contenteditable="true"]'),
+      hovered,
+      focused: root.contains(active) && active.matches(':focus-visible'),
+      pointerDown: heldPointer !== null,
+      careActive: performance.now() < careUntil,
+      idleMs: performance.now() - lastInteraction,
+      canWalk: !!walkPlan(),
+    };
+  }
+  function placeMenu() {
+    if (!opened) return;
+    const screen = viewport();
+    menu.style.maxHeight = `${Math.max(60, screen.height - 24)}px`;
+    const p = menuPoint({ ...point, ...dimensions() }, { width: menu.offsetWidth, height: menu.offsetHeight }, screen);
+    menu.style.left = `${p.left + screen.offsetLeft}px`;
+    menu.style.top = `${p.top + screen.offsetTop}px`;
+  }
+  function paintPoint(next) {
+    const screen = viewport();
+    point = clampPetPoint(next, screen, dimensions());
+    root.style.left = `${point.left + screen.offsetLeft}px`;
+    root.style.top = `${point.top + screen.offsetTop}px`;
+    const bubbleWidth = Math.min(224, screen.width - 24);
+    bubble.style.width = `${bubbleWidth}px`;
+    bubble.style.left = `${Math.max(12 - point.left, Math.min(dimensions().width / 2 - bubbleWidth / 2, screen.width - 12 - point.left - bubbleWidth))}px`;
+    root.classList.toggle('bubble-below', point.top < 90);
+    placeMenu();
+  }
+  function setPose(pose) {
+    if (pose === currentPose) return;
+    currentPose = pose;
+    root.dataset.pose = pose;
+    $('desktop-pet-image').src = art(pose);
+  }
+  function stopDaily() {
+    if (walkFrame !== null) cancelAnimationFrame(walkFrame);
+    walkFrame = null; walking = null;
+    root.dataset.behavior = 'idle';
+    delete root.dataset.direction;
+    if (!drag && performance.now() >= careUntil) setPose(pet.sleeping ? 'sleep' : 'idle');
+  }
+  function clearGiftEffect() {
+    clearTimeout(giftTimer);
+    giftTimer = null;
+    root.classList.remove('is-playing-gift', 'is-gift-reacting');
+  }
+  function giftEffect(kind) {
+    clearTimeout(giftTimer);
+    root.classList.add(kind);
+    giftTimer = setTimeout(clearGiftEffect, 2200);
+  }
+  function interact(delay = 12000) {
+    clearGiftEffect();
+    lastInteraction = performance.now();
+    routine?.interrupt(delay);
+  }
+  function syncRoutine() {
+    if (document.hidden || !windowFocused || preferences.minimized || pet.sleeping || reducedMotion.matches) routine?.pause();
+    else routine?.start();
+  }
+  function layout() {
+    queuedLayout = null;
+    routine?.interrupt();
+    if (drag) {
+      const pointerId = drag.pointerId;
+      drag = null;
+      root.classList.remove('is-dragging');
+      if (touch.hasPointerCapture(pointerId)) touch.releasePointerCapture(pointerId);
+      setPose(pet.sleeping ? 'sleep' : 'idle');
+    }
+    paintPoint(petPoint(preferences, viewport(), dimensions()));
+    updateYield();
+  }
+  function queueLayout() {
+    routine?.interrupt();
+    if (queuedLayout !== null) cancelAnimationFrame(queuedLayout);
+    queuedLayout = requestAnimationFrame(layout);
+  }
+  function closeMenu(returnFocus = false) {
+    opened = false;
+    menu.hidden = true;
+    touch.setAttribute('aria-expanded', 'false');
+    $('desktop-pet-name').setAttribute('aria-expanded', 'false');
+    if (returnFocus && !preferences.minimized) touch.focus({ preventScroll: true });
+  }
+  function openMenu() {
+    if (preferences.minimized) return;
+    interact();
+    root.classList.remove('is-yielding');
+    opened = true;
+    menu.hidden = false;
+    bubble.hidden = true;
+    touch.setAttribute('aria-expanded', 'true');
+    $('desktop-pet-name').setAttribute('aria-expanded', 'true');
+    placeMenu();
+    $('desktop-pet-close').focus({ preventScroll: true });
+  }
+  function patchPreferences(patch) {
+    store.update((save) => { Object.assign(save.settings.companion, patch); }, 'pet-preferences');
+  }
+  function summon() { patchPreferences({ minimized: false }); openMenu(); }
+  function say(message, pose = null, { ambient = false } = {}) {
+    if (!ambient) interact();
+    clearTimeout(bubbleTimer);
+    bubble.textContent = message;
+    $('desktop-pet-message').textContent = message;
+    bubble.hidden = opened || preferences.minimized || (ambient && !preferences.chatter);
+    paintPoint(point);
+    bubbleTimer = setTimeout(() => { bubble.hidden = true; }, 6000);
+    if (pose) {
+      clearTimeout(poseTimer);
+      const duration = pose === 'wash' || pose === 'feed' ? 3500 : 2200;
+      careUntil = performance.now() + duration;
+      setPose(pet.sleeping ? 'sleep' : pose);
+      if (!pet.sleeping && pet.growth.equipped.reaction === 'hearts') giftEffect('is-gift-reacting');
+      poseTimer = setTimeout(() => {
+        poseTimer = null; careUntil = 0;
+        if (!drag && !routine?.activity()) setPose(pet.sleeping ? 'sleep' : 'idle');
+      }, duration);
+    }
+  }
+  function greet() {
+    if (!preferences.chatter) return;
+    say(pet.sleeping ? '我在安心打盹，不用担心。' : `${pet.name}：${dailyLine('hello')}`, null, { ambient: true });
+  }
+  function playGift() {
+    const key = pet.growth.equipped.toy;
+    if (!key) { say('先在亲密收藏里摆出一件小玩具，再来玩吧。'); return; }
+    if (pet.sleeping) { say('小兔在安心睡觉，醒来再一起玩小玩具吧。'); return; }
+    if (preferences.minimized) patchPreferences({ minimized: false });
+    if (opened) closeMenu(true);
+    say(key === 'yarn' ? '推一推，再滚回来。这个毛线球，我们一起玩！' : '抱住软软的胡萝卜！这一次是玩具，不是午饭。', 'happy');
+    giftEffect('is-playing-gift');
+  }
+  function previewReaction() {
+    if (pet.growth.equipped.reaction !== 'hearts') return;
+    if (pet.sleeping) { say('先让它睡饱，爱心留到醒来的时候。'); return; }
+    if (preferences.minimized) patchPreferences({ minimized: false });
+    if (opened) closeMenu(true);
+    say('送你三颗小爱心。谢谢你慢慢陪着我！', 'happy');
+  }
+  function celebrate(coins = 0, feedback = '') {
+    if (performance.now() < nextCelebrationAt || pet.sleeping || preferences.minimized) return;
+    nextCelebrationAt = performance.now() + 10000;
+    const extra = coins > 0 ? ` 还攒下了 ${coins} 枚胡萝卜币。` : '';
+    if (preferences.chatter) say(dailyLine('win') + extra + (feedback ? ` ${feedback}` : ''), 'happy');
+    else say('过关啦，给你一个小兔击掌。', 'happy', { ambient: true });
+  }
+  function render(save) {
+    pet = save.pet;
+    const moved = ['x', 'y', 'size', 'minimized'].some((key) => preferences[key] !== save.settings.companion[key]);
+    const changed = JSON.stringify(preferences) !== JSON.stringify(save.settings.companion);
+    preferences = { ...save.settings.companion };
+    if (changed) routine?.interrupt();
+    root.dataset.size = preferences.size;
+    root.dataset.activity = preferences.activity;
+    root.classList.toggle('is-minimized', preferences.minimized);
+    $('desktop-pet-surface').hidden = preferences.minimized;
+    $('desktop-pet-launcher').hidden = !preferences.minimized;
+    $('desktop-pet-nickname').textContent = pet.name;
+    $('desktop-pet-title').textContent = `${pet.name}的口袋菜单`;
+    $('desktop-pet-state').textContent = pet.sleeping ? '正在安心打盹' : '今天也很自在';
+    $('desktop-pet-coins').textContent = pet.coins;
+    $('desktop-pet-affection').textContent = `♡ 亲密度 ${pet.growth.xp} / ${MAX_AFFECTION} · ${growthProgress(pet.growth).stage}`;
+    $('desktop-rest-label').textContent = pet.sleeping ? '轻轻叫醒' : '睡一会儿';
+    $('desktop-pet-activity').textContent = preferences.activity === 'free' ? '自由活动 · 开' : '原地陪伴 · 开';
+    $('desktop-pet-activity').setAttribute('aria-pressed', String(preferences.activity === 'free'));
+    if (!preferences.chatter) bubble.hidden = true;
+    touch.setAttribute('aria-label', `${pet.name}，点击打开照顾菜单，拖动可以换位置`);
+    for (const key of ['fullness', 'mood', 'energy', 'cleanliness']) {
+      $(`desktop-${key}`).value = pet[key];
+      $(`desktop-${key}`).textContent = String(pet[key]);
+      $(`desktop-${key}`).setAttribute('aria-label', `${pet[key]} / 100`);
+    }
+    $('room-plant').hidden = !pet.equipped.includes('plant');
+    $('room-lamp').hidden = !pet.equipped.includes('lamp');
+    $('pet-scarf').hidden = !pet.equipped.includes('scarf');
+    const { accessory, toy, reaction } = pet.growth.equipped;
+    for (const [id, key] of [['pet-gift-accessory', accessory], ['pet-gift-toy', toy]]) {
+      $(id).hidden = key === null;
+      if (key) { $(id).src = `/assets/arcade/pet-gifts/${key}.svg`; $(id).dataset.gift = key; }
+    }
+    root.classList.toggle('has-heart-gift', reaction === 'hearts');
+    $('desktop-pet-play-gift').hidden = toy === null;
+    $('desktop-pet-play-gift').textContent = toy ? `陪它玩${GIFTS[toy].name}` : '玩一会儿小玩具';
+    if (pet.sleeping || preferences.minimized) clearGiftEffect();
+    if (preferences.minimized) { closeMenu(); bubble.hidden = true; }
+    if (!drag && (pet.sleeping || currentPose === 'sleep')) setPose(pet.sleeping ? 'sleep' : 'idle');
+    syncRoutine();
+    if (moved) layout(); else placeMenu();
+    updateYield();
+  }
+  function updateYield() {
+    clearTimeout(quietTimer);
+    const busy = gameHovered || heldPointer !== null || performance.now() < busyUntil || (game.contains(document.activeElement) && document.activeElement.matches(':focus-visible'));
+    const screen = viewport();
+    const rect = game.getBoundingClientRect();
+    root.classList.toggle('is-yielding', busy && !opened && !drag && !preferences.minimized && petOverlaps(point, dimensions(), { left: rect.left - screen.offsetLeft, top: rect.top - screen.offsetTop, width: rect.width, height: rect.height }));
+    if (busyUntil > performance.now()) quietTimer = setTimeout(updateYield, busyUntil - performance.now() + 10);
+  }
+  function beginDaily(kind, { duration, speak }) {
+    root.dataset.behavior = kind;
+    if (kind !== 'walk') { setPose(kind); if (speak) say(dailyLine('idle'), null, { ambient: true }); return; }
+    const plan = walkPlan();
+    if (!plan) { stopDaily(); return; }
+    walking = plan;
+    root.dataset.direction = String(plan.direction);
+    if (speak) say(dailyLine('walk'), null, { ambient: true });
+    const started = performance.now();
+    const travelDuration = Math.max(1000, duration * Math.abs(plan.to.left - plan.from.left) / 112);
+    function step(time) {
+      walkFrame = null;
+      if (!walking) return;
+      if (!dailyAllowed(context())) { routine.interrupt(); updateYield(); return; }
+      const progress = Math.min(1, (time - started) / travelDuration);
+      const next = { left: plan.from.left + (plan.to.left - plan.from.left) * progress, top: plan.from.top };
+      if (obstacles().some((r) => petOverlaps(next, dimensions(), r))) { routine.interrupt(); return; }
+      paintPoint(next);
+      setPose(WALK_FRAMES[Math.floor((time - started) / 220) % WALK_FRAMES.length]);
+      if (progress < 1) walkFrame = requestAnimationFrame(step);
+      else { stopDaily(); }
+    }
+    walkFrame = requestAnimationFrame(step);
+  }
+  routine = createDailyLife({ getContext: context, onAction: beginDaily, onStop: stopDaily });
+
+  touch.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    interact();
+    event.preventDefault();
+    touch.focus({ preventScroll: true });
+    suppressClick = false;
+    drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, origin: { ...point }, moved: false };
+    touch.setPointerCapture(event.pointerId);
+  });
+  touch.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== drag?.pointerId) return;
+    if (!drag.moved && !isPetDrag(drag, { x: event.clientX, y: event.clientY })) return;
+    if (!drag.moved) {
+      drag.moved = true; closeMenu(); clearTimeout(poseTimer); careUntil = 0;
+      bubble.hidden = true; root.classList.add('is-dragging'); setPose('drag');
+    }
+    paintPoint({ left: drag.origin.left + event.clientX - drag.x, top: drag.origin.top + event.clientY - drag.y });
+  });
+  function endDrag(event, cancelled = false) {
+    if (event.pointerId !== drag?.pointerId) return;
+    const previous = drag;
+    drag = null;
+    root.classList.remove('is-dragging');
+    setPose(pet.sleeping ? 'sleep' : 'idle');
+    suppressClick = previous.moved;
+    if (touch.hasPointerCapture(event.pointerId)) touch.releasePointerCapture(event.pointerId);
+    if (previous.moved) {
+      if (cancelled) paintPoint(previous.origin);
+      else patchPreferences(petRatios(point, viewport(), dimensions()));
+    }
+    interact(); updateYield();
+  }
+  touch.addEventListener('pointerup', (event) => endDrag(event));
+  touch.addEventListener('pointercancel', (event) => endDrag(event, true));
+  touch.addEventListener('lostpointercapture', (event) => { if (drag) endDrag(event, true); });
+  touch.addEventListener('click', (event) => {
+    if (suppressClick && event.detail !== 0) { suppressClick = false; return; }
+    suppressClick = false;
+    if (opened) closeMenu(); else openMenu();
+  });
+  touch.addEventListener('contextmenu', (event) => { event.preventDefault(); openMenu(); });
+  touch.addEventListener('keydown', (event) => {
+    const offsets = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24] };
+    if (!event.altKey || !offsets[event.key]) return;
+    event.preventDefault(); interact();
+    const [dx, dy] = offsets[event.key];
+    paintPoint({ left: point.left + dx, top: point.top + dy });
+    patchPreferences(petRatios(point, viewport(), dimensions()));
+  });
+  $('desktop-pet-name').addEventListener('click', () => { if (opened) closeMenu(); else openMenu(); });
+  $('desktop-pet-close').addEventListener('click', () => closeMenu(true));
+  $('desktop-pet-minimize').addEventListener('click', () => { patchPreferences({ minimized: true }); $('desktop-pet-launcher').focus({ preventScroll: true }); });
+  $('desktop-pet-launcher').addEventListener('click', summon);
+  $('pet-show-companion').addEventListener('click', summon);
+  document.querySelector('.pet-hero-link')?.addEventListener('click', summon);
+  $('pet-reset-position').addEventListener('click', () => { closeMenu(); patchPreferences({ x: 1, y: 1, minimized: false }); });
+  $('pet-size-select').addEventListener('change', (event) => patchPreferences({ size: event.target.value }));
+  $('pet-activity-select').addEventListener('change', (event) => patchPreferences({ activity: event.target.value }));
+  $('pet-chatter').addEventListener('change', (event) => patchPreferences({ chatter: event.target.checked }));
+  $('desktop-pet-activity').addEventListener('click', () => patchPreferences({ activity: preferences.activity === 'free' ? 'stay' : 'free' }));
+  $('pet-preview-daily').addEventListener('click', () => {
+    if (pet.sleeping) { say('它睡得正香。先轻轻叫醒，再看看小动作吧。'); return; }
+    if (reducedMotion.matches) { say('已跟随你的减少动态效果设置，今天就静静陪你。'); return; }
+    if (preferences.minimized) patchPreferences({ minimized: false });
+    if (!routine.preview('stretch')) say('我先安静等一会儿，等你忙完再伸个懒腰。');
+  });
+  $('desktop-pet-play-gift').addEventListener('click', playGift);
+  $('desktop-pet-stroll').addEventListener('click', () => {
+    if (preferences.activity !== 'free') { say('现在是原地陪伴。打开自由活动后，我再去散步。'); return; }
+    if (pet.sleeping) { say('小兔还在睡觉，先轻轻叫醒它吧。'); return; }
+    if (reducedMotion.matches) { say('已跟随减少动态效果设置，不播放散步动画。'); return; }
+    const plan = walkPlan();
+    if (!plan) { say('这里没有足够的散步空位。把我拖到网页底部的空白处，再试试吧。'); return; }
+    closeMenu();
+    if (!routine.preview('walk')) say('等你忙完，我再去旁边散散步。');
+  });
+  for (const button of menu.querySelectorAll('[data-care]')) button.addEventListener('click', () => onCare(button.dataset.care));
+  for (const button of menu.querySelectorAll('[data-pet-manage]')) button.addEventListener('click', () => { closeMenu(); onManage(button.dataset.petManage); });
+  root.addEventListener('pointerenter', () => { hovered = true; interact(); });
+  root.addEventListener('pointerleave', () => { hovered = false; });
+  document.addEventListener('pointerdown', (event) => {
+    if (opened && !root.contains(event.target) && !menu.contains(event.target)) closeMenu();
+    if (root.contains(event.target) || menu.contains(event.target)) return;
+    interact();
+    if (game.contains(event.target)) { heldPointer = event.pointerId; busyUntil = performance.now() + 8000; }
+    updateYield();
+  }, true);
+  document.addEventListener('pointermove', (event) => {
+    const overGame = game.contains(event.target);
+    if (overGame === gameHovered) return;
+    gameHovered = overGame;
+    if (overGame) { interact(); busyUntil = performance.now() + 8000; }
+    updateYield();
+  }, { passive: true });
+  for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, (event) => {
+    if (event.pointerId === heldPointer) { heldPointer = null; busyUntil = performance.now() + 8000; updateYield(); }
+  });
+  document.addEventListener('focusin', (event) => { if (!menu.contains(event.target)) interact(); updateYield(); });
+  document.addEventListener('focusout', () => { queueMicrotask(updateYield); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && opened) { event.preventDefault(); closeMenu(true); }
+    if (game.contains(event.target)) { interact(); busyUntil = performance.now() + 8000; updateYield(); }
+    else if (event.target.matches('input, textarea, [contenteditable="true"]')) interact();
+  });
+  document.addEventListener('scroll', () => { routine.interrupt(12000); updateYield(); }, { passive: true });
+  document.addEventListener('arcade:game-change', () => { interact(); updateYield(); });
+  document.addEventListener('visibilitychange', () => { clearGiftEffect(); gameHovered = false; heldPointer = null; syncRoutine(); updateYield(); });
+  reducedMotion.addEventListener('change', () => { clearGiftEffect(); syncRoutine(); });
+  window.addEventListener('resize', queueLayout);
+  window.visualViewport?.addEventListener('resize', queueLayout);
+  window.visualViewport?.addEventListener('scroll', queueLayout);
+  window.addEventListener('blur', () => { windowFocused = false; heldPointer = null; gameHovered = false; routine.pause(); clearGiftEffect(); updateYield(); });
+  window.addEventListener('focus', () => { windowFocused = true; syncRoutine(); });
+  window.addEventListener('pagehide', () => { routine.pause(); clearGiftEffect(); clearTimeout(quietTimer); });
+  window.addEventListener('pageshow', () => { windowFocused = document.hasFocus(); syncRoutine(); });
+  render(store.get()); layout();
+  return { render, say, summon, closeMenu, greet, celebrate, playGift, previewReaction };
+}

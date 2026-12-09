@@ -1,0 +1,44 @@
+/* The sixth cabinet: two little forest travelers, local art and same-device play. */
+#choose-linkup { grid-column:auto; }
+#choose-linkup small { display:none; }
+#choose-coop.is-active { background:#e2e9da; color:#637b61; border-color:#aec09e; }
+.coop-cabinet { background:#e2e8db; box-shadow:7px 8px 0 #d7cddf; }
+.coop-heading-duo { font-size:32px; color:#869bab; white-space:nowrap; }
+.coop-heading-duo > span { font-size:13px; color:#a3b195; }
+.coop-level-row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 0 12px; font-size:10px; color:#819174; }
+.coop-level-row select { min-width:0; max-width:72%; min-height:32px; border:1px solid #bcc8ac; border-radius:6px; padding:6px 7px; color:#6c7e65; background:#faf7eb; font-size:10px; }
+.coop-scoreboard { display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px; font-size:9px; margin:0 0 12px; color:#839179; }
+.coop-scoreboard strong { font:500 10px var(--mono); color:#64745c; }
+.coop-screen { background:#fbf8ec; }
+.coop-stage { position:relative; border:1px solid #d5d9c8; border-radius:6px; overflow:hidden; background:#eef1df; }
+#coop-board { width:100%; height:auto; aspect-ratio:4 / 3; display:block; outline-offset:-4px; touch-action:none; }
+#coop-board:focus-visible { outline:2px dashed #82966f; }
+#coop-expand { border:0; background:transparent; padding:3px 0 3px 7px; color:#8b9680; font-size:8px; text-decoration:underline; text-underline-offset:3px; }
+.coop-overlay { position:absolute; inset:0; padding:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:#fbf8eeec; }
+.coop-overlay > span { font:7px var(--mono); letter-spacing:1.8px; color:#9aab89; }
+.coop-overlay h3 { margin:9px 0 7px; font-size:17px; color:#78856e; line-height:1.5; }
+.coop-overlay p { white-space:pre-line; margin:0; font-size:10px; line-height:1.8; color:#909a84; }
+.coop-overlay button { min-height:34px; margin:12px 0 0; padding:8px 16px; border:1px solid #b3c19e; border-radius:7px; background:#e8eddd; color:#748569; font-size:11px; }
+.coop-cabinet .screen-bottom { gap:7px; font-size:8px; }
+.coop-legend { display:flex; justify-content:space-between; gap:5px; margin:10px 0; font-size:9px; }
+.coop-moon { color:#728d9f; }
+.coop-star { color:#b49065; }
+.coop-touch { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:8px; }
+.coop-pad { display:grid; grid-template-columns:1fr 1.4fr 1fr; gap:4px; padding:7px; border:1px solid #c8d0c3; border-radius:8px; background:#f6f6eb; }
+.coop-pad > div { grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center; gap:3px; margin-bottom:3px; font-size:9px; }
+.coop-pad > div span { font:7px var(--mono); }
+.coop-pad button { min-width:0; min-height:44px; padding:7px 0; border:1px solid #c5d0ce; border-radius:5px; background:#edf2ef; color:inherit; font-size:12px; touch-action:none; user-select:none; -webkit-user-select:none; }
+.coop-star button { background:#f6eedf; border-color:#d8cbb4; }
+.coop-pad button.is-held { background:#d3e0df; border-color:#93a9ab; }
+.coop-star button.is-held { background:#ecdbbb; border-color:#b99e75; }
+.coop-pad button:disabled { opacity:.55; }
+.coop-pad button[data-coop-action="down"] { grid-column:1 / -1; min-height:44px; padding:5px; font-size:8px; }
+.coop-cabinet .game-status { min-height:34px; font-size:10px; margin:10px 0; }
+.coop-help { margin:0 0 11px; font-size:9px; color:#809072; line-height:1.8; }
+.coop-help summary { cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.coop-help p { margin:7px 0; }
+.coop-cabinet .cabinet-bottom { font-size:8px; flex-wrap:wrap; gap:7px; line-height:1.6; }
+@media(min-width:801px) { .hero.coop-wide { grid-template-columns:1fr; } .hero.coop-wide .hero-copy { display:none; } .hero.coop-wide .arcade-wrap { max-width:760px; } .coop-wide .coop-cabinet { padding:19px 23px; } .coop-wide .coop-touch { max-width:480px; margin:auto; gap:14px; } .coop-wide .coop-scoreboard { font-size:12px; } .coop-wide .coop-scoreboard strong { font-size:13px; } .coop-wide .coop-overlay h3 { font-size:25px; } .coop-wide .coop-overlay p { font-size:13px; } .coop-wide .coop-touch button { min-height:44px; } .coop-wide .coop-touch button[data-coop-action="down"] { min-height:44px; } }
+@media(max-width:800px) { #coop-expand { display:none; } }
+@media(max-width:420px) { .coop-cabinet { box-shadow:5px 6px 0 #d7cddf; } }
+@media(max-width:360px) { .coop-pad { padding:5px; gap:3px; } .coop-touch { gap:5px; } .coop-pad > div { font-size:8px; } .coop-pad button { font-size:11px; } .coop-legend { font-size:8px; } .coop-scoreboard { font-size:8px; } .coop-scoreboard strong { font-size:9px; } .coop-overlay h3 { font-size:14px; } .coop-overlay p { font-size:9px; } .coop-overlay button { margin-top:8px; } .coop-heading-duo { font-size:26px; } .coop-cabinet .cabinet-bottom { font-size:7px; } }
