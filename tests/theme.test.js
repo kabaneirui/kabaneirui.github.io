@@ -74,7 +74,7 @@ test('legacy migration adds only the day field without rewriting gameplay, dates
 });
 test('initial theme render and unrelated store updates are read-only and deduplicated', (t) => {
   const { store, storage, renders } = setup(t); const initial = store.get();
-  assert.deepEqual(renders, [{ preference: 'day', theme: 'day', colorScheme: 'light', color: THEME_COLORS.day }]);
+  assert.deepEqual(renders, [{ preference: 'day', theme: 'day', colorScheme: 'dark', color: THEME_COLORS.day }]);
   assert.equal(storage.writes, 1); assert.deepEqual(store.get(), initial);
   store.update((s) => { s.settings.companion.chatter = false; }); store.flush(); assert.equal(renders.length, 1);
 });
@@ -146,7 +146,7 @@ test('pre-paint hint matches canonical theme resolution and browser chrome witho
   for (const preference of ['day', 'night', 'system']) for (const dark of [false, true]) {
     const save = createSave(1000); save.settings.theme = preference; const result = boot(JSON.stringify(save), dark);
     const theme = resolveTheme(preference, dark); assert.equal(result.root.dataset.theme, theme);
-    assert.equal(result.root.style.colorScheme, theme === 'night' ? 'dark' : 'light');
+    assert.equal(result.root.style.colorScheme, 'dark');
     assert.equal(result.meta.content, THEME_COLORS[theme]); assert.equal(result.writes, 0);
   }
 });
@@ -169,7 +169,7 @@ test('header offers labeled keyboard-native three-way selection, live status, lo
   assert.doesNotMatch(css, /\.site-header nav a\s*\{[^}]*display:/, 'Responsive theme layout must not override hidden mobile navigation links'); assert.doesNotMatch(read('assets/arcade/theme-ui.js'), /localStorage|setInterval/);
   assert.match(read('assets/arcade/pet-ui.js'), /显示主题：.*THEME_LABELS/);
   const map = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);
-  for (const file of ['store', 'save-data']) assert.equal(map.imports[`/assets/arcade/${file}.js`], `/assets/arcade/${file}.js?brawl-v1`);
+  for (const file of ['store', 'save-data']) assert.equal(map.imports[`/assets/arcade/${file}.js`], `/assets/arcade/${file}.js?music-v1`);
 });
 
 function contrast(a, b) {

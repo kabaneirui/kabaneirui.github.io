@@ -17,8 +17,8 @@ function mazeSnapshot(mode = 'walk', steps = 1) {
   const maze = createMaze(11, seededRandom(10));
   return { size: 11, cells: maze.cells, mode, phase: steps ? 'running' : 'ready', player: maze.start, steps, elapsedMs: steps * 100, trail: [], visited: [], roundId: 'test-maze' };
 }
-test('catalog has exactly eight original local covers and no network runtime assets', () => {
-  assert.equal(GAME_IDS.length, 8);
+test('catalog has exactly nine original local covers and no network runtime assets', () => {
+  assert.equal(GAME_IDS.length, 9);
   for (const game of GAME_IDS) {
     const card = gameCard(fresh(), game);
     assert.equal(card.continuing, false); assert.equal(card.action, '进去玩一会儿'); assert.equal(card.wins, 0);
@@ -73,7 +73,7 @@ test('continue prioritizes the last selected unfinished game, falls back safely 
 });
 test('all random selections are in range; selection never accepts invalid random values', () => {
   for (let i = 0; i < GAME_IDS.length; i++) assert.equal(randomGame(() => (i + .5) / GAME_IDS.length), GAME_IDS[i]);
-  assert.equal(randomGame(() => 0), 'maze'); assert.equal(randomGame(() => .999999), 'brawl');
+  assert.equal(randomGame(() => 0), 'maze'); assert.equal(randomGame(() => .999999), 'rhythm');
   for (const n of [-1, 1, Infinity, NaN, '0']) assert.throws(() => randomGame(() => n));
   assert.throws(() => gameCard(fresh(), 'constructor'));
 });

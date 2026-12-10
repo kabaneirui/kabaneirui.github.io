@@ -1,6 +1,6 @@
 /** Stored preference is separate from the currently resolved screen palette. */
-export const THEME_LABELS = Object.freeze({ day: '白天', night: '夜晚', system: '跟随系统' });
-export const THEME_COLORS = Object.freeze({ day: '#f7f6ef', night: '#18251f' });
+export const THEME_LABELS = Object.freeze({ day: '霓虹', night: '深夜', system: '跟随系统' });
+export const THEME_COLORS = Object.freeze({ day: '#111020', night: '#090712' });
 export function validateTheme(value) {
   if (value === undefined) return 'day'; // Additive version-1 migration, never infer an old preference.
   if (typeof value !== 'string' || !Object.hasOwn(THEME_LABELS, value)) throw new Error('显示主题不正确。');
@@ -22,7 +22,7 @@ export function createThemeController(store, media, render) {
     const signature = `${preference}:${theme}`;
     if (signature === last) return;
     last = signature;
-    render({ preference, theme, colorScheme: theme === 'night' ? 'dark' : 'light', color: THEME_COLORS[theme] });
+    render({ preference, theme, colorScheme: 'dark', color: THEME_COLORS[theme] });
   }
   const unsubscribe = store.subscribe(sync);
   if (media?.addEventListener) media.addEventListener('change', sync);

@@ -1,0 +1,6 @@
+Generated with the installed genimg CLI (default model), 1024 × 1024.
+
+Create an original premium pixel-art illustration for a cozy personal browser arcade homepage. A cute chibi cream-white rabbit with long fluffy ears, large violet eyes and soft pink cheeks, wearing a lavender oversized hoodie and tiny carrot hairpin, sits on the edge of a neon arcade cabinet, holding a magenta joystick. Full rabbit visible, chunky crisp pixel contours, deliberate 16-bit pixel clusters, not smooth anime painting. Behind the rabbit at left is one retro arcade machine showing a cyan-purple starry pixel galaxy. Midnight indigo room, glowing cyan edges, hot pink buttons, lavender rim lighting, a few sparse pixel stars. Nostalgic year-2000 arcade and Japanese desktop companion atmosphere, warm and friendly rather than aggressive cyberpunk. Portrait composition with rabbit on right-center, cabinet filling lower half, scene fills canvas, no typography, no text, no logos, no watermark, no UI mockup. Restricted deep navy, violet, fuchsia, aqua, cream palette. Flat orthographic detailed pixel art, clear readable silhouette at small sizes.
+
+Source: rabbit-arcade-v1.png. Web asset: rabbit-arcade-v1.webp, quality 90.
+The reference was used for the webpage's overall visual direction; the generated illustration is new, not a crop of the reference.

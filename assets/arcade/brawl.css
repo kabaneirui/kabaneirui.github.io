@@ -45,3 +45,53 @@ html[data-theme="night"] .cabinet.brawl-cabinet { --brawl-paper:#25362b; --brawl
 @media(min-width:801px) { .hero.brawl-wide { grid-template-columns:1fr; }.brawl-wide .hero-copy { display:none; }.brawl-wide .arcade-wrap { max-width:850px; width:100%; }.brawl-wide .brawl-cabinet { padding:22px 26px; }.brawl-wide .brawl-stage-row { font-size:14px; }.brawl-wide .brawl-scoreboard { font-size:12px; }.brawl-wide .brawl-scoreboard strong { font-size:14px; }.brawl-wide .brawl-stage-note { font-size:12px; }.brawl-wide .brawl-touch { max-width:600px; margin:auto; } }
 @media(max-width:460px) { .brawl-touch { grid-template-columns:1fr; gap:9px; }.brawl-pad { width:160px; margin:auto; }.brawl-overlay > span { display:none; }.brawl-overlay h3 { font-size:17px; margin:4px 0; }.brawl-overlay p { font-size:9px; }.brawl-cabinet .brawl-overlay button { margin-top:8px; font-size:10px; }.brawl-stage-row > span { display:none; }.brawl-cabinet .screen-toolbar { font-size:8px; }.brawl-cabinet .screen-bottom { gap:5px; flex-wrap:wrap; font-size:8px; } }
 @media(max-width:360px) { .brawl-overlay h3 { font-size:14px; }.brawl-overlay p { font-size:8px; line-height:1.5; }.brawl-cabinet .brawl-overlay button { margin-top:4px; }.brawl-cabinet .game-actions { flex-wrap:wrap; }.brawl-cabinet .game-actions button { flex:1; white-space:nowrap; font-size:10px; }.brawl-scoreboard { font-size:9px; gap:6px 9px; } }
+/* Optional, disposable practice and a quiet three-step coach. */
+.brawl-mode-controls { display:flex; flex-wrap:wrap; gap:7px; margin:0 0 10px; }
+.brawl-mode-controls button,.brawl-practice-tools button,.brawl-coach-heading button { min-height:44px; min-width:0; border:1px solid var(--brawl-line); border-radius:7px; background:var(--brawl-paper); color:var(--brawl-ink); padding:7px 12px; font:inherit; font-size:11px; cursor:pointer; }
+.brawl-mode-controls button { flex:1; }
+.brawl-mode-controls button[aria-pressed="true"] { background:var(--brawl-soft); border-width:2px; font-weight:600; }
+.brawl-practice-note { font-size:11px; color:var(--brawl-ink); line-height:1.7; margin:8px 0 12px; }
+.brawl-practice-tools { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:10px 0; color:var(--brawl-ink); font-size:11px; }
+.brawl-practice-tools > span { flex-basis:100%; }.brawl-practice-tools button { flex:1; }
+.brawl-practice-tools button:disabled { opacity:.55; cursor:default; }
+.brawl-coach-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:8px; color:var(--brawl-ink); font-size:10px; }
+.brawl-coach-heading button { font-size:10px; padding:5px 9px; }
+.brawl-combo-coach { border:1px solid var(--brawl-line); border-radius:7px; padding:9px; background:var(--brawl-paper); color:var(--brawl-ink); }
+.brawl-coach-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; list-style:none; margin:0; padding:0; }
+.brawl-coach-steps li { display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; min-height:32px; border:1px solid var(--brawl-line); border-radius:5px; padding:4px; font-size:10px; }
+.brawl-coach-steps kbd { font:600 13px var(--mono); }.brawl-coach-steps li[data-state="next"] { outline:2px solid var(--brawl-ink); outline-offset:-2px; background:var(--brawl-soft); font-weight:600; }
+.brawl-coach-steps li[data-state="done"]::after { content:'✓'; }.brawl-coach-steps li[data-state="queued"] { border-style:dashed; background:var(--brawl-soft); }.brawl-coach-steps li[data-state="queued"]::after { content:'↪'; }
+.brawl-coach-track { height:4px; margin:8px 0; background:var(--brawl-soft); border-radius:2px; overflow:hidden; }
+#brawl-coach-window { display:block; height:100%; width:0; background:var(--brawl-ink); }
+.brawl-combo-coach p { margin:6px 0 0; font-size:11px; line-height:1.6; min-height:18px; }
+.brawl-combo-coach[data-kind="finisher"] { border:2px solid var(--brawl-ink); }
+@media(max-width:460px) { .brawl-coach-steps li { flex-direction:column; gap:3px; font-size:9px; }.brawl-mode-controls button { font-size:10px; padding:7px; }.brawl-practice-tools button { font-size:10px; padding:6px; } }
+@media(max-width:360px) { .cabinet.brawl-cabinet { padding:16px 10px; }.brawl-cabinet .screen-bezel { padding:8px; }.brawl-coach-steps { gap:4px; }.brawl-combo-coach p { font-size:10px; }.brawl-coach-heading { gap:4px; }.brawl-mode-controls button { flex-basis:100%; } }
+@media(prefers-reduced-motion:reduce) { .brawl-coach-track { display:none; } }
+/* A full-height paper keepsake, not a cramped canvas overlay or a blocking modal. */
+.brawl-result { position:relative; scroll-margin-top:16px; padding:25px; margin:0 0 14px; border:1px solid var(--brawl-line); border-radius:10px; background:var(--brawl-paper); color:var(--brawl-ink); box-shadow:3px 4px 0 var(--brawl-soft); }
+.brawl-result::before { content:''; display:block; width:75px; height:16px; position:absolute; left:calc(50% - 37px); top:-8px; background:var(--brawl-soft); opacity:.9; transform:rotate(-3deg); border:1px dashed var(--brawl-line); }
+.brawl-result-heading { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+.brawl-result-heading > div:first-child { min-width:0; }
+.brawl-result-eyebrow { font:9px var(--mono); letter-spacing:1.5px; }
+.brawl-result h3 { margin:12px 0 8px; font-size:26px; line-height:1.5; }
+.brawl-result h3:focus-visible { outline:2px dashed var(--brawl-ink); outline-offset:4px; }
+.brawl-result-heading p { margin:0; font-size:12px; line-height:1.9; }
+.brawl-result-stamp { flex-shrink:0; width:110px; padding:8px 2px; border:2px dashed var(--brawl-line); border-radius:50%; text-align:center; transform:rotate(7deg); }
+.brawl-result-stamp > span { font-size:18px; }.brawl-result-stamp img { display:block; width:94px; height:60px; object-fit:contain; margin:0 auto; }.brawl-result-stamp small { font-size:9px; line-height:1.6; }
+.brawl-result-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:22px 0 10px; }
+.brawl-result-stats > div { min-width:0; padding:15px 10px; border:1px solid var(--brawl-line); border-radius:7px; text-align:center; background:var(--brawl-soft); }
+.brawl-result-stats dt { font-size:11px; }.brawl-result-stats dd { margin:10px 0; display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:5px; }
+.brawl-result-stats strong { font:600 clamp(21px,4vw,32px) var(--mono); overflow-wrap:anywhere; }.brawl-result-stats small { font-size:10px; }
+.brawl-result-badge { display:inline-block; font-size:10px; line-height:1.5; border:1px solid var(--brawl-ink); border-radius:12px; padding:3px 7px; background:var(--brawl-paper); }
+.brawl-result-stat-note { font-size:9px; line-height:1.7; }
+.brawl-result-best { font-size:11px; line-height:1.8; text-align:center; margin:10px 0 20px; }
+.brawl-result-reward { padding:14px 16px; border-top:1px dashed var(--brawl-line); border-bottom:1px dashed var(--brawl-line); }
+.brawl-result-reward h4 { font-size:13px; line-height:1.7; margin:0 0 6px; }.brawl-result-reward p { font-size:11px; line-height:1.9; margin:0; }
+.brawl-result-actions { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0 12px; }
+.brawl-result-actions button { flex:1 1 130px; min-width:0; min-height:44px; padding:10px 8px; font:inherit; font-size:11px; border:1px solid var(--brawl-line); border-radius:7px; background:var(--brawl-paper); color:var(--brawl-ink); cursor:pointer; }
+.brawl-result-actions button:first-child { background:var(--brawl-soft); border:2px solid var(--brawl-ink); font-weight:600; }
+.brawl-result-actions button:disabled { opacity:.55; cursor:default; }
+.brawl-result-footnote { margin:6px 0; font-size:10px; line-height:1.8; }
+@media(max-width:460px) { .brawl-result { padding:18px 12px; }.brawl-result h3 { font-size:21px; }.brawl-result-eyebrow { font-size:8px; letter-spacing:.6px; }.brawl-result-heading p { font-size:11px; }.brawl-result-stamp { width:68px; }.brawl-result-stamp img { width:62px; height:40px; }.brawl-result-stamp small { font-size:8px; }.brawl-result-stats { gap:5px; margin-top:17px; }.brawl-result-stats > div { padding:12px 5px; }.brawl-result-badge { font-size:9px; padding:3px 4px; }.brawl-result-stats dt { font-size:10px; }.brawl-result-reward { padding:12px 3px; }.brawl-result-actions button { flex-basis:100%; } }
+@media(max-width:360px) { .brawl-result h3 { font-size:18px; }.brawl-result-stamp { display:none; }.brawl-result-stats dd { gap:3px; }.brawl-result-stats small { font-size:9px; } }

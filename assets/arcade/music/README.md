@@ -1,0 +1,112 @@
+# 小小音乐角：音源配置
+
+## 全站外部歌单（不托管音频）
+
+编辑同目录的 `embeds.json`。这是所有访客都能看到的外部清单，与访客自己的本地收藏分开。
+当前已配置站长提供的 Spotify「传说之下 · 司空部的歌单」：
+
+```json
+{
+  "version": 1,
+  "defaultTrackId": "public:undertale-spotify",
+  "autoplay": true,
+  "tracks": [
+    {
+      "id": "public:undertale-spotify",
+      "title": "传说之下 · 司空部的歌单",
+      "url": "https://open.spotify.com/playlist/5NcNd8TO8fzQ3mReYiOjVn"
+    }
+  ]
+}
+```
+
+`defaultTrackId` 必须指向清单内的条目，省略时没有站长默认。
+`autoplay` 为布尔值，省略时为 `false`；目前自动播放尝试仅支持 Spotify 默认条目。
+它不保证浏览器允许开声，也不改变 Spotify 自己的试听、登录、地区或嵌入限制。
+
+默认访客（未自定义本地音量／选曲／循环且没有本地音频）会自动展开歌单并尝试播放；
+已保存的来源和自动播放开关优先。明确关闭后刷新不自动连接平台，已有本地音乐也不强制切换。
+「打开站长歌单」可主动选中；如果曾关闭自动播放，此按钮保留关闭状态。
+自动选中与尝试本身不写存档，也不发宠物／游戏奖励。
+
+Spotify 通过官方 iFrame API ready 后尝试一次 `play()`；仅真实播放事件才报告播放中。
+未确认、失败或接口超时都有手动回退；不会把调用成功当成实际播放。
+停止、收起或后台会取消待执行的播放，并销毁控制器／移除 iframe，迟到回调不会重新开声。
+恢复 JSON 存档不会立即自动连接或播放。
+
+下面是**字段说明示例**，不是可以直接复制运行的有效音源；将 `url` 替换为真实的完整公开 HTTPS 分享链接：
+
+```json
+{
+  "version": 1,
+  "tracks": [
+    {
+      "id": "public:radio",
+      "title": "我的晚间电台",
+      "url": "这里替换为平台允许嵌入的真实 HTTPS 分享链接"
+    }
+  ]
+}
+```
+
+- `version` 必须为 `1`，`tracks` 最多 20 个条目。
+- `id` 必须唯一，使用 1～100 个英文字母、数字、冒号、短横线或下划线。
+  建议全站条目使用 `public:` 前缀；不能用 `constructor`、`__proto__` 或 `prototype`。
+- `title` 为 1～100 个字符，不要首尾空格或控制字符。
+- `url` 必须是支持的平台完整 HTTPS 分享链接，不是 iframe HTML、下载地址、私密链接或跳转短链接。
+  同一规范化链接不能重复；`provider` 和 iframe 地址由程序解析，不需要配置。
+- 页面读取本站清单。默认／个人启用自动播放时，正常打开主页会连接 Spotify；
+  其他条目、个人添加／选曲、导入恢复不自动连接。可点「载入平台播放器」，再用平台内播放按钮。
+- 播放权、嵌入许可、地区限制及平台提示仍由原平台决定。选择有权公开分享、允许嵌入的来源；
+  不要绕过限制、下载、代理或转存原音频。播放器可能显示平台广告、Cookie 或登录提示。
+- Spotify 自动播放尝试按需加载官方 iFrame API，不需要 OAuth 或 Web Playback SDK；
+  其他平台不请求 SDK 或 oEmbed API。不会伪造播放状态、进度或频谱。
+  停止、收起、切换来源、音游／音效互斥、页面后台／离开时卸载 iframe，重新载入可能从头开始。
+- 在本地预览确认清单与播放器后，再按平常流程提交并推送。修改本地文件不会自动上线。
+
+### 支持的分享链接
+
+| 平台 | 支持内容 | 说明 |
+| --- | --- | --- |
+| YouTube | 视频、播放列表 | 支持 watch、youtu.be、shorts、live 及标准播放列表链接；使用 youtube-nocookie 嵌入，关闭自动播放。 |
+| SoundCloud | 公开曲目、sets 歌单 | 使用 soundcloud.com 的完整链接；on.soundcloud.com 短链接先在原平台展开，不保存 secret_token 私密链接。 |
+| Spotify | track、album、playlist、episode、show | 使用 open.spotify.com 完整链接；实际内容长度及可播放范围由平台决定。 |
+| Apple Podcasts | 节目、单集 | 使用 podcasts.apple.com 分享链接；单集保留 `i` 编号。 |
+
+分享追踪参数会移除；目前不会保留视频时间戳或自动播放参数。
+所有平台都是白名单解析，不接受任意外站 iframe。YouTube 与这张 Spotify 歌单均实测显示。
+测试浏览器未自动开声，但点击 Spotify 播放按钮后报告了真实播放状态，界面显示「试听」。
+其余平台仍应使用实际来源确认可播放性。
+
+官方参考：
+- https://developer.spotify.com/personal/documentation/embeds/tutorials/using-the-iframe-api
+- https://developer.spotify.com/personal/documentation/embeds/references/iframe-api（Notes 提醒自动播放不适用于所有浏览器／用户）
+
+## 访客「我的收藏」
+
+访客也可以在页面添加自己的链接与标题，最多 20 个。仅存在当前浏览器的本站存档里，
+不修改 `embeds.json`、不上传到 GitHub、不会出现在其他访客页面；可以随 JSON 备份导出与恢复。
+不能从页面移除全站条目，只能移除自己的收藏。
+
+存档可选字段为：
+
+```text
+settings.music.external = {
+  mode: "local" 或 "embed",
+  selectedId: 已选条目编号或 null,
+  tracks: [{ id, title, url, provider }],
+  autoplay: 可选布尔值（仅 Spotify 使用，未填写不自动播放）
+}
+```
+
+直到主动修改来源、收藏或自动播放开关才保存该字段；旧存档保持原有 volume、loop、trackId 三个音乐字段。
+导入会重新验证链接，不恢复 iframe、音频文件或播放进度，也不会发宠物／游戏奖励。
+
+## 本站或本地音频
+
+`playlist.json` 仍是本地音乐来源的预置曲目清单，当前四首 UNDERTALE 条目只有名称与作者，`src: null`。
+本地导入的音频只保存在浏览器 IndexedDB，JSON 备份不包含音频。
+
+只有确认自己有权公开在网站提供音频时，才将文件放进本目录并在 `playlist.json` 配置实际 `src`。
+不要把平台分享链接填写到 `src`；平台链接应放在 `embeds.json`。
+网页不需要安装音乐依赖或增加构建步骤。

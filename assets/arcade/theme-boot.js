@@ -13,6 +13,6 @@
   try { dark = preference === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches === true; } catch { /* No system query support. */ }
   const theme = preference === 'night' || dark ? 'night' : 'day';
   document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme === 'night' ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'night' ? '#18251f' : '#f7f6ef');
+  document.documentElement.style.colorScheme = 'dark';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'night' ? '#090712' : '#111020');
 })();

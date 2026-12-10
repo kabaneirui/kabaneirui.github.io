@@ -3,8 +3,7 @@ import { GIFTS, MAX_AFFECTION, growthProgress } from './pet-growth.js';
 import { clampPetPoint, petPoint, petRatios, isPetDrag, menuPoint, petOverlaps, planPetWalk, shouldYieldPet } from './companion-geometry.js?lobby-v2';
 import { createDailyLife, dailyAllowed, dailyLine, WALK_FRAMES } from './companion-life.js';
 
-const poses = ['idle', 'happy', 'feed', 'sleep', 'wash', 'drag', 'blink', 'look', 'stretch', 'doze', ...WALK_FRAMES];
-const art = (pose) => `/assets/arcade/pet-art/${pose}.webp`;
+import { PIXEL_PET_POSES as poses, pixelPetArt as art } from './pixel-pet-art.js';
 
 /** Viewport companion. Autonomous routines never change saved position or pet stats. */
 export function initCompanion({ onCare, onManage }) {
@@ -54,7 +53,7 @@ export function initCompanion({ onCare, onManage }) {
   function dimensions() { return { width: root.offsetWidth, height: root.offsetHeight }; }
   function obstacles() {
     const screen = viewport();
-    return [...document.querySelectorAll('#arcade, #arcade-player, .site-header, main button, main a, main input, main select, main textarea, .site-footer a')]
+    return [...document.querySelectorAll('#arcade, #arcade-player, .site-header, #music-panel, main button, main a, main input, main select, main textarea, .site-footer a')]
       .filter((el) => (el === game || el === lobby || !inArcade(el)) && el.getClientRects().length)
       .map((el) => { const r = el.getBoundingClientRect(); return { left: r.left - screen.offsetLeft, top: r.top - screen.offsetTop, width: r.width, height: r.height }; })
       .filter((r) => r.top < screen.height && r.top + r.height > 0);
@@ -83,6 +82,8 @@ export function initCompanion({ onCare, onManage }) {
     if (!opened) return;
     const screen = viewport();
     menu.style.maxHeight = `${Math.max(60, screen.height - 24)}px`;
+    // CSS vw includes a desktop scrollbar; clamp to the usable visual viewport too.
+    menu.style.maxWidth = `${Math.max(0, screen.width - 24)}px`;
     const p = menuPoint({ ...point, ...dimensions() }, { width: menu.offsetWidth, height: menu.offsetHeight }, screen);
     menu.style.left = `${p.left + screen.offsetLeft}px`;
     menu.style.top = `${p.top + screen.offsetTop}px`;
@@ -226,6 +227,7 @@ export function initCompanion({ onCare, onManage }) {
     preferences = { ...save.settings.companion };
     if (changed) routine?.interrupt();
     root.dataset.size = preferences.size;
+    root.dataset.sleeping = String(pet.sleeping);
     root.dataset.activity = preferences.activity;
     root.classList.toggle('is-minimized', preferences.minimized);
     $('desktop-pet-surface').hidden = preferences.minimized;
@@ -234,6 +236,8 @@ export function initCompanion({ onCare, onManage }) {
     $('desktop-pet-title').textContent = `${pet.name}的口袋菜单`;
     $('desktop-pet-state').textContent = pet.sleeping ? '正在安心打盹' : '今天也很自在';
     $('desktop-pet-coins').textContent = pet.coins;
+    $('desktop-pet-growth').value = pet.growth.xp;
+    $('desktop-pet-growth').max = MAX_AFFECTION;
     $('desktop-pet-affection').textContent = `♡ 亲密度 ${pet.growth.xp} / ${MAX_AFFECTION} · ${growthProgress(pet.growth).stage}`;
     $('desktop-rest-label').textContent = pet.sleeping ? '轻轻叫醒' : '睡一会儿';
     $('desktop-pet-activity').textContent = preferences.activity === 'free' ? '自由活动 · 开' : '原地陪伴 · 开';
@@ -242,6 +246,7 @@ export function initCompanion({ onCare, onManage }) {
     touch.setAttribute('aria-label', `${pet.name}，点击打开照顾菜单，拖动可以换位置`);
     for (const key of ['fullness', 'mood', 'energy', 'cleanliness']) {
       $(`desktop-${key}`).value = pet[key];
+      $(`desktop-${key}-value`).textContent = String(pet[key]);
       $(`desktop-${key}`).textContent = String(pet[key]);
       $(`desktop-${key}`).setAttribute('aria-label', `${pet[key]} / 100`);
     }
@@ -268,7 +273,7 @@ export function initCompanion({ onCare, onManage }) {
     const busy = gameHovered || heldPointer !== null || performance.now() < busyUntil || (inArcade(document.activeElement) && document.activeElement.matches(':focus-visible'));
     const screen = viewport();
     const rect = game.getBoundingClientRect();
-    const controls = [...document.querySelectorAll('#arcade button, #travel-journal button, .player-toolbar button')]
+    const controls = [...document.querySelectorAll('#arcade button, #travel-journal button, .player-toolbar button, #music-toggle, #music-mini-stop, #music-open-default, #music-panel button, #music-panel a, #music-panel input, #music-panel select, #music-panel summary, #music-embed-host iframe')]
       .filter(el => el.getClientRects().length)
       .map(el => { const r = el.getBoundingClientRect(); return { left: r.left - screen.offsetLeft, top: r.top - screen.offsetTop, width: r.width, height: r.height }; });
     const petRect = root.getBoundingClientRect();
@@ -411,6 +416,7 @@ export function initCompanion({ onCare, onManage }) {
   document.addEventListener('scroll', () => { routine.interrupt(12000); updateYield(); }, { passive: true });
   document.addEventListener('arcade:game-change', () => { interact(); updateYield(); });
   document.addEventListener('arcade:journal-change', () => { routine.interrupt(12000); updateYield(); });
+  document.addEventListener('arcade:music-layout', () => { routine.interrupt(12000); updateYield(); });
   document.addEventListener('visibilitychange', () => { clearGiftEffect(); gameHovered = false; heldPointer = null; syncRoutine(); updateYield(); });
   reducedMotion.addEventListener('change', () => { clearGiftEffect(); syncRoutine(); });
   window.addEventListener('resize', queueLayout);

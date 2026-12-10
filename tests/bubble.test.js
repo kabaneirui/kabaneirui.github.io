@@ -241,7 +241,7 @@ test('store persists flight and records three finite dated memories once, preser
     const dates=store.get().journal.entries.filter(e=>e.id.startsWith('win:bubble')).map(e=>e.at);assert.ok(dates.every(at=>at>=1000));
     store.update(s=>reward(s,state),'complete');assert.deepEqual(store.get().journal.entries.filter(e=>e.id.startsWith('win:bubble')).map(e=>e.at),dates);
   }
-  const now=store.get();assert.equal(now.journal.entries.filter(e=>e.id.startsWith('win:bubble')).length,3);assert.equal(JOURNAL_LIMIT,31);
+  const now=store.get();assert.equal(now.journal.entries.filter(e=>e.id.startsWith('win:bubble')).length,3);assert.equal(JOURNAL_LIMIT,34);
   for(const id of ['meadow','cloud','stars'])assert.ok(JOURNAL_DEFINITIONS[`win:bubble:${id}`]);
   for(const game of GAME_IDS.filter(id=>id!=='bubble'))assert.deepEqual(now.games[game],baseline.games[game]);assert.equal(now.pet.name,baseline.pet.name);
   assert.deepEqual(parseBackup(store.exportText()),now);
@@ -266,5 +266,5 @@ test('markup includes original cover, keyboard-native controls, help, passport r
   assert.match(ui,/pointercancel.*lostpointercapture/);assert.match(ui,/prefers-reduced-motion/);assert.match(ui,/MutationObserver/);assert.match(ui,/visibilitychange/);assert.match(ui,/arcade:before-export/);
   assert.doesNotMatch(ui,/setInterval|fetch\(|localStorage/);assert.doesNotMatch(read('assets/arcade/game-covers/bubble.svg'),/https?:\/\/(?!www\.w3\.org)/);
   const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);
-  for(const name of ['store','save-data','games','arcade-catalog','journal'])assert.equal(map.imports[`/assets/arcade/${name}.js`],`/assets/arcade/${name}.js?brawl-v1`);
+  for(const name of ['store','save-data','games','arcade-catalog','journal'])assert.equal(map.imports[`/assets/arcade/${name}.js`],`/assets/arcade/${name}.js?music-v1`);
 });

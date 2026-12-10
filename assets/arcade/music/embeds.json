@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "defaultTrackId": "public:undertale-spotify",
+  "autoplay": true,
+  "tracks": [
+    {
+      "id": "public:undertale-spotify",
+      "title": "传说之下 · 司空部的歌单",
+      "url": "https://open.spotify.com/playlist/5NcNd8TO8fzQ3mReYiOjVn"
+    }
+  ]
+}

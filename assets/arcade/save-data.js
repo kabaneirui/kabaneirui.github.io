@@ -1,3 +1,5 @@
+import { validateMusicOptions } from './music.js';
+import { validateRhythm, validateRhythmOptions, RHYTHM_LEVELS, RHYTHM } from './rhythm.js';
 import { validateBrawl, validateBrawlFeedback } from './brawl.js';
 import { validateBubble, BUBBLE_LEVELS } from './bubble.js';
 import { validateTheme } from './theme.js';
@@ -30,9 +32,9 @@ export function createSave(now = Date.now()) {
   return {
     schema: SAVE_SCHEMA, version: SAVE_VERSION, createdAt: now, updatedAt: now, journal: createJournal(now),
     pet: { name: '团团', fullness: 75, mood: 80, energy: 75, cleanliness: 85, sleeping: false, coins: 20, care: { pat: 0, feed: 0, wash: 0, rest: 0 }, owned: [], equipped: [], growth: createGrowth() },
-    games: { brawl: null, bubble: null, maze: null, huarong: null, breakout: null, mining: null, linkup: null, coop: null },
-    stats: { brawlWins: 0, brawlBest: 0, brawlBestCombo: 0, bubbleWins: 0, bubbleBest: { meadow: null, cloud: null, stars: null }, mazeWins: 0, huarongWins: 0, breakoutWins: 0, breakoutBest: 0, miningWins: 0, miningBest: 0, coopWins: 0, coopBest: { brook: null, workshop: null, canopy: null }, linkupWins: 0, linkupBest: { sprout: null, patch: null, garden: null }, huarongBest: { practice: null, winding: null, classic: null }, completedRounds: [], rewardedPuzzles: [] },
-    settings: { brawlFeedback: {sound:false,shake:false}, theme: 'day', activeGame: 'maze', companion: { ...DEFAULT_COMPANION } },
+    games: { rhythm: null, brawl: null, bubble: null, maze: null, huarong: null, breakout: null, mining: null, linkup: null, coop: null },
+    stats: { rhythmWins: 0, rhythmBest: { meadow: null, moon: null, forest: null }, brawlWins: 0, brawlBest: 0, brawlBestCombo: 0, bubbleWins: 0, bubbleBest: { meadow: null, cloud: null, stars: null }, mazeWins: 0, huarongWins: 0, breakoutWins: 0, breakoutBest: 0, miningWins: 0, miningBest: 0, coopWins: 0, coopBest: { brook: null, workshop: null, canopy: null }, linkupWins: 0, linkupBest: { sprout: null, patch: null, garden: null }, huarongBest: { practice: null, winding: null, classic: null }, completedRounds: [], rewardedPuzzles: [] },
+    settings: { music: validateMusicOptions(), rhythm: validateRhythmOptions(), brawlFeedback: {sound:false,shake:false}, theme: 'day', activeGame: 'maze', companion: { ...DEFAULT_COMPANION } },
   };
 }
 
@@ -116,16 +118,19 @@ export function validateSave(raw) {
   const rawCoopBest = raw.stats.coopBest === undefined ? { brook: null, workshop: null, canopy: null } : raw.stats.coopBest;
   check(object(rawCoopBest), '森林同行最佳用时不正确。');
   const coopBest = Object.fromEntries(Object.keys(COOP_LEVELS).map(key => [key, rawCoopBest[key] === null ? null : integer(rawCoopBest[key], 0, COOP.maxTime, '森林同行最佳用时')]));
-  check(['maze', 'huarong', 'breakout', 'mining', 'linkup', 'coop', 'bubble', 'brawl'].includes(raw.settings.activeGame), '当前游戏不正确。');
+  check(['maze', 'huarong', 'breakout', 'mining', 'linkup', 'coop', 'bubble', 'brawl', 'rhythm'].includes(raw.settings.activeGame), '当前游戏不正确。');
   const rawBubbleBest = raw.stats.bubbleBest === undefined ? { meadow: null, cloud: null, stars: null } : raw.stats.bubbleBest;
   check(object(rawBubbleBest), '泡泡龙最佳分数不正确。');
   const bubbleBest = Object.fromEntries(Object.keys(BUBBLE_LEVELS).map(key => [key, rawBubbleBest[key] === null ? null : integer(rawBubbleBest[key], 1, 1000000, '泡泡龙最佳分数')]));
+  const rawRhythmBest = raw.stats.rhythmBest === undefined ? { meadow: null, moon: null, forest: null } : raw.stats.rhythmBest;
+  check(object(rawRhythmBest), '兔兔心跳个人纪录不正确。');
+  const rhythmBest = Object.fromEntries(Object.keys(RHYTHM_LEVELS).map(key => [key, rawRhythmBest[key] === null ? null : integer(rawRhythmBest[key], 0, 10000, '兔兔心跳个人纪录')]));
   const clean = {
     schema: SAVE_SCHEMA, version: SAVE_VERSION, createdAt, updatedAt,
     pet: { name: pet.name, fullness: integer(pet.fullness, 0, 100, '饱腹值'), mood: integer(pet.mood, 0, 100, '心情值'), energy: integer(pet.energy, 0, 100, '精力值'), cleanliness: integer(pet.cleanliness, 0, 100, '干净值'), sleeping: pet.sleeping, coins: integer(pet.coins, 0, 1000000, '胡萝卜币'), care, owned, equipped, growth: validateGrowth(pet.growth) },
-    games: { brawl: validateBrawl(raw.games.brawl), bubble: validateBubble(raw.games.bubble), maze: validateMaze(raw.games.maze), huarong: validateHuarong(raw.games.huarong), breakout: validateBreakout(raw.games.breakout), mining: validateMining(raw.games.mining), linkup: validateLinkup(raw.games.linkup), coop: validateCoop(raw.games.coop) },
-    stats: { brawlWins: integer(raw.stats.brawlWins === undefined ? 0 : raw.stats.brawlWins, 0, 1000000, '大乱斗通关次数'), brawlBest: integer(raw.stats.brawlBest === undefined ? 0 : raw.stats.brawlBest, 0, 1000000, '大乱斗最高分'), brawlBestCombo: integer(raw.stats.brawlBestCombo === undefined ? 0 : raw.stats.brawlBestCombo, 0, 1000000, '大乱斗最佳连击'), bubbleWins: integer(raw.stats.bubbleWins === undefined ? 0 : raw.stats.bubbleWins, 0, 1000000, '泡泡龙过关次数'), bubbleBest, coopWins: integer(raw.stats.coopWins === undefined ? 0 : raw.stats.coopWins, 0, 1000000, '森林同行通关次数'), coopBest, linkupWins: integer(raw.stats.linkupWins === undefined ? 0 : raw.stats.linkupWins, 0, 1000000, '连连看通关次数'), linkupBest, miningWins: integer(raw.stats.miningWins === undefined ? 0 : raw.stats.miningWins, 0, 1000000, '挖宝通关次数'), miningBest: integer(raw.stats.miningBest === undefined ? 0 : raw.stats.miningBest, 0, 1000000, '挖宝最高分'), breakoutWins: integer(raw.stats.breakoutWins === undefined ? 0 : raw.stats.breakoutWins, 0, 1000000, '打砖块通关次数'), breakoutBest: integer(raw.stats.breakoutBest === undefined ? 0 : raw.stats.breakoutBest, 0, 1000000, '打砖块最高分'), mazeWins: integer(raw.stats.mazeWins, 0, 1000000, '迷宫通关次数'), huarongWins: integer(raw.stats.huarongWins, 0, 1000000, '华容道通关次数'), huarongBest, completedRounds: ids(raw.stats.completedRounds, 250, '通关记录'), rewardedPuzzles: ids(raw.stats.rewardedPuzzles, 500, '奖励记录') },
-    settings: { brawlFeedback: validateBrawlFeedback(raw.settings.brawlFeedback), theme: validateTheme(raw.settings.theme), activeGame: raw.settings.activeGame, companion: validateCompanion(raw.settings.companion) },
+    games: { rhythm: validateRhythm(raw.games.rhythm), brawl: validateBrawl(raw.games.brawl), bubble: validateBubble(raw.games.bubble), maze: validateMaze(raw.games.maze), huarong: validateHuarong(raw.games.huarong), breakout: validateBreakout(raw.games.breakout), mining: validateMining(raw.games.mining), linkup: validateLinkup(raw.games.linkup), coop: validateCoop(raw.games.coop) },
+    stats: { rhythmWins: integer(raw.stats.rhythmWins === undefined ? 0 : raw.stats.rhythmWins, 0, 1000000, '兔兔心跳通关次数'), rhythmBest, brawlWins: integer(raw.stats.brawlWins === undefined ? 0 : raw.stats.brawlWins, 0, 1000000, '大乱斗通关次数'), brawlBest: integer(raw.stats.brawlBest === undefined ? 0 : raw.stats.brawlBest, 0, 1000000, '大乱斗最高分'), brawlBestCombo: integer(raw.stats.brawlBestCombo === undefined ? 0 : raw.stats.brawlBestCombo, 0, 1000000, '大乱斗最佳连击'), bubbleWins: integer(raw.stats.bubbleWins === undefined ? 0 : raw.stats.bubbleWins, 0, 1000000, '泡泡龙过关次数'), bubbleBest, coopWins: integer(raw.stats.coopWins === undefined ? 0 : raw.stats.coopWins, 0, 1000000, '森林同行通关次数'), coopBest, linkupWins: integer(raw.stats.linkupWins === undefined ? 0 : raw.stats.linkupWins, 0, 1000000, '连连看通关次数'), linkupBest, miningWins: integer(raw.stats.miningWins === undefined ? 0 : raw.stats.miningWins, 0, 1000000, '挖宝通关次数'), miningBest: integer(raw.stats.miningBest === undefined ? 0 : raw.stats.miningBest, 0, 1000000, '挖宝最高分'), breakoutWins: integer(raw.stats.breakoutWins === undefined ? 0 : raw.stats.breakoutWins, 0, 1000000, '打砖块通关次数'), breakoutBest: integer(raw.stats.breakoutBest === undefined ? 0 : raw.stats.breakoutBest, 0, 1000000, '打砖块最高分'), mazeWins: integer(raw.stats.mazeWins, 0, 1000000, '迷宫通关次数'), huarongWins: integer(raw.stats.huarongWins, 0, 1000000, '华容道通关次数'), huarongBest, completedRounds: ids(raw.stats.completedRounds, 250, '通关记录'), rewardedPuzzles: ids(raw.stats.rewardedPuzzles, 500, '奖励记录') },
+    settings: { music: validateMusicOptions(raw.settings.music), rhythm: validateRhythmOptions(raw.settings.rhythm), brawlFeedback: validateBrawlFeedback(raw.settings.brawlFeedback), theme: validateTheme(raw.settings.theme), activeGame: raw.settings.activeGame, companion: validateCompanion(raw.settings.companion) },
   };
   clean.journal = validateJournal(raw.journal, clean);
   return clean;
@@ -168,20 +173,22 @@ export function arrangePet(pet, key) {
 }
 export function rewardCompletion(save, { game, roundId, puzzleKey, steps, level, score, elapsedMs, bestCombo }) {
   if (save.stats.completedRounds.includes(roundId)) return false;
-  check(['maze', 'huarong', 'breakout', 'mining', 'linkup', 'coop', 'bubble', 'brawl'].includes(game), '未知游戏。');
+  check(['maze', 'huarong', 'breakout', 'mining', 'linkup', 'coop', 'bubble', 'brawl', 'rhythm'].includes(game), '未知游戏。');
   ids([roundId, puzzleKey], 2, '本局记录');
-  if (['breakout', 'mining', 'bubble', 'brawl'].includes(game)) integer(score, 1, 1000000, '游戏得分');
+  if (['breakout', 'mining', 'bubble', 'brawl', 'rhythm'].includes(game)) integer(score, 1, 1000000, '游戏得分');
   else integer(steps, 1, 1000000, '通关步数');
+  if (game === 'rhythm') { check(Object.hasOwn(RHYTHM_LEVELS, level) && puzzleKey === `rhythm:${level}`, '未知心跳关卡。'); integer(score, RHYTHM.pass, 10000, '心跳通关成绩'); }
   if (game === 'brawl') { check(puzzleKey === 'brawl:forest', '未知大乱斗冒险。'); integer(bestCombo, 1, 1000000, '大乱斗最佳连击'); }
   if (game === 'bubble') { check(Object.hasOwn(BUBBLE_LEVELS, level) && puzzleKey === `bubble:${level}`, '未知泡泡龙关卡。'); }
   if (game === 'huarong') check(['practice', 'winding', 'classic'].includes(level), '未知布局。');
   if (game === 'linkup') { check(Object.hasOwn(LINK_LEVELS, level), '未知布局。'); integer(elapsedMs, 0, MAX_LINK_TIME, '连连看用时'); }
   if (game === 'coop') { check(Object.hasOwn(COOP_LEVELS, level), '未知关卡。'); integer(elapsedMs, 0, COOP.maxTime, '森林同行用时'); }
   save.stats.completedRounds = [...save.stats.completedRounds, roundId].slice(-250);
-  const winKey = { maze: 'mazeWins', huarong: 'huarongWins', breakout: 'breakoutWins', mining: 'miningWins', linkup: 'linkupWins', coop: 'coopWins', bubble: 'bubbleWins', brawl: 'brawlWins' }[game];
+  const winKey = { maze: 'mazeWins', huarong: 'huarongWins', breakout: 'breakoutWins', mining: 'miningWins', linkup: 'linkupWins', coop: 'coopWins', bubble: 'bubbleWins', brawl: 'brawlWins', rhythm: 'rhythmWins' }[game];
   save.stats[winKey] = increment(save.stats[winKey]);
   if (['breakout', 'mining'].includes(game)) save.stats[`${game}Best`] = Math.max(save.stats[`${game}Best`], score);
   if (game === 'brawl') { save.stats.brawlBest = Math.max(save.stats.brawlBest, score); save.stats.brawlBestCombo = Math.max(save.stats.brawlBestCombo, bestCombo); }
+  if (game === 'rhythm') save.stats.rhythmBest[level] = Math.max(save.stats.rhythmBest[level] ?? 0, score);
   if (game === 'bubble') save.stats.bubbleBest[level] = Math.max(save.stats.bubbleBest[level] ?? 0, score);
   if (game === 'coop') {
     const previous = save.stats.coopBest[level];
@@ -197,7 +204,7 @@ export function rewardCompletion(save, { game, roundId, puzzleKey, steps, level,
   }
   if (!save.stats.rewardedPuzzles.includes(puzzleKey)) {
     save.pet.growth = rewardPuzzle(save.pet.growth ?? createGrowth(), puzzleKey);
-    save.pet.coins = increment(save.pet.coins, game === 'maze' ? 3 : game === 'breakout' ? 5 : game === 'mining' || game === 'brawl' ? 6 : game === 'linkup' ? LINK_LEVELS[level].coins : game === 'coop' ? COOP_LEVELS[level].coins : game === 'bubble' ? BUBBLE_LEVELS[level].coins : { practice: 3, winding: 4, classic: 5 }[level]);
+    save.pet.coins = increment(save.pet.coins, game === 'rhythm' ? RHYTHM_LEVELS[level].coins : game === 'maze' ? 3 : game === 'breakout' ? 5 : game === 'mining' || game === 'brawl' ? 6 : game === 'linkup' ? LINK_LEVELS[level].coins : game === 'coop' ? COOP_LEVELS[level].coins : game === 'bubble' ? BUBBLE_LEVELS[level].coins : { practice: 3, winding: 4, classic: 5 }[level]);
     save.stats.rewardedPuzzles = [...save.stats.rewardedPuzzles, puzzleKey].slice(-500);
   }
   return true;

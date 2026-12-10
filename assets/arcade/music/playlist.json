@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tracks": [
+    { "id": "once-upon-a-time", "title": "Once Upon a Time", "artist": "Toby Fox · UNDERTALE", "src": null },
+    { "id": "home", "title": "Home", "artist": "Toby Fox · UNDERTALE", "src": null },
+    { "id": "snowdin-town", "title": "Snowdin Town", "artist": "Toby Fox · UNDERTALE", "src": null },
+    { "id": "undertale", "title": "Undertale", "artist": "Toby Fox · UNDERTALE", "src": null }
+  ]
+}

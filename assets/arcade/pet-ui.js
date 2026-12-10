@@ -1,9 +1,10 @@
+import { rhythmPercent, RHYTHM_LEVELS } from './rhythm.js';
 import { THEME_LABELS } from './theme.js';
 import { formatCoopTime } from './coop.js';
 import { formatLinkTime } from './linkup.js';
 import { store } from './store.js';
 import { GIFTS, MAX_AFFECTION, growthProgress, growthFeedback, equipGift } from './pet-growth.js';
-import { initCompanion } from './pet-companion.js?postcard-v2';
+import { initCompanion } from './pet-companion.js?embed-v1';
 import { careForPet, arrangePet, validName, FURNITURE, parseBackup, petAchievements, MAX_BACKUP_BYTES } from './save-data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +12,7 @@ const dialog = $('save-import-dialog');
 let pendingImport = null;
 let lastGrowth = store.get().pet.growth;
 let lastCoins = store.get().pet.coins;
-let lastWins = { maze: store.get().stats.mazeWins, huarong: store.get().stats.huarongWins, breakout: store.get().stats.breakoutWins, mining: store.get().stats.miningWins, linkup: store.get().stats.linkupWins, coop: store.get().stats.coopWins, bubble: store.get().stats.bubbleWins, brawl: store.get().stats.brawlWins };
+let lastWins = { maze: store.get().stats.mazeWins, huarong: store.get().stats.huarongWins, breakout: store.get().stats.breakoutWins, mining: store.get().stats.miningWins, linkup: store.get().stats.linkupWins, coop: store.get().stats.coopWins, bubble: store.get().stats.bubbleWins, brawl: store.get().stats.brawlWins, rhythm: store.get().stats.rhythmWins };
 let companion = null;
 
 // Create cards once; subsequent saves must not discard keyboard focus.
@@ -122,6 +123,8 @@ function render(save) {
   $('record-mining-best').textContent = save.stats.miningBest;
   $('record-linkup').textContent = save.stats.linkupWins;
   $('record-coop').textContent = save.stats.coopWins;
+  $('record-rhythm').textContent = save.stats.rhythmWins;
+  for (const level of Object.keys(RHYTHM_LEVELS)) $(`rhythm-best-${level}`).textContent = save.stats.rhythmBest[level] === null ? '—' : rhythmPercent(save.stats.rhythmBest[level]);
   $('record-brawl').textContent = save.stats.brawlWins;
   $('record-brawl-best').textContent = save.stats.brawlBest;
   $('record-brawl-combo').textContent = save.stats.brawlBestCombo;
@@ -212,6 +215,7 @@ function prepareImport(text, source = '这份备份') {
       `兔子挖宝：通关 ${imported.stats.miningWins} 次 · 最高 ${imported.stats.miningBest} 分`,
       `胡萝卜连连看：通关 ${imported.stats.linkupWins} 次 · 萌芽 ${formatLinkTime(imported.stats.linkupBest.sprout)} · 小菜园 ${formatLinkTime(imported.stats.linkupBest.patch)} · 大丰收 ${formatLinkTime(imported.stats.linkupBest.garden)}`,
       `森林同行：过关 ${imported.stats.coopWins} 次 · 溪谷 ${formatCoopTime(imported.stats.coopBest.brook)} · 工坊 ${formatCoopTime(imported.stats.coopBest.workshop)} · 树屋 ${formatCoopTime(imported.stats.coopBest.canopy)}`,
+      `兔兔心跳：过关 ${imported.stats.rhythmWins} 次 · 草地 ${imported.stats.rhythmBest.meadow===null?'—':rhythmPercent(imported.stats.rhythmBest.meadow)} · 月光 ${imported.stats.rhythmBest.moon===null?'—':rhythmPercent(imported.stats.rhythmBest.moon)} · 森林 ${imported.stats.rhythmBest.forest===null?'—':rhythmPercent(imported.stats.rhythmBest.forest)}`,
       `兔兔大乱斗：通关 ${imported.stats.brawlWins} 次 · 最高 ${imported.stats.brawlBest} 分 · 最佳 ${imported.stats.brawlBestCombo} 连击`,
       `兔子泡泡龙：过关 ${imported.stats.bubbleWins} 次 · 花园 ${imported.stats.bubbleBest.meadow ?? "—"} · 云朵 ${imported.stats.bubbleBest.cloud ?? "—"} · 庭院 ${imported.stats.bubbleBest.stars ?? "—"} 分`,
       `旅行手帐：${imported.journal.entries.length} 段足迹（旧足迹日期未知时保持未记录）`,
@@ -265,13 +269,13 @@ companion = initCompanion({
 store.subscribe((save, event) => {
   if (['game-save', 'game-choice', 'flush'].includes(event.reason)) { $('record-breakout-best').textContent = save.stats.breakoutBest; $('record-mining-best').textContent = save.stats.miningBest; updateSaveStatus(); return; }
   render(save);
-  if (event.reason === 'complete' && (save.stats.mazeWins > lastWins.maze || save.stats.huarongWins > lastWins.huarong || save.stats.breakoutWins > lastWins.breakout || save.stats.miningWins > lastWins.mining || save.stats.linkupWins > lastWins.linkup || save.stats.coopWins > lastWins.coop || save.stats.bubbleWins > lastWins.bubble || save.stats.brawlWins > lastWins.brawl)) {
+  if (event.reason === 'complete' && (save.stats.mazeWins > lastWins.maze || save.stats.huarongWins > lastWins.huarong || save.stats.breakoutWins > lastWins.breakout || save.stats.miningWins > lastWins.mining || save.stats.linkupWins > lastWins.linkup || save.stats.coopWins > lastWins.coop || save.stats.bubbleWins > lastWins.bubble || save.stats.brawlWins > lastWins.brawl || save.stats.rhythmWins > lastWins.rhythm)) {
     const reward = save.pet.coins - lastCoins;
     const feedback = growthFeedback(lastGrowth, save.pet.growth);
     if (feedback) $('collection-message').textContent = feedback;
     companion.celebrate(reward, feedback);
   }
-  lastWins = { maze: save.stats.mazeWins, huarong: save.stats.huarongWins, breakout: save.stats.breakoutWins, mining: save.stats.miningWins, linkup: save.stats.linkupWins, coop: save.stats.coopWins, bubble: save.stats.bubbleWins, brawl: save.stats.brawlWins };
+  lastWins = { maze: save.stats.mazeWins, huarong: save.stats.huarongWins, breakout: save.stats.breakoutWins, mining: save.stats.miningWins, linkup: save.stats.linkupWins, coop: save.stats.coopWins, bubble: save.stats.bubbleWins, brawl: save.stats.brawlWins, rhythm: save.stats.rhythmWins };
   lastCoins = save.pet.coins;
   lastGrowth = save.pet.growth;
   if (event.reason === 'restore') $('collection-message').textContent = '亲密度与收藏已接上，慢慢陪伴就好。';

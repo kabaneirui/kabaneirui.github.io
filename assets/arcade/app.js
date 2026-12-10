@@ -1,18 +1,21 @@
-import './theme-ui.js';
+import './retro-ui.js?retro-v1';
+import './theme-ui.js?retro-v1';
+import './music-ui.js?spotify-v1';
 import { createMaze, solveMaze, movePlayer } from './maze.js';
 import { store } from './store.js';
 import { newRoundId, puzzleHash, rewardCompletion } from './save-data.js';
-import './pet-ui.js?brawl-v1';
+import './pet-ui.js?embed-v1';
 import './huarong-ui.js';
 import './breakout-ui.js';
 import './mining-ui.js';
 import './linkup-ui.js';
 import './coop-ui.js';
 import './bubble-ui.js';
-import './brawl-ui.js';
+import './brawl-ui.js?result-v1';
+import './rhythm-ui.js?rhythm-v1';
 import './games.js';
 import './lobby-ui.js';
-import './journal-ui.js?postcard-v2';
+import './journal-ui.js?result-v1';
 
 const $ = (id) => document.getElementById(id);
 const board = $('maze-board');

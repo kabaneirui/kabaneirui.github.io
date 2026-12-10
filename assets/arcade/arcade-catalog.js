@@ -1,3 +1,4 @@
+import { RHYTHM_LEVELS, rhythmScore, rhythmPercent } from './rhythm.js';
 import { BRAWL_STAGES } from './brawl.js';
 import { BUBBLE_LEVELS } from './bubble.js';
 /** Display-only catalog. No game actions: opening a card must never reset a round. */
@@ -13,9 +14,10 @@ export const GAME_CATALOG = Object.freeze({
   linkup: Object.freeze({ number: '05', name: '胡萝卜连连看', english: 'PAIR BY PAIR', tags: ['单人', '连线 / 益智'], description: '两块小图案，一条相遇的线。', color: 'pink' }),
   coop: Object.freeze({ number: '06', name: '森林同行', english: 'BETTER TOGETHER', tags: ['本机双人', '合作 / 动作'], description: '你守机关，我去开门，一起回家。', color: 'forest' }),
   bubble: Object.freeze({ number: '07', name: '兔子泡泡龙', english: 'BUBBLES IN THE GARDEN', tags: ['单人', '瞄准 / 消除'], description: '借一点反弹，让小泡泡轻轻落下。', color: 'mint' }),
+  rhythm: Object.freeze({ number: '09', name: '兔兔心跳', english: 'ONE KEY, A LITTLE HEARTBEAT', tags: ['单人', '节奏 / 空格'], description: '数到第七拍，和小兔一起心动。', color: 'lavender' }),
   brawl: Object.freeze({ number: '08', name: '兔兔大乱斗', english: 'PILLOW FIGHT IN THE WOODS', tags: ['单人', '动作 / 连招'], description: '戴上小拳套，去森林里闹一闹。', color: 'peach' }),
 });
-export const GAME_IDS = Object.freeze(Object.keys(GAME_CATALOG));
+export const GAME_IDS = Object.freeze(Object.keys(GAME_CATALOG).sort((a,b)=>GAME_CATALOG[a].number.localeCompare(GAME_CATALOG[b].number)));
 export const HUARONG_NAMES = Object.freeze({ practice: '入门', winding: '进阶', classic: '经典' });
 export const coverFor = game => `/assets/arcade/game-covers/${game}.svg`;
 export function gameCard(save, game) {
@@ -47,6 +49,12 @@ export function gameCard(save, game) {
       continuing = data.phase !== 'won' && (data.phase !== 'ready' || data.elapsedMs > 0 || data.retries > 0 || data.collected.length > 0);
       progress = `${COOP_LEVELS[data.level].name} · ${data.collected.length} / 4 星${data.phase === 'won' ? ' · 已过关' : ''}`;
       if (save.stats.coopBest[data.level] !== null) record = `${COOP_LEVELS[data.level].name}最快 ${formatCoopTime(save.stats.coopBest[data.level])}`;
+    }
+    if (game === 'rhythm') {
+      const result = rhythmScore(data); continuing = data.phase === 'playing' || data.phase === 'paused';
+      progress = `${RHYTHM_LEVELS[data.level].name} · ${result.completed} / ${result.total} 小节${data.phase==='won'?' · 已过关':data.phase==='finished'?' · 本局结束':''}`;
+      if(save.stats.rhythmBest[data.level]!==null)record=`${RHYTHM_LEVELS[data.level].name}最高 ${rhythmPercent(save.stats.rhythmBest[data.level])}`;
+      if(data.phase==='finished')action='再听一遍 / 看看成绩';
     }
     if (game === 'brawl') {
       continuing = data.phase !== 'won' && data.phase !== 'ready';

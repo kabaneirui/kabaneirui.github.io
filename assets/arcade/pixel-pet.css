@@ -1,0 +1,55 @@
+/* Visual-only desktop companion skin. Geometry, saved size and input stay unchanged. */
+html[data-theme] :is(.desktop-pet-image,.desktop-pet-launcher img,.companion-identity>img,.desktop-pet-menu-brand img){image-rendering:pixelated}
+html[data-theme] .desktop-pet .desktop-pet-image{filter:drop-shadow(2px 3px 0 #08041155);animation:none;transform:none}
+html[data-theme] .desktop-pet[data-pose="happy"] .desktop-pet-image{animation:pixel-pet-hop .6s steps(2,end) 3}
+html[data-theme] .desktop-pet[data-pose="feed"] .desktop-pet-image{animation:pixel-pet-nibble .5s steps(2,end) 7}
+html[data-theme] .desktop-pet[data-pose="wash"] .desktop-pet-image{animation:pixel-pet-nibble .7s steps(2,end) 4}
+html[data-theme] .desktop-pet[data-behavior="walk"] .desktop-pet-image{animation:none;transform:scaleX(var(--pet-facing))}
+html[data-theme] .desktop-pet.is-dragging .desktop-pet-image{animation:none;transform:none}
+@keyframes pixel-pet-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes pixel-pet-nibble{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+html[data-theme] :is(.desktop-pet-name,.desktop-pet-launcher,.desktop-pet-bubble){border:1px solid #9470b0;border-radius:2px;box-shadow:3px 3px 0 #080411}
+html[data-theme] .desktop-pet-name{gap:6px;font:12px/1.4 var(--pixel);min-height:29px;padding:4px 8px}
+html[data-theme] .companion-online-dot{border-radius:0;background:var(--retro-cyan);box-shadow:1px 1px 0 #080411}
+html[data-theme] .desktop-pet[data-sleeping="true"] .companion-online-dot{background:var(--retro-purple)}
+html[data-theme] .desktop-pet-minimize{width:28px;height:28px;border-radius:0;box-shadow:inset 1px 1px 0 #be9bff40,2px 2px 0 #080411}
+html[data-theme] .desktop-pet-launcher{font:12px var(--pixel);padding:3px 6px}
+html[data-theme] .desktop-pet-bubble{line-height:1.8;font-size:11px;background:#211930}
+html[data-theme] .desktop-pet-menu{width:min(320px,calc(100vw - 24px));padding:16px;border:2px solid #9470b0;border-radius:0;background:var(--retro-panel);box-shadow:inset 1px 1px 0 #be9bff30,5px 5px 0 #080411}
+html[data-theme] .desktop-pet-menu-heading{margin:-16px -16px 0;padding:10px 12px;gap:8px;border-bottom:2px solid #9470b0;background:linear-gradient(90deg,#392653,#251d3a)}
+.desktop-pet-menu-brand{display:flex;align-items:center;gap:8px;min-width:0}
+.desktop-pet-menu-brand>img{width:36px;height:36px;object-fit:contain;flex:none}
+.desktop-pet-menu-brand>div{min-width:0}
+html[data-theme] .desktop-pet-menu-heading .section-eyebrow{font:8px/1.4 var(--mono);letter-spacing:1px;color:var(--retro-cyan)}
+html[data-theme] .desktop-pet-menu-heading h2{font:16px/1.5 var(--pixel);margin:3px 0 0;overflow-wrap:anywhere;color:var(--ink)}
+html[data-theme] .desktop-pet-menu-heading>button{width:32px;height:32px;flex:none;border:1px solid #ac90c4;border-radius:0;box-shadow:inset 1px 1px 0 #ffffff20,2px 2px 0 #080411;background:#302241;color:var(--ink)}
+html[data-theme] .desktop-pet-menu-meta{font-size:11px;margin:14px 0 10px;flex-wrap:wrap;gap:5px 12px}
+html[data-theme] .desktop-pet-menu-meta strong{color:var(--orange)}
+html[data-theme] .desktop-pet-affection{font-size:11px;padding:8px;margin:0 0 7px;background:#30213e;color:#d2b7ff;border:1px solid var(--line);border-radius:0}
+.desktop-pet-growth{display:block;width:100%;height:8px;margin:0 0 13px;border:1px solid #76548b;border-radius:0;appearance:none;background:#110d1d;accent-color:var(--retro-pink)}
+.desktop-pet-growth::-webkit-progress-bar{background:#110d1d;border-radius:0}
+.desktop-pet-growth::-webkit-progress-value{background:repeating-linear-gradient(90deg,#ff86c8 0 6px,#aa5b9b 6px 8px);border-radius:0}
+.desktop-pet-growth::-moz-progress-bar{background:repeating-linear-gradient(90deg,#ff86c8 0 6px,#aa5b9b 6px 8px);border-radius:0}
+html[data-theme] .desktop-pet-meters{padding:10px;gap:12px 14px;border:1px solid var(--line);border-radius:0;background:var(--retro-raised)}
+html[data-theme] .desktop-pet-meters label{gap:5px;font-size:11px;color:var(--ink);min-width:0}
+html[data-theme] .desktop-pet-meters meter{min-width:0;width:32px;height:10px;border-radius:0;appearance:none;background:#110d1d}
+html[data-theme] .desktop-pet-meters meter::-webkit-meter-bar{border:1px solid #76548b;border-radius:0;background:#110d1d}
+html[data-theme] .desktop-pet-meters meter::-webkit-meter-optimum-value{background:repeating-linear-gradient(90deg,#74e5eb 0 4px,#3d8c9b 4px 6px);border-radius:0}
+html[data-theme] .desktop-pet-meters meter::-moz-meter-bar{background:#74e5eb;border-radius:0}
+.desktop-meter-value{font:9px var(--mono);text-align:right;min-width:18px;color:var(--retro-cyan)}
+html[data-theme] :is(.desktop-pet-actions button,.desktop-daily-controls button,.desktop-pet-play-gift){border:1px solid #76548b;border-radius:0;box-shadow:inset 1px 1px 0 #be9bff20,2px 2px 0 #080411;font-size:12px;min-height:42px}
+html[data-theme] .desktop-pet-actions button:hover{background:#392653;border-color:var(--retro-purple)}
+html[data-theme] .desktop-pet-actions button>span:first-child{color:var(--retro-pink)}
+html[data-theme] .desktop-daily-controls button[aria-pressed="true"]{color:var(--retro-cyan)}
+html[data-theme] .desktop-daily-controls button[aria-pressed="false"]{background:#241d39;color:var(--muted)}
+html[data-theme] .desktop-pet-message{font-size:11px;line-height:1.8;padding:12px 0 0;color:var(--muted)}
+html[data-theme] .desktop-pet-menu-links{border-top:1px solid #76548b;padding-top:9px;margin-top:9px}
+html[data-theme] .desktop-pet-menu-links button{font-size:11px;min-height:36px}
+html[data-theme] .desktop-pet-menu-note{font-size:9px;line-height:1.8;color:var(--muted);margin-top:8px}
+/* The saved accessories are still overlays; adjust to the new hoodie/ear silhouette. */
+html[data-theme] .desktop-pet .pet-gift-accessory{top:30%;left:28%;width:13%;height:13%;transform:none}
+html[data-theme] .desktop-pet .pet-gift-accessory[data-gift="moon-pin"]{top:70%;left:48%;width:13%;height:13%;transform:none}
+html[data-theme] .desktop-pet .desktop-pet-scarf{top:61%;left:37%;width:26%;height:7%;border-radius:0;transform:none}
+html[data-theme] .desktop-pet .desktop-pet-scarf::after{border-radius:0;transform:none}
+@media(max-width:600px){html[data-theme] .desktop-pet-menu{padding:14px}html[data-theme] .desktop-pet-menu-heading{margin:-14px -14px 0}html[data-theme] .desktop-pet-meters{gap:12px 10px}}
+@media(prefers-reduced-motion:reduce){html[data-theme] .desktop-pet .desktop-pet-image{animation:none!important}}

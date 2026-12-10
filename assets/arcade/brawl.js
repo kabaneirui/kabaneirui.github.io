@@ -33,13 +33,13 @@ function stagePoints(stage,boxes) { return brawlStage(stage).enemies.reduce((n,e
 function bankScore(history) { return history.reduce((n,h)=>n+stagePoints(h.stage,h.boxes),0); }
 function computedScore(state) { return bankScore(state.history)+state.enemies.reduce((n,e)=>n+(e.hp===0?BRAWL_TYPES[e.type].points:0),0)+state.props.filter(p=>p.hp===0).length*10; }
 export function nextBrawlStage(state) {
-  if(!brawlCleared(state)||state.stage===3||!['playing','paused'].includes(state.phase))return state;
+  if(state.mode==='practice'||!brawlCleared(state)||state.stage===3||!['playing','paused'].includes(state.phase))return state;
   const stage=state.stage+1, player=makePlayer();player.hp=Math.min(100,state.player.hp+25);
   const next={...state,stage,phase:'ready',player,enemies:makeEnemies(stage),props:makeProps(stage),projectiles:[],history:[...state.history,{stage:state.stage,boxes:state.props.filter(p=>p.hp===0).map(p=>p.id)}],combo:0,comboTTL:0,hitstop:0};
   next.score=computedScore(next);return next;
 }
 export function retryBrawl(state) {
-  if(state.phase==='won')return state;
+  if(state.mode==='practice'||state.phase==='won')return state;
   const next={...state,phase:'ready',player:makePlayer(),enemies:makeEnemies(state.stage),props:makeProps(state.stage),projectiles:[],combo:0,comboTTL:0,hitstop:0,retries:Math.min(1000000,state.retries+1)};
   next.score=computedScore(next);return next; // Only this checkpoint resets; prior cleared stages stay banked.
 }
@@ -159,13 +159,22 @@ function updateProjectiles(state,dt,events) {
   state.projectiles=kept;
 }
 /** Delta is bounded and subdivided; background time is never simulated. Events are transient, not saved. */
-export function stepBrawl(state,input={},elapsedMs=0) {
+function simulateBrawl(state,input,elapsedMs,practice) {
   if(state.phase!=='playing'||!Number.isFinite(elapsedMs)||elapsedMs<=0)return {state,events:[]};
   let next=clone(state),left=Math.min(BRAWL.maxFrameMs,elapsedMs)/1000;const events=[];
   while(left>1e-9&&next.phase==='playing'){
     if(next.hitstop>0){const used=Math.min(left,next.hitstop);next.hitstop=tick(next.hitstop,used);left-=used;continue;}
     const dt=Math.min(left,BRAWL.step);left-=dt;next.comboTTL=tick(next.comboTTL,dt);if(next.comboTTL===0)next.combo=0;
-    updatePlayer(next,input,dt,events);updateEnemies(next,dt,events);updateProjectiles(next,dt,events);next.score=computedScore(next);
+    updatePlayer(next,input,dt,events);
+    if(practice){for(const e of next.enemies){e.stun=tick(e.stun,dt);e.guard=tick(e.guard,dt);}}
+    else updateEnemies(next,dt,events);
+    updateProjectiles(next,dt,events);
+    if(practice){
+      // Anchored, inexhaustible pillow dummy: same punch/throw physics, no AI or rewards.
+      for(const e of next.enemies){e.hp=BRAWL_TYPES[e.type].hp;e.knock=0;e.action=null;}
+      next.score=0;continue;
+    }
+    next.score=computedScore(next);
     if(next.player.hp===0){next.phase='resting';next.player.buffer=null;next.player.attack=null;events.push({type:'rest'});}
     else if(brawlCleared(next)){
       next.projectiles=[];
@@ -175,6 +184,14 @@ export function stepBrawl(state,input={},elapsedMs=0) {
   }
   return {state:next,events};
 }
+export function stepBrawl(state,input={},elapsedMs=0) {
+  if(state.mode==='practice')return {state,events:[]};
+  return simulateBrawl(state,input,elapsedMs,false);
+}
+export function stepBrawlPractice(state,input={},elapsedMs=0) {
+  if(state.mode!=='practice')return {state,events:[]};
+  return simulateBrawl(state,input,elapsedMs,true);
+}
 export const brawlCamera = state => clamp(state.player.x-240,0,BRAWL.arenaWidth-BRAWL.width);
 function num(v,a,b,label){check(finite(v,a,b),`${label}不正确`);return v;}
 function int(v,a,b,label){check(integer(v,a,b),`${label}不正确`);return v;}
@@ -183,7 +200,7 @@ function face(v){check(v===-1||v===1,'朝向不正确');return v;}
 function actorPosition(raw){check(object(raw),'角色不完整');return{x:num(raw.x,26,774,'横坐标'),y:num(raw.y,174,320,'纵坐标')};}
 export function validateBrawl(raw) {
   if(raw===undefined||raw===null)return null;
-  check(object(raw),'存档不正确');const stage=int(raw.stage,1,3,'路段');brawlStage(stage);
+  check(object(raw),'存档不正确');check(raw.mode===undefined,'练习场不能作为正式存档');const stage=int(raw.stage,1,3,'路段');brawlStage(stage);
   check(typeof raw.roundId==='string'&&/^[a-zA-Z0-9:_-]{1,100}$/.test(raw.roundId),'本局编号不正确');
   check(['ready','playing','paused','resting','won'].includes(raw.phase),'阶段不正确');
   check(Array.isArray(raw.history)&&raw.history.length===stage-1,'检查点不连续');

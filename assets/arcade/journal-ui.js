@@ -1,6 +1,6 @@
 import { openPostcard } from './postcard-ui.js?postcard-v2';
 import { store } from './store.js';
-import { journalCards, journalDate } from './journal.js';
+import { journalCards, journalDate, journalLocation } from './journal.js';
 const $ = id => document.getElementById(id);
 const filters = [...document.querySelectorAll('[data-journal-filter]')];
 const PAGE_SIZE = 4;
@@ -15,7 +15,7 @@ function render(save = latest) {
   $('journal-count').textContent = `这一栏留了 ${entries.length} 段足迹`;
   $('journal-empty').hidden = entries.length > 0;
   const nodes = entries.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(entry => {
-    const article = document.createElement('article'); article.className = `journal-entry journal-${entry.category}`;
+    const article = document.createElement('article'); article.className = `journal-entry journal-${entry.category}`; article.dataset.journalId = entry.id; article.tabIndex = -1;
     const image = document.createElement('img'); image.src = entry.image; image.width = 90; image.height = 72; image.alt = ''; image.loading = 'lazy';
     const copy = document.createElement('div');
     const date = document.createElement(entry.at === null ? 'span' : 'time'); date.className = 'journal-date'; date.textContent = journalDate(entry.at);
@@ -37,4 +37,11 @@ function render(save = latest) {
 for (const button of filters) button.addEventListener('click', () => { category = button.dataset.journalFilter; page = 0; render(); });
 $('journal-prev').addEventListener('click', () => { page = Math.max(0, page - 1); render(); if ($('journal-prev').disabled) $('journal-next').focus({ preventScroll: true }); });
 $('journal-next').addEventListener('click', () => { page++; render(); if ($('journal-next').disabled) $('journal-prev').focus({ preventScroll: true }); });
+document.addEventListener('arcade:journal-open', event => {
+  const location = journalLocation(latest.journal, event.detail?.id, PAGE_SIZE);
+  if (!location) return;
+  category = location.category; page = location.page; render();
+  const article = [...$('journal-pages').children].find(node => node.dataset.journalId === location.id);
+  if (article) { article.focus({ preventScroll: true }); article.scrollIntoView({ block: 'center', behavior: 'instant' }); }
+});
 store.subscribe(render); render();
