@@ -3,14 +3,19 @@
 ## 全站外部歌单（不托管音频）
 
 编辑同目录的 `embeds.json`。这是所有访客都能看到的外部清单，与访客自己的本地收藏分开。
-当前已配置站长提供的 Spotify「传说之下 · 司空部的歌单」：
+当前默认使用站长提供的 SoundCloud「传说之下」歌单，原 Spotify 歌单保留为备选。分享追踪参数已移除：
 
 ```json
 {
   "version": 1,
-  "defaultTrackId": "public:undertale-spotify",
+  "defaultTrackId": "public:undertale-soundcloud",
   "autoplay": true,
   "tracks": [
+    {
+      "id": "public:undertale-soundcloud",
+      "title": "传说之下 · SoundCloud 歌单",
+      "url": "https://soundcloud.com/angrysausage/sets/undertale-toby-fox"
+    },
     {
       "id": "public:undertale-spotify",
       "title": "传说之下 · 司空部的歌单",
@@ -46,9 +51,10 @@ Spotify 通过官方 iFrame API ready 后尝试一次 `play()`；若未确认播
 不会重新载入一个可能已播放的 iframe。关闭开关、停止、切换来源、游戏声音互斥或离开页面时取消监听与迟到回调。
 收起设置、切换标签页不主动中断；浏览器与平台仍可能限制无交互开声或后台播放。
 
-站长默认仍保留原 Spotify 配置。若想让所有新访客默认使用 SoundCloud，
-需要在 `tracks` 配置实际允许嵌入的公开 SoundCloud 曲目／sets 歌单链接，
-将 `defaultTrackId` 改为该条目编号，并设 `autoplay: true`。不会将访客私人收藏自动公开为全站歌单。
+当前 `defaultTrackId` 为 `public:undertale-soundcloud`，`autoplay: true`。
+原 `public:undertale-spotify` 条目和编号保留，已有访客保存的 Spotify 来源不会被强制替换。
+希望主动切换到新默认歌单时，可点「打开站长歌单」；已关闭的自动播放开关仍优先。
+不会将访客私人收藏自动公开为全站歌单，也不会覆盖游戏、宠物或本地音频存档。
 
 官方 Widget API 说明：https://developers.soundcloud.com/docs/api/html5-widget.html
 
@@ -93,9 +99,10 @@ Spotify 通过官方 iFrame API ready 后尝试一次 `play()`；若未确认播
 | Apple Podcasts | 节目、单集 | 使用 podcasts.apple.com 分享链接；单集保留 `i` 编号。 |
 
 分享追踪参数会移除；目前不会保留视频时间戳或自动播放参数。
-所有平台都是白名单解析，不接受任意外站 iframe。YouTube 与这张 Spotify 歌单均实测显示。
-测试浏览器未自动开声，但点击 Spotify 播放按钮后报告了真实播放状态，界面显示「试听」。
-其余平台仍应使用实际来源确认可播放性。
+所有平台都是白名单解析，不接受任意外站 iframe。YouTube 与保留的 Spotify 歌单均已实测显示。
+新的 SoundCloud 默认歌单也在本地预览中确认真实嵌入：显示「Undertale - Toby Fox」及曲目列表。
+测试浏览器仍需要一次点击；点击「播放歌单」后收到真实 PLAY 状态，展开／收起设置仍保持播放中。
+此结果不代表所有浏览器都能无需交互开声；其他来源仍应逐一确认可播放性。
 
 官方参考：
 - https://developer.spotify.com/personal/documentation/embeds/tutorials/using-the-iframe-api

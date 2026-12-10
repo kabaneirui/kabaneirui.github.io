@@ -4,7 +4,9 @@ import {readFileSync} from 'node:fs';
 import {initMusicEmbedUI} from '../assets/arcade/music-embed-ui.js';
 import {createMusicPanelController} from '../assets/arcade/music-panel.js';
 import {MUSIC_DEFAULTS} from '../assets/arcade/music.js';
-const config=JSON.parse(readFileSync(new URL('../assets/arcade/music/embeds.json',import.meta.url),'utf8'));
+const publicConfig=JSON.parse(readFileSync(new URL('../assets/arcade/music/embeds.json',import.meta.url),'utf8'));
+// Keep the Spotify-specific lifecycle fixtures explicit while testing production defaults separately.
+const config={version:1,defaultTrackId:'public:undertale-spotify',autoplay:true,tracks:[{id:'public:undertale-spotify',title:'Spotify 测试',url:'https://open.spotify.com/playlist/5NcNd8TO8fzQ3mReYiOjVn'}]};
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 class Element {
   constructor(tag='div'){this.tag=tag;this.children=[];this.listeners=new Map();this.hidden=false;this.disabled=false;this.checked=false;this.attributes={};this.value='';}
@@ -106,4 +108,37 @@ test('changing between Spotify, SoundCloud and unsupported platforms does not er
 });
 test('restore and active game blocks never automatically reconnect SoundCloud',async t=>{
   const s=setup(t,{options:scOptions(true),deferred:true});s.ui.block('rhythm','音游');s.ui.setLocalAvailability(false);s.configReady();await tick();s.ui.unblock('rhythm');assert.equal(s.scCalls.create,0);s.ui.restore(scOptions(true));await tick();assert.equal(s.scCalls.create,0);
+});
+
+
+test('production SoundCloud default loads the exact approved playlist once without writing preferences',async t=>{
+  const s=setup(t,{site:publicConfig,deferred:true});s.ui.setLocalAvailability(false);await tick();assert.equal(s.scCalls.create,0);
+  s.configReady();await tick();assert.equal(s.scCalls.create,1);assert.equal(s.calls.create,0);assert.equal(s.ui.get().selectedId,'public:undertale-soundcloud');
+  const frame=s.node('music-embed-host').querySelector('iframe'),src=new URL(frame.src);
+  assert.equal(src.searchParams.get('url'),'https://soundcloud.com/angrysausage/sets/undertale-toby-fox');assert.equal(src.searchParams.get('auto_play'),'true');
+  assert.equal(s.writes.length,0);assert.equal(s.shelf.get().expanded,false);s.ui.setLocalAvailability(false);await tick();assert.equal(s.scCalls.create,1);
+  s.scEvents.get('sc-ready')();assert.equal(s.scCalls.play,1);assert.equal(s.ui.get().playbackStatus,'trying');s.scEvents.get('sc-play')();assert.equal(s.ui.get().playbackStatus,'playing');
+  s.click('music-toggle');s.click('music-close');assert.equal(s.node('music-embed-host').querySelector('iframe'),frame);assert.equal(s.scCalls.pause,0);
+});
+test('switching the site default does not replace an existing saved Spotify autoplay selection',async t=>{
+  const options={...MUSIC_DEFAULTS,external:{mode:'embed',selectedId:'public:undertale-spotify',tracks:[],autoplay:true}};
+  const s=setup(t,{site:publicConfig,options});s.ui.setLocalAvailability(false);await tick();assert.equal(s.calls.create,1);assert.equal(s.scCalls.create,0);
+  assert.equal(s.ui.get().selectedId,'public:undertale-spotify');assert.equal(s.writes.length,0);assert.deepEqual(s.getOptions(),options);
+});
+test('production SoundCloud default respects saved autoplay off, including the default shortcut',async t=>{
+  const options={...MUSIC_DEFAULTS,external:{mode:'embed',selectedId:publicConfig.defaultTrackId,tracks:[],autoplay:false}};
+  const s=setup(t,{site:publicConfig,options});s.ui.setLocalAvailability(false);await tick();assert.equal(s.ui.get().mounted,false);assert.equal(s.scCalls.create,0);
+  s.click('music-open-default');await tick();assert.equal(s.ui.get().selectedId,publicConfig.defaultTrackId);assert.equal(s.getOptions().external.autoplay,false);
+  assert.equal(new URL(s.node('music-embed-host').querySelector('iframe').src).searchParams.get('auto_play'),'false');assert.equal(s.scCalls.create,0);
+});
+for(const local of [false,true]) test(`production SoundCloud default preserves local music preferences (library=${local})`,async t=>{
+  const options=local?MUSIC_DEFAULTS:{...MUSIC_DEFAULTS,volume:8};const s=setup(t,{site:publicConfig,options});s.ui.setLocalAvailability(local);await tick();
+  assert.equal(s.ui.get().mode,'local');assert.equal(s.ui.get().mounted,false);assert.equal(s.scCalls.create,0);assert.equal(s.calls.create,0);assert.equal(s.writes.length,0);
+});
+test('default playlist cache revision reaches the configuration without changing shared save module pins',()=>{
+  const read=path=>readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
+  assert.match(read('index.html'),/app.js\?soundcloud-default-v1/);assert.match(read('assets/arcade/app.js'),/music-ui.js\?soundcloud-default-v1/);
+  assert.match(read('assets/arcade/music-ui.js'),/music-embed-ui.js\?soundcloud-default-v1/);assert.match(read('assets/arcade/music-embed-ui.js'),/embeds.json\?soundcloud-default-v1/);
+  const map=JSON.parse(read('index.html').match(/<script type="importmap">([^<]+)<\/script>/)[1]);
+  assert.equal(map.imports['/assets/arcade/store.js'],'/assets/arcade/store.js?music-v1');assert.equal(map.imports['/assets/arcade/music.js'],'/assets/arcade/music.js?soundcloud-v1');
 });

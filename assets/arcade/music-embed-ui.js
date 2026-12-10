@@ -164,7 +164,7 @@ export function initMusicEmbedUI({ getOptions, setOptions, pauseLocal, onChange,
   }
   async function init() {
     try {
-      const response = await fetch('/assets/arcade/music/embeds.json?soundcloud-v1');
+      const response = await fetch('/assets/arcade/music/embeds.json?soundcloud-default-v1');
       if (!response.ok) throw Error('网站歌单暂时不可用。');
       site = validateEmbedSiteConfig(await response.json()); publicTracks = site.tracks; configured=true;
     } catch { $('music-embed-feedback').textContent='全站外部歌单暂时无法读取，仍可添加自己的收藏。'; }

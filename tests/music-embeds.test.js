@@ -45,10 +45,12 @@ test('bookmarks are bounded, canonicalized, deduplicated and serialized without 
   assert.equal(EMBED_LIMIT,20);const clean=validateEmbedTracks([{...track,html:'<script>',provider:'evil',src:'https://evil.example/'}]);assert.deepEqual(clean,[{...track,provider:'youtube'}]);
   for(const ts of [[track,track],[track,{...track,id:'different',url:'https://youtu.be/M7lc1UVf-VE?si=x'}],[{...track,id:'constructor'}],[{...track,title:'x\u0000'}],[{...track,title:' '}],Array(21).fill(track)])assert.throws(()=>validateEmbedTracks(ts));
 });
-test('public embed configuration contains the user-provided default Spotify playlist without tracking parameters',()=>{
+test('public configuration defaults to the user-provided SoundCloud playlist and retains Spotify without tracking parameters',()=>{
   const site=validateEmbedSiteConfig(JSON.parse(read('assets/arcade/music/embeds.json')));
-  assert.equal(site.tracks.length,1); assert.equal(site.defaultTrackId,'public:undertale-spotify'); assert.equal(site.autoplay,true);
-  assert.equal(site.tracks[0].url,'https://open.spotify.com/playlist/5NcNd8TO8fzQ3mReYiOjVn'); assert.equal(site.tracks[0].provider,'spotify');
+  assert.equal(site.tracks.length,2); assert.equal(site.defaultTrackId,'public:undertale-soundcloud'); assert.equal(site.autoplay,true);
+  assert.equal(site.tracks[0].url,'https://soundcloud.com/angrysausage/sets/undertale-toby-fox'); assert.equal(site.tracks[0].provider,'soundcloud');
+  assert.equal(site.tracks[1].id,'public:undertale-spotify'); assert.equal(site.tracks[1].url,'https://open.spotify.com/playlist/5NcNd8TO8fzQ3mReYiOjVn'); assert.equal(site.tracks[1].provider,'spotify');
+  for(const track of site.tracks) assert.equal(new URL(track.url).search,'');
   assert.throws(()=>validateEmbedPlaylist({version:2,tracks:[]}));assert.throws(()=>validateEmbedPlaylist({version:1,tracks:[{...track,url:'https://bad.example/'}]}));
 });
 test('public and personal lists deduplicate IDs and normalized URLs without mutating the originals',()=>{
@@ -113,7 +115,7 @@ test('custom local preferences and existing local audio keep local mode and do n
 test('explicit local, quiet external and personal selected preferences win over site defaults',()=>{
   for(const preferences of [{...external,mode:'local',autoplay:true},{...external,autoplay:false},external]){const result=resolveMusicEmbedStartup({...MUSIC_DEFAULTS,external:preferences},site);assert.deepEqual(result.preferences,preferences);assert.equal(result.automatic,false);}
 });
-test('explicit Spotify autoplay choice survives version-1 JSON backup; invalid switches fail validation',()=>{
+test('explicit default playlist autoplay choice survives version-1 JSON backup; invalid switches fail validation',()=>{
   const save=createSave(1000);save.settings.music={...MUSIC_DEFAULTS,external:{mode:'embed',selectedId:site.defaultTrackId,tracks:[],autoplay:true}};const restored=parseBackup(JSON.stringify(save));assert.equal(restored.settings.music.external.autoplay,true);assert.equal(resolveMusicEmbedStartup(restored.settings.music,site).automatic,true);assert.throws(()=>validateExternalMusic({...external,autoplay:'true'}));
 });
 test('startup waits for local library and config, and stopping/restoring cancels late automatic loading',()=>{

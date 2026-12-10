@@ -1,7 +1,7 @@
 import { store } from './store.js';
 import { createMusicController, validateMusicPlaylist, musicTime } from './music.js';
 import { createMusicLibrary } from './music-library.js';
-import { initMusicEmbedUI } from './music-embed-ui.js?soundcloud-v1';
+import { initMusicEmbedUI } from './music-embed-ui.js?soundcloud-default-v1';
 import { EMBED_PROVIDERS } from './music-embeds.js';
 import { createMusicPanelController } from './music-panel.js?persistent-v2';
 const $=id=>document.getElementById(id),panel=$('music-panel'),select=$('music-track'),audio=$('music-audio');

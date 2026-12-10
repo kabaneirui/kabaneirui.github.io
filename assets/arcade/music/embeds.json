@@ -1,8 +1,13 @@
 {
   "version": 1,
-  "defaultTrackId": "public:undertale-spotify",
+  "defaultTrackId": "public:undertale-soundcloud",
   "autoplay": true,
   "tracks": [
+    {
+      "id": "public:undertale-soundcloud",
+      "title": "传说之下 · SoundCloud 歌单",
+      "url": "https://soundcloud.com/angrysausage/sets/undertale-toby-fox"
+    },
     {
       "id": "public:undertale-spotify",
       "title": "传说之下 · 司空部的歌单",
