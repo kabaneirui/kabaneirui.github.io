@@ -1,3 +1,4 @@
+import {estateFacing} from './estate-map.js?animals-v3';
 /** Presentation-only map. Nothing here can change coins, growth or the shared save. */
 export const MANOR = Object.freeze({width:768,height:512,step:16,speed:112});
 export const MANOR_SPAWN = Object.freeze({x:376,y:472});
@@ -38,12 +39,12 @@ export function manorPath(from,to,targets=MANOR_TARGETS){
   const path=[];for(let n=best;n!==queue[0];n=parents[n])path.push(cell(n%cols,Math.floor(n/cols)));
   return path.reverse();
 }
-export function createManorWalker(){return {x:MANOR_SPAWN.x,y:MANOR_SPAWN.y,path:[],facing:'down',moving:false};}
+export function createManorWalker(){return {x:MANOR_SPAWN.x,y:MANOR_SPAWN.y,path:[],facing:'down',heading:'front-left',moving:false};}
 export function advanceManorWalker(walker,seconds){
   let remaining=Math.max(0,Math.min(.1,Number.isFinite(seconds)?seconds:0))*MANOR.speed;
   walker.moving=walker.path.length>0;
   while(remaining>0&&walker.path.length){const target=walker.path[0],dx=target.x-walker.x,dy=target.y-walker.y,d=Math.hypot(dx,dy);
-    walker.facing=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+    if(d>0){walker.facing=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');walker.heading=estateFacing(dx,dy,walker.heading);}
     if(d<=remaining){walker.x=target.x;walker.y=target.y;remaining-=d;walker.path.shift();}
     else{walker.x+=dx/d*remaining;walker.y+=dy/d*remaining;remaining=0;}
   }

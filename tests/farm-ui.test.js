@@ -111,3 +111,13 @@ test('shared planning sends one bounded command with version and retries unchang
  let state=createWorld(start),fail=true;const submitted=[];
  const f=fixture(t,{base:'https://farm.example',api:async(url,init)=>{if(url.endsWith('/action')){const a=JSON.parse(init.body);submitted.push(a);if(fail)throw Error('断线');state=applyFarmAction(state,a,start).state;}return new Response(JSON.stringify({state:worldView(state,start),serverTime:start,capabilities:{layout:1},realWeather:{status:'unconfigured',current:null},backup:{status:'pending',revision:-1}}));}});await f.load();f.select('trees',3);f.node('manor-plan').fire('click');f.node('manor-build-x').value='32';f.node('manor-build-y').value='9';f.node('manor-build-apply').fire('click');await tick();assert.equal(submitted[0].x,512);assert.equal(submitted[0].y,144);assert.equal(submitted[0].expectedRevision,0);assert.equal(submitted[0].state,undefined);assert.equal(f.node('farm-coins').textContent,'120');fail=false;f.node('farm-retry').fire('click');await tick();assert.deepEqual(submitted[0],submitted[1]);assert.equal(state.layout.trees[3].x,512);assert.equal(state.coins,120);f.win.fire('pagehide');
 });
+
+test('shared animal list and selection use the same new storybook portraits for every species',async t=>{
+  const world=createDemoWorld(start);for(const[i,kind]of ['rabbit','sheep','chicken'].entries())world.animals[i]={...world.animals[0],id:`portrait-test-${i}-00000`,kind};
+  const before=structuredClone(world),f=fixture(t,{base:'https://farm.example',api:async()=>new Response(JSON.stringify({state:worldView(world,start),serverTime:start,capabilities:{layout:1},backup:{status:'synced',revision:0}}))});await f.load();
+  for(const[i,kind]of ['rabbit','sheep','chicken'].entries()){
+    const image=f.node('farm-animals').children[i].children[2].children[0];assert.ok(image.src.endsWith(`/art/estate/${kind}-front-v3.png`));assert.equal(image.dataset.storybook,'true');
+    f.select('animals',i);assert.equal(f.node('manor-selected-art').src,image.src);assert.equal(f.node('manor-selected-art').dataset.storybook,'true');
+  }
+  assert.deepEqual(world,before);assert.equal(f.saved.size,0);assert.equal(f.calls.filter(c=>c.url.endsWith('/action')).length,0);f.win.fire('pagehide');
+});

@@ -1,6 +1,7 @@
-import {MANOR_TARGETS,manorPath,createManorWalker,advanceManorWalker} from './manor-map.js?estate-v2';
-import {drawEstate as drawManor,drawEstateTerrain as drawManorTerrain} from './estate-render.js';
-import {ESTATE_VIEW,estatePointer,animalPose} from './estate-map.js';
+import {MANOR_ANIMALS,animalArtPath} from './animal-visual.js?animals-v3';
+import {MANOR_TARGETS,manorPath,createManorWalker,advanceManorWalker} from './manor-map.js?animals-v3';
+import {drawEstate as drawManor,drawEstateTerrain as drawManorTerrain} from './estate-render.js?animals-v3';
+import {ESTATE_VIEW,estatePointer,animalPose} from './estate-map.js?animals-v3';
 import {validateLayout,targetsForLayout} from './layout.js';
 /** A portable Canvas shell: state and actions are injected, never fetched or saved here. */
 export function mountManorGame(canvas,{onSelect=()=>{},onHint=()=>{},onPlace=()=>{},now=()=>Date.now()}={}){
@@ -29,7 +30,10 @@ export function mountManorGame(canvas,{onSelect=()=>{},onHint=()=>{},onPlace=()=
   listen(document,'visibilitychange',()=>{if(document.hidden)pause();else schedule();});
   listen(window,'pagehide',()=>{stopped=true;pause();});listen(window,'pageshow',()=>{stopped=false;schedule();});
   let observer=null;if(typeof IntersectionObserver==='function'){observer=new IntersectionObserver(entries=>{inView=entries.some(e=>e.isIntersecting);if(inView)schedule();else pause();});observer.observe(canvas);}
-  for(const kind of ['carrot','radish','tomato','pumpkin','apple','peach','rabbit','chicken','sheep','cottage','apple-tree','greenhouse','pond']){const image=new Image();image.onload=()=>{if(disposed)return;images[kind]=image;paint(performance.now());};image.src=new URL(['rabbit','sheep','cottage','apple-tree','greenhouse','pond'].includes(kind)?`./art/estate/${kind}-v2.png`:`./art/${kind}.svg`,import.meta.url).href;}
+  const loadingImages=[];
+  function loadArt(key,path){const image=new Image();loadingImages.push(image);image.onload=()=>{if(disposed)return;images[key]=image;paint(performance.now());};image.src=new URL(path,import.meta.url).href;}
+  for(const kind of ['carrot','radish','tomato','pumpkin','apple','peach','cottage','apple-tree','greenhouse','pond'])loadArt(kind,['cottage','apple-tree','greenhouse','pond'].includes(kind)?`./art/estate/${kind}-v2.png`:`./art/${kind}.svg`);
+  for(const kind of MANOR_ANIMALS)for(const view of ['front','back'])loadArt(`${kind}-${view}`,animalArtPath(kind,view));
   paint(0);schedule();
   return {
     update(state,selection){world=state;const signature=JSON.stringify(state?.layout);if(layoutSignature!==null&&signature!==layoutSignature)walker.path=[];layoutSignature=signature;targets=targetsForLayout(state?.layout);selected=selection;paint(performance.now());schedule();},
@@ -38,6 +42,6 @@ export function mountManorGame(canvas,{onSelect=()=>{},onHint=()=>{},onPlace=()=
     setPlanning(value){planning=!!value;if(planning){walker.path=[];keys.clear();}},
     setPreview(value){preview=value;paint(performance.now());},
     setEffects(value){effects=!!value;paint(performance.now());schedule();},
-    dispose(){disposed=true;pause();observer?.disconnect();for(const cleanup of cleanups)cleanup();for(const image of Object.values(images))image.onload=null;},
+    dispose(){disposed=true;pause();observer?.disconnect();for(const cleanup of cleanups)cleanup();for(const image of loadingImages)image.onload=null;},
   };
 }

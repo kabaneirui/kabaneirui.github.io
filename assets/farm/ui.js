@@ -1,8 +1,9 @@
+import {animalArtPath} from './animal-visual.js?animals-v3';
 import {validateLayout,targetsForLayout} from './layout.js';
-import {ESTATE_VIEW,targetAnchor} from './estate-map.js';
+import {ESTATE_VIEW,targetAnchor} from './estate-map.js?animals-v3';
 import {validateRealWeather} from './weather.js';
-import {MANOR,MANOR_TARGETS,manorTarget} from './manor-map.js?estate-v2';
-import {mountManorGame} from './manor-game.js?estate-v2';
+import {MANOR,MANOR_TARGETS,manorTarget} from './manor-map.js?animals-v3';
+import {mountManorGame} from './manor-game.js?animals-v3';
 import {CROPS,TREES,ANIMALS,createWorld,worldView,durationText,farmName} from './world.js?estate-v2';
 import {createFarmClient} from './client.js?estate-v2';
 const $=id=>document.getElementById(id);let client=null,visible=document.hasFocus(),timer=null,pending=null,connectionError=null,submitting=false,closed=false;
@@ -41,7 +42,7 @@ function render(){
   else if(snapshot.mode==='shared'&&connected){const b=snapshot.backup;$('farm-sync').textContent=b?.status==='synced'?`共享进度已归档到 GitHub · 版本 ${b.revision}`:b?.status==='error'?'操作已保存在共享后端，但 GitHub 归档失败；站长需要检查配置。':'操作即时共享，GitHub 归档待同步。';}
   for(const group of ['plots','trees','animals'])for(let slot=0;slot<s[group].length;slot++){
     const e=s[group][slot],n=nodes[group][slot];n.card.dataset.ready=String(!!e?.ready);n.title.textContent=e?e.name:group==='plots'?'空地，等一颗种子':group==='trees'?'空位，种一棵果树':'空位，迎接小伙伴';
-    n.art.dataset.stage=e?(e.stage??(e.grown?'ripe':'growing')):'empty';n.image.hidden=!e;if(e)n.image.src=new URL(`./art/${e.kind}.svg`,import.meta.url).href;
+    n.art.dataset.stage=e?(e.stage??(e.grown?'ripe':'growing')):'empty';n.image.hidden=!e;if(e){n.image.dataset.storybook=String(!!animalArtPath(e.kind));n.image.src=new URL(animalArtPath(e.kind)??`./art/${e.kind}.svg`,import.meta.url).href;}
     n.time.textContent=!e?'准备好，随时可以开始':e.ready?(group==='animals'?`${e.product}已经准备好了`:'成熟啦，大家都可以收获'):group==='animals'&&!e.grown?`还有${durationText(e.adultAt-now)}长大`:`还有${durationText(e.readyAt-now)}${group==='animals'?'准备好礼物':'成熟'}`;
     n.by.textContent=e?`由 ${e.by} ${group==='animals'?'迎接':'种下'}${group==='plots'&&e.watered?' · 已补水':''}`:'所有兔友都可以一起照顾';
     for(const [type,b] of Object.entries(n.buttons)){
@@ -60,7 +61,7 @@ function renderManor(state,snapshot){
   $('manor-selected-label').textContent=`${selected.group==='plots'?'菜园':selected.group==='trees'?'果园':'牧场'} · ${selected.slot+1} 号`;
   $('manor-selected-title').textContent=source.title.textContent;
   $('manor-selected-time').textContent=source.time.textContent;$('manor-selected-by').textContent=source.by.textContent;
-  const art=$('manor-selected-art');art.hidden=!e;if(e)art.src=new URL(['rabbit','sheep'].includes(e.kind)?`./art/estate/${e.kind}-v2.png`:`./art/${e.kind}.svg`,import.meta.url).href;
+  const art=$('manor-selected-art');art.hidden=!e;if(e){art.dataset.storybook=String(!!animalArtPath(e.kind));art.src=new URL(animalArtPath(e.kind)??`./art/${e.kind}.svg`,import.meta.url).href;}
   if(selected.group==='animals')$('manor-selected-by').textContent+=` · ${selected.zone===0?'花间牧场':'暖阳牧场'}（${selected.zone+1} 区）`;
   for(const [type,b] of Object.entries(selectedButtons)){const original=source.buttons[type];b.hidden=!original||original.hidden;b.disabled=!original||original.disabled;b.textContent=original?.textContent||'';b.dataset.group=selected.group;b.dataset.slot=selected.slot;b.setAttribute('aria-label',original?.getAttribute?.('aria-label')??`${b.textContent} · ${selected.slot+1} 号`);}
   for(const target of targets){const b=targetButtons.get(`${target.group}:${target.slot}`),entry=state[target.group][target.slot];const point=targetAnchor(target);b.style&&Object.assign(b.style,{left:`${(point.x-18)/ESTATE_VIEW.width*100}%`,top:`${(point.y-9)/ESTATE_VIEW.height*100}%`,width:`${36/ESTATE_VIEW.width*100}%`,height:`${32/ESTATE_VIEW.height*100}%`});b.textContent=target.group==='animals'?`${target.slot+1} ♡`:String(target.slot+1);b.setAttribute('aria-pressed',String(target.group===selected.group&&target.slot===selected.slot));b.dataset.ready=String(!!entry?.ready);b.title=`${target.slot+1} 号${target.group==='plots'?'菜地':target.group==='trees'?'果树':'牧场'} · ${entry?.name??'等你来照顾'}`;}

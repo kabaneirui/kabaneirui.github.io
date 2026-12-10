@@ -14,3 +14,6 @@ body[data-embed="true"] .farm-shell{max-width:none;padding:12px}body[data-embed=
 @media(max-width:650px){.manor-inspect .farm-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.manor-top{align-items:flex-start;flex-wrap:wrap}.manor-controls{justify-content:flex-start}.manor-controls button{font-size:11px}.manor-build-grid{grid-template-columns:1fr 1fr}.farm-intro h1{font-size:27px}.manor-viewport{border-width:3px}.manor-object{font-size:9px}.farm-shell{padding:14px}}
 
 .farm-weather-credit{font-size:11px;color:var(--muted)}
+
+/* Smooth only the new raster animals; keep crop and tree SVG icons crisp. */
+.farm-art img[data-storybook="true"],.manor-inspect>img[data-storybook="true"]{image-rendering:auto;object-fit:contain}
