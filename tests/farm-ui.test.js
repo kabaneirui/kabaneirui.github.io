@@ -136,3 +136,51 @@ test('shared mode never exposes a night-preview override or substitutes local vi
   assert.equal(f.node('manor-demo-night').hidden,true);assert.equal(f.doc.body.dataset.night,true);f.select('animals',0);assert.match(f.node('manor-selected-by').textContent,/安静休息/);
   const calls=f.calls.length;f.node('manor-demo-night').fire('click');assert.equal(f.doc.body.dataset.night,true);assert.match(f.node('farm-weather').textContent,/北京/);assert.doesNotMatch(f.node('farm-weather').textContent,/预览/);assert.equal(f.calls.length,calls);assert.equal(f.saved.size,0);f.win.fire('pagehide');
 });
+
+test('decoration preview is read-only, confirmation persists a free item and cancelling never saves a draft',async t=>{
+ const f=fixture(t,{search:'?demo=1'});await f.load();const raw=f.saved.get(FARM_DEMO_KEY),calls=f.calls.length;
+ f.node('manor-decorate').fire('click');assert.equal(f.node('manor-decoration-panel').hidden,false);assert.equal(f.node('manor-builder').hidden,true);assert.equal(f.node('decor-apply').disabled,false);assert.equal(f.saved.get(FARM_DEMO_KEY),raw);assert.equal(f.calls.length,calls);
+ f.node('decor-x').value='2';f.node('decor-y').value='26';f.node('decor-x').fire('input');assert.equal(f.saved.get(FARM_DEMO_KEY),raw);
+ f.node('decor-apply').fire('click');await tick();const saved=JSON.parse(f.saved.get(FARM_DEMO_KEY));assert.equal(saved.decorations.items[0].kind,'flowerbed');assert.equal(saved.coins,JSON.parse(raw).coins);assert.equal(saved.revision,1);assert.equal(f.node('decor-kind').disabled,true);assert.equal(f.node('decor-apply').disabled,false);assert.match(f.node('decor-title').textContent,/调整/);
+ f.node('decor-kind').value='lamp';f.node('decor-x').value='3';f.node('decor-x').fire('input');assert.equal(f.node('decor-kind').value,'flowerbed');f.node('decor-cancel').fire('click');assert.equal(f.node('manor-decoration-panel').hidden,true);assert.equal(JSON.parse(f.saved.get(FARM_DEMO_KEY)).decorations.items[0].x,32);f.win.fire('pagehide');
+});
+test('editor supports rotation, existing-item movement, new slots and removal without changing crops or animals',async t=>{
+ const f=fixture(t,{search:'?demo=1'});await f.load();f.node('manor-decorate').fire('click');f.node('decor-kind').value='bench';f.node('decor-kind').fire('change');f.node('decor-rotate').fire('click');assert.equal(f.node('decor-rotation').value,'1');assert.equal(f.node('decor-apply').disabled,false);
+ f.node('decor-apply').fire('click');await tick();let s=JSON.parse(f.saved.get(FARM_DEMO_KEY));assert.equal(s.decorations.items[0].rotation,1);const before=structuredClone(s);
+ f.node('decor-x').value='15';f.node('decor-y').value='2';f.node('decor-y').fire('input');f.node('decor-apply').fire('click');await tick();s=JSON.parse(f.saved.get(FARM_DEMO_KEY));assert.equal(s.decorations.items[0].id,before.decorations.items[0].id);assert.equal(s.decorations.items[0].x,240);
+ f.node('decor-new').fire('click');f.node('decor-kind').value='lamp';f.node('decor-kind').fire('change');f.node('decor-apply').fire('click');await tick();assert.equal(JSON.parse(f.saved.get(FARM_DEMO_KEY)).decorations.items[1].kind,'lamp');
+ f.node('decor-remove').fire('click');await tick();s=JSON.parse(f.saved.get(FARM_DEMO_KEY));assert.equal(s.decorations.items[1],null);assert.ok(s.decorations.items[0]);assert.equal(f.node('manor-decoration-panel').hidden,true);for(const field of ['plots','trees','animals','coins'])assert.deepEqual(s[field],before[field]);f.win.fire('pagehide');
+});
+test('conflicting layout and decoration tools are exclusive and invalid road previews cannot be confirmed',async t=>{
+ const f=fixture(t,{search:'?demo=1'});await f.load();f.node('manor-plan').fire('click');assert.equal(f.node('manor-builder').hidden,false);f.node('manor-decorate').fire('click');assert.equal(f.node('manor-builder').hidden,true);assert.equal(f.node('manor-plan').getAttribute('aria-pressed'),'false');
+ f.node('decor-x').value='22';f.node('decor-y').value='15';f.node('decor-y').fire('input');assert.equal(f.node('decor-apply').disabled,true);assert.match(f.node('decor-note').textContent,/主路/);
+ f.node('manor-plan').fire('click');assert.equal(f.node('manor-decoration-panel').hidden,true);assert.equal(f.node('manor-builder').hidden,false);f.win.fire('pagehide');
+});
+test('old shared backend disables decoration controls rather than sending unsupported commands',async t=>{
+ const f=fixture(t,{base:'https://farm.example',api:async()=>new Response(JSON.stringify({state:createWorld(start),serverTime:start,capabilities:{layout:1}}))});await f.load();assert.equal(f.node('manor-decorate').disabled,true);f.node('manor-decorate').fire('click');assert.equal(f.node('manor-decoration-panel').hidden,true);assert.equal(f.calls.filter(c=>c.url.endsWith('/action')).length,0);f.win.fire('pagehide');
+});
+test('automatic shared refresh invalidates a draft; explicit re-preview rebases it, failed submits retry the same ID',async t=>{
+ let state=createWorld(start),fail=true;const submitted=[];
+ const f=fixture(t,{base:'https://farm.example',api:async(url,init)=>{if(url.endsWith('/action')){const a=JSON.parse(init.body);submitted.push(a);if(fail)throw Error('断线');state=applyFarmAction(state,a,start).state;}return new Response(JSON.stringify({state,serverTime:start,capabilities:{layout:1,decorations:1}}));}});await f.load();f.node('manor-decorate').fire('click');assert.equal(f.node('decor-apply').disabled,false);
+ state=applyFarmAction(state,{id:'decor-other-player-000001',type:'plant',slot:3,kind:'carrot',by:'兔'},start).state;f.node('farm-refresh').fire('click');await tick();assert.equal(f.node('decor-apply').disabled,true);assert.match(f.node('decor-note').textContent,/其他兔友更新/);assert.equal(f.node('decor-repreview').hidden,false);
+ f.node('decor-repreview').fire('click');assert.equal(f.node('decor-apply').disabled,false);f.node('decor-apply').fire('click');await tick();assert.equal(submitted[0].expectedRevision,1);assert.equal(state.decorations,undefined);assert.equal(f.node('farm-retry').hidden,false);
+ f.node('decor-cancel').fire('click');fail=false;f.node('farm-retry').fire('click');await tick();assert.deepEqual(submitted[0],submitted[1]);assert.equal(state.decorations.items[0].kind,'flowerbed');assert.equal(state.coins,118);assert.equal(f.saved.size,0);f.win.fire('pagehide');
+});
+test('Escape closes a decoration preview, clears selection and restores focus without saving',async t=>{
+ const f=fixture(t,{search:'?demo=1'});await f.load();f.node('manor-decorate').fire('click');f.node('decor-apply').fire('click');await tick();
+ const before=f.saved.get(FARM_DEMO_KEY);assert.equal(f.node('decor-list').children[0].getAttribute('aria-pressed'),'true');let focus=false,prevented=false;
+ f.node('manor-decorate').focus=()=>{focus=true;};f.node('manor-decoration-panel').fire('keydown',{key:'Escape',preventDefault(){prevented=true;}});
+ assert.equal(prevented,true);assert.equal(focus,true);assert.equal(f.node('manor-decoration-panel').hidden,true);assert.equal(f.node('manor-decorate').getAttribute('aria-pressed'),'false');assert.equal(f.node('decor-list').children[0].getAttribute('aria-pressed'),'false');assert.equal(f.saved.get(FARM_DEMO_KEY),before);f.win.fire('pagehide');
+});
+test('layout preview rejects existing decorations using the same rules as the authority',async t=>{
+ const state=applyFarmAction(createWorld(start),{id:'decor-ui-layout-preview-001',type:'decorate',slot:0,kind:'pot',x:32,y:416,rotation:0,by:'兔',expectedRevision:0},start).state;
+ const f=fixture(t,{base:'https://farm.example',api:async()=>new Response(JSON.stringify({state,serverTime:start,capabilities:{layout:1,decorations:1}}))});await f.load();f.select('plots',0);f.node('manor-plan').fire('click');
+ f.node('manor-build-x').value='2';f.node('manor-build-y').value='26';f.node('manor-build-y').fire('input');assert.equal(f.node('manor-build-apply').disabled,true);assert.match(f.node('farm-feedback').textContent,/覆盖/);
+ f.node('manor-build-apply').fire('click');await tick();assert.equal(f.calls.filter(c=>c.url.endsWith('/action')).length,0);assert.equal(f.saved.size,0);
+ f.node('manor-build-y').value='22';f.node('manor-build-y').fire('input');assert.equal(f.node('manor-build-apply').disabled,false);assert.match(f.node('farm-feedback').textContent,/预览/);f.win.fire('pagehide');
+});
+test('a full decoration inventory still opens an existing item while new placement is disabled',async t=>{
+ let state=createWorld(start);for(let slot=0;slot<24;slot++)state=applyFarmAction(state,{id:`decor-full-ui-${String(slot).padStart(16,'0')}`,type:'decorate',slot,kind:'pot',x:240+slot%8*16,y:32+Math.floor(slot/8)*16,rotation:0,by:'兔',expectedRevision:state.revision},start).state;
+ const f=fixture(t,{base:'https://farm.example',api:async()=>new Response(JSON.stringify({state,serverTime:start,capabilities:{layout:1,decorations:1}}))});await f.load();f.node('manor-decorate').fire('click');assert.equal(f.node('manor-decoration-panel').hidden,false);assert.equal(f.node('decor-list').children.length,24);assert.equal(f.node('decor-new').disabled,true);assert.match(f.node('decor-title').textContent,/调整 · 1 号/);
+ f.node('decor-list').children[23].fire('click');assert.equal(f.node('decor-list').children[23].getAttribute('aria-pressed'),'true');assert.equal(f.node('decor-list').children[0].getAttribute('aria-pressed'),'false');assert.match(f.node('decor-title').textContent,/24 号/);assert.equal(f.calls.filter(c=>c.url.endsWith('/action')).length,0);assert.equal(f.saved.size,0);f.win.fire('pagehide');
+});

@@ -136,7 +136,7 @@ export class SharedFarm {
   }
   payload(extra = {}) {
     const now = Math.max(this.clock(), this.state.updatedAt);
-    return {state: worldView(this.state, now, {realWeather:true}), serverTime: now, capabilities:{layout:1,realWeather:1}, backup: {
+    return {state: worldView(this.state, now, {realWeather:true}), serverTime: now, capabilities:{layout:1,realWeather:1,decorations:1}, backup: {
       status: this.backup.error ? 'error' : this.backup.revision === this.state.revision ? 'synced' : 'pending',
       revision: this.backup.revision, lastAt: this.backup.lastAt,
     }, ...extra};

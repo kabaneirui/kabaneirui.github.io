@@ -15,7 +15,7 @@
 - Durable Object 保存唯一公共世界。接受的操作先落持久存储，再返回确认。
 - 服务器生成种植／照顾／采摘时间；客户端只提交操作，不接受金币、时间或整份世界上传。
 - 作物是否成熟以 `当前服务器时间 - 种植时间` 判断，不靠每秒任务推进；无人在线也照常成长。
-- GET `/world` 返回公共世界、服务器时间和归档状态；POST `/action` 执行八种白名单操作。
+- GET `/world` 返回公共世界、服务器时间和归档状态；POST `/action` 执行八种照顾白名单操作和三种布局操作；另有三种装修操作，2026 年 12 月 11 日已部署。
 - 页面可见且窗口聚焦时每 30 秒拉取一次；自己的操作立即返回新版本，其他人最迟下次刷新看见。
 - 新版将庄园固定为北京，使用 `Asia/Shanghai`（UTC+8），由后端统一读取北京的现实天气模型数据；不收集访客定位。2026 年 12 月 10 日已部署新版 Worker，北京天气和共享布局能力已上线。
 
@@ -118,3 +118,14 @@ npx wrangler deploy --dry-run --outdir /private/tmp/march-rabbit-farm-bundle
 真实天气使用北京的 Open-Meteo 天气模型估算。`wrangler.toml` 已配置 `MANOR_LATITUDE="39.9042"`、`MANOR_LONGITUDE="116.4074"`、`MANOR_LOCATION="北京"`、`MANOR_TIME_ZONE="Asia/Shanghai"`。
 这些是公共庄园地点配置，不是用户定位或密钥。新版 Worker 已于 2026 年 12 月 10 日部署；有效缓存最多保留两小时，失败不会返回随机天气。
 天气只影响画面，不自动补水。详情见 ../../assets/farm/PORTABILITY.md。
+
+
+## 室外装修协议 v1
+
+新增可选 decorations 字段，固定 24 位、免费摆放。decorate / redecorate / undecorate 和现有布局操作一起校验碰撞、边界与资源可达性。
+命令必须带 expectedRevision，旧请求先匹配幂等收据，再检查版本；保存失败不改内存中的已确认世界。
+公开 capabilities 新增 decorations:1；没有能力时前端禁用共享装修。
+现有世界 schema、存储名称、归档分支和密钥保持不变。带装修的本地重启恢复、GitHub 快照恢复、并发冲突和失败原子性均使用 mock 测试。
+**2026 年 12 月 11 日已部署兼容装修的 Worker，版本 597c0ce5-07c2-4611-b6d0-304d70ebabaa。**
+线上 GET /world 只读验证装修能力开启、原世界仍为 schema:1 且归档已同步；未提交任何生产测试布置。前端随本次提交发布。
+后续发布仍须先部署兼容 Worker，再发布前端。不能用旧的、不了解 decorations 的后端回滚，避免丢字段；详情见 ../../assets/farm/PORTABILITY.md。

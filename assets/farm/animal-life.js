@@ -1,6 +1,6 @@
-import {estateFacing} from './estate-map.js?animal-life-v4';
+import {estateFacing} from './estate-map.js?decorations-v1';
 /** A bounded, deterministic visual routine. No per-frame position belongs in a shared save. */
-import {ANIMAL_ACTIVITIES} from './animal-visual.js?animal-life-v4';
+import {ANIMAL_ACTIVITIES} from './animal-visual.js?decorations-v1';
 export {ANIMAL_ACTIVITIES};
 export const ANIMAL_LIFE_LABELS=Object.freeze({walk:'散步',idle:'看看周围',groom:'理理绒毛',graze:'吃点青草',peck:'啄啄草地',sleep:'安静休息'});
 const mod=(n,d)=>(n%d+d)%d;

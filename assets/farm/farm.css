@@ -17,3 +17,7 @@ body[data-embed="true"] .farm-shell{max-width:none;padding:12px}body[data-embed=
 
 /* Smooth only the new raster animals; keep crop and tree SVG icons crisp. */
 .farm-art img[data-storybook="true"],.manor-inspect>img[data-storybook="true"]{image-rendering:auto;object-fit:contain}
+
+/* The decorating editor shares the bright storybook palette, not the retro shell. */
+.manor-decoration-panel>img{display:block;object-fit:contain;float:none;margin:4px auto 10px;width:96px;height:96px;image-rendering:auto}
+.manor-decoration-panel h4{margin:12px 0 4px}.decor-list{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow:auto;margin:10px 0}.decor-list button{font-size:11px;border-radius:7px;background:#f2f4df;min-height:44px;padding:5px 8px}.decor-list button[aria-pressed="true"]{border-color:#ad923c;background:#fff0c5}.decor-actions{display:flex;gap:6px;flex-wrap:wrap}.decor-actions button{flex:1 1 100px;border-radius:7px;font-size:12px}.decor-actions #decor-apply{background:#527c56;color:#fff9e9}.decor-actions #decor-remove{color:#8d4c41}#decor-note{min-height:44px;color:#526e40}.manor-controls button:disabled{opacity:.55}

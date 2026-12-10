@@ -87,7 +87,7 @@ test('controller uses the same life positions for click hit testing as the rende
 });
 test('new images are loaded once, hidden and offscreen scenes stop frames, and media changes disable animation',t=>{
   const f=runtime(t),changes=[];const game=mountManorGame(f.canvas,{now:()=>now,onEffects:x=>changes.push(x)});
-  assert.equal(f.loaded.length,22);for(const kind of MANOR_ANIMALS)for(const action of [ANIMAL_ACTIVITIES[kind],'sleep'])assert.equal(f.loaded.filter(i=>i.src.endsWith(`${kind}-${action}-v4.png`)).length,1);
+  assert.equal(f.loaded.length,30);for(const kind of MANOR_ANIMALS)for(const action of [ANIMAL_ACTIVITIES[kind],'sleep'])assert.equal(f.loaded.filter(i=>i.src.endsWith(`${kind}-${action}-v4.png`)).length,1);
   f.pump(100);assert.ok(f.frames.size);f.doc.hidden=true;f.doc.fire('visibilitychange');assert.equal(f.frames.size,0);f.doc.hidden=false;f.doc.fire('visibilitychange');assert.ok(f.frames.size);
   f.observer.fn([{isIntersecting:false}]);assert.equal(f.frames.size,0);f.observer.fn([{isIntersecting:true}]);assert.ok(f.frames.size);
   f.motion.fire('change',{matches:true});f.pump(200);assert.equal(f.frames.size,0);assert.deepEqual(changes,[false]);game.dispose();assert.equal(f.frames.size,0);assert.ok(f.loaded.every(i=>i.onload===null));assert.ok([...f.motion.listeners.values()].every(s=>s.size===0));assert.equal(f.observer.disconnected,true);

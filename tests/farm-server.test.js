@@ -146,3 +146,16 @@ test('simultaneous layout editors conflict rather than overwrite the same world 
  const f=await fixture(),a={id:'server-layout-00000002',type:'move',group:'trees',slot:3,x:512,y:144,by:'兔',expectedRevision:0};
  const rs=await Promise.all([f.post(a),f.post({...a,id:'server-layout-00000003',slot:2,x:400,y:152})]);assert.deepEqual(rs.map(r=>r.status),[200,409]);assert.equal(f.storage.data.get('farm').state.layout.trees[3].x,512);assert.equal(f.storage.data.get('farm').state.layout.trees[2].x,384);
 });
+
+test('shared decorations serialize simultaneous edits and retain receipts through durable restart and GitHub archive',async()=>{
+ const original=createDemoWorld(start),f=await fixture({state:original}),a={id:'server-decorate-000001',type:'decorate',slot:0,kind:'bench',x:32,y:416,rotation:1,by:'兔',expectedRevision:0};
+ const rs=await Promise.all([f.post(a),f.post({...a,id:'server-decorate-000002',slot:1,kind:'lamp'})]);assert.deepEqual(rs.map(r=>r.status),[200,409]);const first=await rs[0].json();assert.equal(first.capabilities.decorations,1);assert.equal(first.state.coins,original.coins);
+ const again=await fixture({storage:f.storage,archive:f.archive});const replay=await (await again.post(a)).json();assert.equal(replay.replay,true);assert.equal(replay.state.revision,1);assert.equal(replay.state.decorations.items[0].id,a.id);
+ f.storage.fire();await again.farm.alarm();const archived=f.archive.writes[0].state;assert.equal(archived.decorations.items[0].rotation,1);assert.equal(archived.decorations.items.length,24);for(const field of ['plots','trees','animals','coins'])assert.deepEqual(archived[field],original[field]);assert.equal(archived.weather,undefined);
+ const restoredArchive=archiveFixture();restoredArchive.remote={state:archived,sha};const restored=await fixture({archive:restoredArchive});assert.equal((await (await restored.get()).json()).state.decorations.items[0].id,a.id);
+});
+test('decorated worlds reject conflicting moves and failed storage writes without losing existing decoration',async()=>{
+ const f=await fixture(),a={id:'server-decorate-000003',type:'decorate',slot:0,kind:'pot',x:32,y:416,rotation:0,by:'兔',expectedRevision:0};assert.equal((await f.post(a)).status,200);const before=structuredClone(f.storage.data.get('farm').state);
+ const move={id:'server-decorate-move-00001',type:'redecorate',slot:0,x:240,y:32,rotation:1,by:'兔',expectedRevision:1};f.storage.failNext('farm');assert.equal((await f.post(move)).status,503);assert.deepEqual(f.storage.data.get('farm').state,before);assert.equal((await f.post(move)).status,200);
+ assert.equal((await f.post({id:'server-decorate-remove-0001',type:'undecorate',slot:0,by:'兔',expectedRevision:2})).status,200);assert.equal(f.storage.data.get('farm').state.decorations.items[0],null);assert.equal(f.storage.data.get('farm').state.coins,120);
+});

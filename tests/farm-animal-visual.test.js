@@ -96,5 +96,5 @@ test('the controller loads all six views once and clears pending image callbacks
   const game=mountManorGame(canvas,{now:()=>now});const urls=loaded.map(i=>i.src);
   for(const kind of MANOR_ANIMALS)for(const view of ['front','back'])assert.equal(urls.filter(u=>u.endsWith(`${kind}-${view}-v3.png`)).length,1);
   assert.ok(!urls.some(u=>/\/(rabbit|sheep|chicken)(-v2\.png|\.svg)$/.test(u)));
-  game.update(worldView(createDemoWorld(now),now),null);assert.equal(loaded.length,22);const callback=loaded[0].onload;game.dispose();assert.ok(loaded.every(i=>i.onload===null));const count=c.calls.length;callback();assert.equal(c.calls.length,count);assert.equal(frames.size,0);
+  game.update(worldView(createDemoWorld(now),now),null);assert.equal(loaded.length,30);const callback=loaded[0].onload;game.dispose();assert.ok(loaded.every(i=>i.onload===null));const count=c.calls.length;callback();assert.equal(c.calls.length,count);assert.equal(frames.size,0);
 });
