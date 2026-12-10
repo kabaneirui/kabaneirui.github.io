@@ -40,6 +40,14 @@ test('actual farm UI starts disconnected with disabled actions and requires expl
   f.click('plots',1,'plant');await tick();assert.equal(JSON.parse(f.saved.get(FARM_DEMO_KEY)).plots[1].kind,'carrot');assert.match(f.node('farm-plots').children[1].children[3].textContent,/2 小时/);
   assert.match(f.node('farm-sync').textContent,/不上传 GitHub/);f.win.fire('pagehide');assert.equal(f.timers.size,0);
 });
+test('actual shared UI loads the public archive and never imports a local demo save',async t=>{
+  const f=fixture(t,{base:'https://farm.example',api:async()=>new Response(JSON.stringify({state:worldView(createWorld(start),start),serverTime:start,backup:{status:'synced',revision:0,lastAt:start}}))});
+  const local=JSON.stringify(createDemoWorld(start));f.saved.set(FARM_DEMO_KEY,local);
+  await f.load();assert.equal(f.node('farm-mode').textContent,'兔友共享农牧场');assert.equal(f.node('farm-coins').textContent,'120');
+  assert.match(f.node('farm-sync').textContent,/已归档到 GitHub · 版本 0/);assert.equal(f.node('farm-demo').hidden,true);
+  assert.equal(f.saved.get(FARM_DEMO_KEY),local);assert.equal(f.node('farm-plots').children[0].children[1].textContent,'空地，等一颗种子');
+  assert.equal(f.calls.filter(c=>c.url.endsWith('/world')).length,1);f.win.fire('pagehide');
+});
 test('actual shared UI retries initial outage, preserves truthful status and resumes polling after recovery',async t=>{
   let failed=true;const f=fixture(t,{base:'https://farm.example',api:async()=>{if(failed)throw Error('断线');return new Response(JSON.stringify({state:worldView(createWorld(start),start),serverTime:start,backup:{status:'pending',revision:-1}}));}});
   await f.load();assert.match(f.node('farm-sync').textContent,/断线/);assert.equal(f.node('farm-demo').hidden,true);assert.equal(f.timers.size,1);
@@ -58,7 +66,8 @@ test('actual UI retries exactly the failed command ID, blocks double clicks and 
 test('farm integration is self-contained with local original art, font and no GitHub frontend credentials',()=>{
   const root=new URL('../',import.meta.url),html=readFileSync(new URL('farm/index.html',root),'utf8'),home=readFileSync(new URL('index.html',root),'utf8');
   assert.match(home,/href="\/farm\/"/);assert.match(html,/本机试种（不共享）/);assert.match(html,/真实时间/);assert.match(html,/UTC\+8/);
-  assert.deepEqual(JSON.parse(readFileSync(new URL('assets/farm/config.json',root),'utf8')),{version:1,apiBase:null});
+  assert.deepEqual(JSON.parse(readFileSync(new URL('assets/farm/config.json',root),'utf8')),{version:1,apiBase:'https://march-rabbit-shared-farm.march-rabbit-shared-farm-server.workers.dev'});
+  assert.match(html,/正在读取公共农场/);assert.doesNotMatch(html,/等待站长开启|共享服务需要部署后端/);
   for(const kind of [...Object.keys(CROPS),...Object.keys(TREES),...Object.keys(ANIMALS)]){
     const svg=readFileSync(new URL(`assets/farm/art/${kind}.svg`,root),'utf8');assert.match(svg,/viewBox="0 0 32 32"/);assert.doesNotMatch(svg,/https?:\/\/[^" ]+\.(png|jpg)|<script|onload=/);
   }

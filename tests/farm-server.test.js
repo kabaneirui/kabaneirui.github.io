@@ -109,6 +109,17 @@ const fileReply=s=>new Response(JSON.stringify({type:'file',encoding:'base64',sh
 test('GitHub adapter reads UTF-8, fixed branch and validated canonical state',async()=>{
   const calls=[];const g=new GitHubArchive(ghEnv,async(url,init)=>{calls.push({url,init});return fileReply(createDemoWorld(start));});const remote=await g.read();assert.equal(remote.state.animals[0].by,'示例小兔');assert.equal(remote.sha,sha);assert.match(calls[0].url,/ref=farm-save$/);assert.equal(calls[0].init.headers.Authorization,'Bearer backend-only-secret');
 });
+test('GitHub fetch is called without an archive receiver, as required by native Worker fetch',async()=>{
+  let calls=0;
+  const g=new GitHubArchive(ghEnv,async function(url,init){
+    assert.equal(this,undefined,'native fetch must not receive GitHubArchive as its this value');
+    calls++;
+    return init.method==='PUT'?new Response(JSON.stringify({content:{sha}})):fileReply(createWorld(start));
+  });
+  assert.equal((await g.read()).state.revision,0);
+  assert.equal(await g.write(createWorld(start),sha),sha);
+  assert.equal(calls,2);
+});
 test('GitHub missing file is new only after verifying the existing branch',async()=>{
   const calls=[];const g=new GitHubArchive(ghEnv,async url=>{calls.push(url);return new Response('{}',{status:url.includes('/branches/')?200:404});});assert.deepEqual(await g.read(),{state:null,sha:null});assert.equal(calls.length,2);
   const bad=new GitHubArchive(ghEnv,async()=>new Response('{}',{status:404}));await assert.rejects(bad.read());

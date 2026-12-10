@@ -1,7 +1,12 @@
 # 兔友共享农牧场后端
 
-**目前只有代码和本机测试，尚未部署。** `assets/farm/config.json` 默认 `apiBase: null`，不会伪装成在线共享农场。
-前端的「本机试种」是独立示例，不会成为公共世界，也不会上传到 GitHub。
+**已于 2026 年 12 月 10 日部署共享后端，并验证首次 GitHub 归档。**
+`assets/farm/config.json` 已连接实际 HTTPS Worker 地址：
+`https://march-rabbit-shared-farm.march-rabbit-shared-farm-server.workers.dev`。
+公开状态保存在唯一 Durable Object，归档写入 `farm-save/world.json`；主页继续由 GitHub Pages 发布。
+前端不含凭证；两个后端 Secret 已配置。GitHub 专用凭证到期日为 **2027 年 3 月 10 日**，
+到期前须更新 `GITHUB_TOKEN`，不要将凭证值写入代码或聊天。
+本机示例不会导入公共世界；仅在明确将 `apiBase` 设为 `null` 的独立配置中可主动试种。
 
 ## 架构与真实时间
 
@@ -58,7 +63,7 @@
    npx wrangler deploy
    ```
 
-6. 把部署实际返回的 HTTPS Worker 根地址填入 `assets/farm/config.json`：
+6. 先确认 `/world` 返回 200、首次 GitHub 归档成功，再把部署实际返回的 HTTPS Worker 根地址填入 `assets/farm/config.json`：
 
    ```json
    {"version":1,"apiBase":"https://实际的Worker地址"}

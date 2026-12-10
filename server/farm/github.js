@@ -33,7 +33,9 @@ export class GitHubArchive {
       'Content-Type': 'application/json'};
   }
   async send(url, init = {}) {
-    try { return await this.fetcher(url, {...init, headers: this.headers, signal: AbortSignal.timeout(10000)}); }
+    // Native Worker fetch rejects an arbitrary receiver; call it as a plain function.
+    const fetcher = this.fetcher;
+    try { return await fetcher(url, {...init, headers: this.headers, signal: AbortSignal.timeout(10000)}); }
     catch { throw new FarmError('GitHub 网络暂时不可用；共享存档仍由后端保管。', 503); }
   }
   async read() {

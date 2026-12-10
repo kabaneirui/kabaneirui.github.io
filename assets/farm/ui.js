@@ -22,7 +22,8 @@ function render(){
   $('farm-mode').textContent=snapshot.mode==='shared'?'兔友共享农牧场':snapshot.mode==='demo'?'本机试种 · 不与其他访客共享':'尚未连接共享服务';
   $('farm-refresh').disabled=snapshot.mode!=='shared'||snapshot.busy;$('farm-demo').hidden=snapshot.mode==='shared'||snapshot.mode==='demo';
   for(const [id,value] of [['coins',s.coins],['harvests',s.harvests],['revision',s.revision]])$('farm-'+id).textContent=connected?String(value):'—';
-  if(snapshot.mode==='demo')$('farm-sync').textContent=snapshot.persistent?'本机试种：只保存在当前浏览器，不上传 GitHub。新种植仍按真实时间成长。':'本机试种：浏览器存储不可用，仅本次页面有效；不上传 GitHub。';
+  if(snapshot.mode==='disconnected')$('farm-sync').textContent='共享服务尚未配置；本机试种只保存在当前浏览器，不上传 GitHub，也不与其他访客共享。';
+  else if(snapshot.mode==='demo')$('farm-sync').textContent=snapshot.persistent?'本机试种：只保存在当前浏览器，不上传 GitHub。新种植仍按真实时间成长。':'本机试种：浏览器存储不可用，仅本次页面有效；不上传 GitHub。';
   else if(snapshot.mode==='shared'&&connectionError)$('farm-sync').textContent=connectionError+' 共享连接失败，不会切换成本机试种。';
   else if(snapshot.mode==='shared'&&connected){const b=snapshot.backup;$('farm-sync').textContent=b?.status==='synced'?`共享进度已归档到 GitHub · 版本 ${b.revision}`:b?.status==='error'?'操作已保存在共享后端，但 GitHub 归档失败；站长需要检查配置。':'操作即时共享，GitHub 归档待同步。';}
   for(const group of ['plots','trees','animals'])for(let slot=0;slot<s[group].length;slot++){
@@ -53,4 +54,4 @@ function schedule(){clearTimeout(timer);timer=null;if(closed||document.hidden||!
 document.addEventListener('visibilitychange',()=>{schedule();if(!document.hidden&&visible)void refresh();});
 window.addEventListener('blur',()=>{visible=false;schedule();});window.addEventListener('focus',()=>{visible=true;void refresh();});
 window.addEventListener('pagehide',()=>{closed=true;clearTimeout(timer);});window.addEventListener('pageshow',()=>{closed=false;schedule();});
-build();try{const response=await fetch('/assets/farm/config.json?farm-v1',{cache:'no-store'});if(!response.ok)throw Error('农场配置加载失败。');const config=await response.json();if(config.version!==1||!(config.apiBase===null||typeof config.apiBase==='string'))throw Error('农场配置不正确。');let storage=null;try{storage=window.localStorage;}catch{}client=createFarmClient({base:config.apiBase,storage});render();if(config.apiBase)await refresh();schedule();}catch(e){$('farm-sync').textContent=e.message+' 未连接共享服务。';$('farm-demo').disabled=true;$('farm-refresh').disabled=true;}
+build();try{const response=await fetch('/assets/farm/config.json?farm-v2',{cache:'no-store'});if(!response.ok)throw Error('农场配置加载失败。');const config=await response.json();if(config.version!==1||!(config.apiBase===null||typeof config.apiBase==='string'))throw Error('农场配置不正确。');let storage=null;try{storage=window.localStorage;}catch{}client=createFarmClient({base:config.apiBase,storage});render();if(config.apiBase)await refresh();schedule();}catch(e){$('farm-sync').textContent=e.message+' 未连接共享服务。';$('farm-demo').disabled=true;$('farm-refresh').disabled=true;}
