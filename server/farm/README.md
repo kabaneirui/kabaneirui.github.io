@@ -129,3 +129,15 @@ npx wrangler deploy --dry-run --outdir /private/tmp/march-rabbit-farm-bundle
 **2026 年 12 月 11 日已部署兼容装修的 Worker，版本 597c0ce5-07c2-4611-b6d0-304d70ebabaa。**
 线上 GET /world 只读验证装修能力开启、原世界仍为 schema:1 且归档已同步；未提交任何生产测试布置。前端随本次提交发布。
 后续发布仍须先部署兼容 Worker，再发布前端。不能用旧的、不了解 decorations 的后端回滚，避免丢字段；详情见 ../../assets/farm/PORTABILITY.md。
+
+
+## 室内布置协议 v1
+
+可选 `cottageLayout:{version:1,positions}`；六个固定家具槽位只含 x/y，16 单位对齐。
+`furnish` 白名单仅 id/type/slot/by/x/y/expectedRevision；免费移动已有家具，无旋转、增删、买卖、整体上传或重置。
+浏览器与后端共用 cottage-layout 纯规则，校验边界、墙面、固体重叠、门口保留和家具互动可达。
+沿用现有 revision、串行操作、先收据后版本、原子持久保存和归档；普通照顾不会丢字段。公开能力新增 cottageLayout:1。
+全量 1021 项测试通过；持久重启、并发 409、失败不替换已确认状态、GitHub 归档和恢复使用 mock。
+**2026 年 12 月 11 日已部署，版本 b3ae770f-1958-4f93-9dcf-81617c07d6aa。** GET /world 已只读确认 cottageLayout:1，公共世界仍为 schema:1、revision:30、内容未变且归档 synced。
+发布顺序为部署兼容 Worker 再推前端，不改 Secret、DO／固定世界名、迁移或 farm-save 分支，不覆盖公共世界或上传试玩存档。
+不可回滚到丢失 cottageLayout 的旧后端；保留完整存档，并使用兼容新字段的版本。

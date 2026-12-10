@@ -34,3 +34,8 @@ test('rest uses independent sleep art and reading uses an illustrated book witho
 test('room is network-free and imports no storage, farm actions, credentials or global keyboard handlers',()=>{
  const source=readFileSync(new URL('../assets/farm/cottage.js',import.meta.url),'utf8');assert.doesNotMatch(source,/fetch\(|localStorage|indexedDB|applyFarmAction|GITHUB_TOKEN|document\.|window\./);assert.ok(estateProject(COTTAGE_EXIT.x,COTTAGE_EXIT.y).y>0);
 });
+
+test('renderer places moved furniture, preview ghost and sleeping pose at the new bed without mutating saves',async()=>{
+ const {createCottageLayout,cottageFurniture}=await import('../assets/farm/cottage-layout.js'),world=worldView(createDemoWorld(now),now);world.cottageLayout=createCottageLayout();world.cottageLayout.positions[0]={x:320,y:224};const bed=cottageFurniture(world.cottageLayout)[0],before=structuredClone(world),c=context(),images={'cottage-bed':{id:'bed'},'rabbit-sleep':{id:'sleep'}};
+ drawCottage(c,{world,images,walker:createCottageWalker(),action:bed,preview:{slot:0,x:128,y:128,valid:true},selection:0});const beds=c.calls.filter(a=>a[0]==='image'&&a[1].id==='bed');assert.equal(beds.length,2);assert.notEqual(beds[0][2],beds[1][2]);assert.ok(c.calls.some(a=>a[0]==='fill'&&a[1]==='#fff4af44'));assert.ok(c.calls.some(a=>a[0]==='image'&&a[1].id==='sleep'));assert.deepEqual(world,before);
+});

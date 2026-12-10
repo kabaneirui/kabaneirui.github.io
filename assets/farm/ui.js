@@ -1,18 +1,19 @@
-import {COTTAGE_FURNITURE} from './cottage.js?cottage-v1';
+import {mountCottageEditor} from './cottage-editor.js?furnish-v1';
+import {COTTAGE_FURNITURE} from './cottage.js?furnish-v1';
 import {validateDecorations} from './decorations.js?decorations-v1';
-import {mountDecorationEditor} from './decoration-ui.js?decorations-v1';
+import {mountDecorationEditor} from './decoration-ui.js?furnish-v1';
 import {animalLifeLabel} from './animal-life.js?decorations-v1';
 import {animalArtPath} from './animal-visual.js?decorations-v1';
 import {validateLayout,targetsForLayout} from './layout.js?decorations-v1';
 import {ESTATE_VIEW,targetAnchor} from './estate-map.js?decorations-v1';
 import {validateRealWeather} from './weather.js';
 import {MANOR,MANOR_TARGETS,manorTarget} from './manor-map.js?decorations-v1';
-import {mountManorGame} from './manor-game.js?cottage-v1';
-import {CROPS,TREES,ANIMALS,createWorld,worldView,durationText,farmName} from './world.js?decorations-v1';
-import {createFarmClient} from './client.js?decorations-v1';
+import {mountManorGame} from './manor-game.js?furnish-v1';
+import {CROPS,TREES,ANIMALS,createWorld,worldView,durationText,farmName} from './world.js?furnish-v1';
+import {createFarmClient} from './client.js?furnish-v1';
 const $=id=>document.getElementById(id);let client=null,visible=document.hasFocus(),timer=null,pending=null,connectionError=null,submitting=false,closed=false;
 const nodes={plots:[],trees:[],animals:[]};
-let demoNight=false;let planning=false;let decorator=null;let manor=null,selected=manorTarget('plots',0);const targetButtons=new Map(),selectedButtons={};
+let demoNight=false;let planning=false;let decorator=null;let manor=null,roomEditor=null,selected=manorTarget('plots',0);const targetButtons=new Map(),selectedButtons={};
 function feedback(text){$('farm-feedback').textContent=text;}
 function build(){
   for(const t of MANOR_TARGETS){const b=document.createElement('button');b.type='button';b.className='manor-object';b.dataset.group=t.group;b.dataset.slot=t.slot;b.style&&Object.assign(b.style,{left:`${t.x/MANOR.width*100}%`,top:`${t.y/MANOR.height*100}%`,width:`${t.width/MANOR.width*100}%`,height:`${t.height/MANOR.height*100}%`});b.setAttribute('aria-label',`选择 ${t.slot+1} 号${t.group==='plots'?'菜地':t.group==='trees'?'果树':'牧场'}`);b.addEventListener('click',()=>{if(manor)manor.select(t);else chooseManor(t);});$('manor-targets').append(b);targetButtons.set(`${t.group}:${t.slot}`,b);}
@@ -92,7 +93,7 @@ window.addEventListener('blur',()=>{visible=false;schedule();});window.addEventL
 window.addEventListener('pagehide',()=>{closed=true;clearTimeout(timer);});window.addEventListener('pageshow',()=>{closed=false;schedule();});
 build();
 const canvas=$('manor-canvas'),outdoorCanvasLabel=canvas.getAttribute('aria-label');if(typeof canvas.getContext==='function'){
-  manor=mountManorGame(canvas,{onSelect:chooseManor,onRoomChange:()=>render(),onFurniture:item=>{$('manor-room-note').textContent=item?.message??'小兔正在屋里散步。点击家具，可以坐下看书或休息。';},onDecorationSelect:slot=>decorator?.select(slot),onPlace:p=>decorator?.active?decorator.place(p):placeDraft(p),onEffects:enabled=>{$('manor-effects').setAttribute('aria-pressed',String(enabled));$('manor-effects').textContent=`场景动画：${enabled?'开':'关'}`;},onHint:text=>{$('manor-hint').textContent=text;},now:()=>client?.get().now??Date.now()});
+  manor=mountManorGame(canvas,{onSelect:chooseManor,onRoomChange:()=>render(),onRoomPlace:p=>roomEditor?.place(p),onFurnishingCancel:()=>roomEditor?.close(),onFurniture:item=>{$('manor-room-note').textContent=roomEditor?.active?'布置中，小兔会原地等你。金色框是预览，不会自动保存。':item?.message??'小兔正在屋里散步。点击家具，可以坐下看书或休息。';},onDecorationSelect:slot=>decorator?.select(slot),onPlace:p=>decorator?.active?decorator.place(p):placeDraft(p),onEffects:enabled=>{$('manor-effects').setAttribute('aria-pressed',String(enabled));$('manor-effects').textContent=`场景动画：${enabled?'开':'关'}`;},onHint:text=>{$('manor-hint').textContent=text;},now:()=>client?.get().now??Date.now()});
   if(!manor){$('manor-hint').textContent='浏览器无法显示场景，仍可使用列表操作。';$('manor-targets').hidden=true;}
 }
 function loadDraft(){const typeValue=$('manor-build-type').value;$('manor-build-position').hidden=typeValue==='rehome';$('manor-build-size').hidden=typeValue!=='pasture';const s=client?.get().state;if(!s)return;const layout=validateLayout(s.layout),type=$('manor-build-type').value,zone=Number($('manor-build-zone').value)||0,p=type==='pasture'?layout.pastures[zone]:selected;
@@ -109,15 +110,18 @@ for(const id of ['manor-build-type','manor-build-zone'])$(id).addEventListener('
 for(const id of ['manor-build-x','manor-build-y','manor-build-w','manor-build-h'])$(id).addEventListener('input',updateDraft);
 $('manor-build-apply').addEventListener('click',()=>{if($('manor-build-apply').disabled)return;try{void submit(draftAction());}catch(e){feedback(e.message);}});
 decorator=mountDecorationEditor({submit,onMode:active=>{if(active){planning=false;$('manor-plan').setAttribute('aria-pressed','false');$('manor-plan').textContent='规划庄园';$('manor-builder').hidden=true;}manor?.setPlanning(active);if(!active&&client)render();},onPreview:value=>manor?.setPreview(value),onSelect:slot=>manor?.selectDecoration(slot)});
+roomEditor=mountCottageEditor({submit,onMode:active=>{manor?.setFurnishing(active);$('manor-room-panel').dataset.furnishing=String(active);$('manor-room-actions').hidden=active;for(const b of $('manor-room-actions').children)b.disabled=active;for(const b of $('manor-dpad').children)b.disabled=active;if(manor?.indoors){canvas.setAttribute('aria-label',roomCanvasLabel(active));$('manor-room-note').textContent=active?'布置中，小兔会原地等你。金色框是预览，不会自动保存。':'点击家具可以休息；移动会结束动作。';$('manor-hint').textContent=active?'点地板给选中的家具预览位置；确认才保存，Escape 先取消布置。':'点击家具或方向键散步；Escape 回到庄园。';}},onPreview:value=>manor?.setRoomPreview(value)});
+function roomCanvasLabel(editing){return editing?'小兔之家布置模式：点击地板预览家具位置；确认才保存；Escape 取消布置并留在屋里。':'小兔之家：点击家具互动，点击地板或用方向键 / WASD 散步；地图获得焦点时按 Escape 回到庄园。';}
 function renderRoom(snapshot){
-  const indoors=!!manor?.indoors;canvas.setAttribute('aria-label',indoors?'小兔之家：点击家具互动，点击地板或用方向键 / WASD 散步；地图获得焦点时按 Escape 回到庄园。':outdoorCanvasLabel??'庄园地图：点击小路散步，点击小屋门口进入室内。');$('manor-home').disabled=!manor||!snapshot?.state;$('manor-home').textContent=indoors?'回到庄园':'进入小兔之家';$('manor-home').setAttribute('aria-pressed',String(indoors));
+  const indoors=!!manor?.indoors;canvas.setAttribute('aria-label',indoors?roomCanvasLabel(!!roomEditor?.active):outdoorCanvasLabel??'庄园地图：点击小路散步，点击小屋门口进入室内。');$('manor-home').disabled=!manor||!snapshot?.state;$('manor-home').textContent=indoors?'回到庄园':'进入小兔之家';$('manor-home').setAttribute('aria-pressed',String(indoors));
   $('manor-outdoor-inspect').hidden=indoors;$('manor-room-panel').hidden=!indoors;$('manor-targets').hidden=indoors||!manor;$('manor-plan').disabled=indoors;
+  roomEditor?.update(snapshot,indoors);
   if(indoors){$('manor-decorate').disabled=true;const label=$('farm-weather').textContent;$('manor-room-weather').textContent=`窗外 · ${label}`;}
 }
-function toggleHome(){if(!manor||!client?.get().state)return;if(!manor.indoors){decorator?.close();planning=false;$('manor-builder').hidden=true;$('manor-plan').setAttribute('aria-pressed','false');$('manor-plan').textContent='规划庄园';$('manor-room-note').textContent='点击家具，或者选择下面的小动作。移动会结束休息。';}manor.setRoom(!manor.indoors);}
+function toggleHome(){if(!manor||!client?.get().state)return;if(!manor.indoors){decorator?.close();planning=false;$('manor-builder').hidden=true;$('manor-plan').setAttribute('aria-pressed','false');$('manor-plan').textContent='规划庄园';$('manor-room-note').textContent='点击家具，或者选择下面的小动作。移动会结束休息。';}roomEditor?.close();manor.setRoom(!manor.indoors);}
 for(const item of COTTAGE_FURNITURE){const b=document.createElement('button');b.type='button';b.dataset.furniture=item.id;b.textContent={bed:'躺下休息',desk:'坐下看书',fireplace:'暖暖爪子',bookshelf:'翻翻书架',window:'看看窗外',rug:'地毯上坐坐'}[item.id];b.addEventListener('click',()=>manor?.interactFurniture(item.id));$('manor-room-actions').append(b);}
-$('manor-room-panel').addEventListener('keydown',event=>{if(event.key==='Escape'&&manor?.indoors){event.preventDefault();manor.setRoom(false);$('manor-home').focus?.();}});
-$('manor-home').addEventListener('click',toggleHome);$('manor-room-exit').addEventListener('click',()=>{if(manor?.indoors)manor.setRoom(false);});
+$('manor-room-panel').addEventListener('keydown',event=>{if(event.key==='Escape'&&manor?.indoors){event.preventDefault();if(roomEditor?.active)roomEditor.close();else manor.setRoom(false);$('manor-home').focus?.();}});
+$('manor-home').addEventListener('click',toggleHome);$('manor-room-exit').addEventListener('click',()=>{roomEditor?.close();if(manor?.indoors)manor.setRoom(false);});
 $('manor-demo-night').addEventListener('click',()=>{if(client?.get().mode!=='demo')return;demoNight=!demoNight;$('manor-demo-night').setAttribute('aria-pressed',String(demoNight));$('manor-demo-night').textContent=demoNight?'回到白天示例':'试看片刻夜色';render();});
 $('manor-effects').addEventListener('click',()=>{const enabled=$('manor-effects').getAttribute('aria-pressed')!=='true';$('manor-effects').setAttribute('aria-pressed',String(enabled));$('manor-effects').textContent=`场景动画：${enabled?'开':'关'}`;manor?.setEffects(enabled);});
 if(typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){$('manor-effects').setAttribute('aria-pressed','false');$('manor-effects').textContent='场景动画：关';}

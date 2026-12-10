@@ -39,3 +39,17 @@ test('keyboard input is scoped to the focused canvas, with reduced motion preser
  const f=runtime(t),game=mountManorGame(f.canvas,{now:()=>now});game.update(worldView(createDemoWorld(now),now),null);game.setRoom(true);
  assert.equal(window.listeners.has('keydown'),false);assert.equal(document.listeners.has('keydown'),false);let prevented=false;f.canvas.fire('keydown',{key:'ArrowLeft',preventDefault(){prevented=true;}});f.pump(50);f.canvas.fire('keyup',{key:'ArrowLeft'});f.pump();assert.equal(prevented,true);assert.equal(game.indoors,true);assert.equal(f.frames.size,0);game.dispose();
 });
+
+test('room editing intercepts floor, exit, keyboard and dpad without saving or moving the rabbit',t=>{
+ const f=runtime(t),placements=[],actions=[],state=createDemoWorld(now);let game,cancelled=0;game=mountManorGame(f.canvas,{now:()=>now,onRoomPlace:p=>placements.push(p),onFurniture:i=>actions.push(i),onFurnishingCancel:()=>{cancelled++;game.setFurnishing(false);}});game.update(worldView(state,now),null);game.setRoom(true);game.setFurnishing(true);
+ const p=estateProject(COTTAGE_EXIT.x,COTTAGE_EXIT.y);f.canvas.fire('pointerdown',{button:0,clientX:p.x,clientY:p.y});assert.equal(placements.length,1);assert.equal(game.indoors,true);game.interactFurniture('bed');game.move('down');f.canvas.fire('keydown',{key:'ArrowLeft',preventDefault(){}});f.pump();assert.equal(actions.filter(Boolean).length,0);game.setRoomPreview({slot:0,x:128,y:128,valid:true});
+ f.canvas.fire('keydown',{key:'Escape',preventDefault(){}});assert.equal(cancelled,1);assert.equal(game.indoors,true);game.interactFurniture('bed');f.pump();assert.equal(actions.at(-1).id,'bed');assert.equal(state.cottageLayout,undefined);game.dispose();
+});
+test('new shared furniture locations invalidate paths and old poses, and move interactions with the bed',async t=>{
+ const {createCottageLayout}=await import('../assets/farm/cottage-layout.js'),f=runtime(t),actions=[],game=mountManorGame(f.canvas,{now:()=>now,onFurniture:i=>actions.push(i)}),state=createDemoWorld(now);game.update(worldView(state,now),null);game.setRoom(true);game.interactFurniture('bed');f.pump();assert.equal(actions.at(-1).id,'bed');
+ const layout=createCottageLayout();layout.positions[0]={x:320,y:224};game.update({...worldView(state,now),cottageLayout:layout},null);assert.equal(actions.at(-1),null);game.interactFurniture('bed');f.pump();assert.equal(actions.at(-1).x,320);assert.equal(actions.at(-1).y,224);game.dispose();
+});
+test('a shared rearrangement recovers an isolated but free player to the entrance',async t=>{
+ const {createCottageLayout}=await import('../assets/farm/cottage-layout.js'),f=runtime(t),hints=[],state=createDemoWorld(now),game=mountManorGame(f.canvas,{now:()=>now,onHint:s=>hints.push(s)});game.update(worldView(state,now),null);game.setRoom(true);
+ const p=estateProject(360,168);f.canvas.fire('pointerdown',{button:0,clientX:p.x,clientY:p.y});f.pump();const layout=createCottageLayout();layout.positions[0]={x:176,y:112};layout.positions[1]={x:304,y:192};layout.positions[3]={x:400,y:144};game.update({...worldView(state,now),cottageLayout:layout},null);assert.match(hints.at(-1),/回到屋内门口/);assert.equal(game.indoors,true);game.dispose();
+});

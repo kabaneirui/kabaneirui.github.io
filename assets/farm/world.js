@@ -1,3 +1,4 @@
+import {COTTAGE_FURNITURE,validateCottageLayout} from './cottage-layout.js?furnish-v1';
 import {DECORATIONS,DECORATION_LIMIT,createDecorations,validateDecorations} from './decorations.js?decorations-v1';
 import {validateLayout} from './layout.js?decorations-v1';
 /** Shared farm rules: milliseconds are real time. Only the server chooses mutation timestamps. */
@@ -16,7 +17,7 @@ export function validateWorld(raw){
   check(raw&&raw.schema===1&&integer(raw.createdAt)&&integer(raw.updatedAt,raw.createdAt)&&integer(raw.revision,0,1000000000)&&integer(raw.weatherSeed,0,0xffffffff)&&integer(raw.coins,0,1000000)&&integer(raw.harvests,0,1000000000),'农场存档格式不正确。');
   const state=structuredClone(raw);
   const entityIds=new Set();
-  let layout,decorations;try{layout=validateLayout(raw.layout);decorations=validateDecorations(raw.decorations,layout);}catch(e){throw new FarmError(e.message);}
+  let layout,decorations,cottageLayout;try{cottageLayout=validateCottageLayout(raw.cottageLayout);layout=validateLayout(raw.layout);decorations=validateDecorations(raw.decorations,layout);}catch(e){throw new FarmError(e.message);}
   for(const item of decorations.items)if(item){check(integer(item.placedAt,state.createdAt,state.updatedAt),'装饰摆放时间不正确。');farmName(item.by);}
   for(const [key,length,types] of [['plots',12,CROPS],['trees',4,TREES],['animals',4,ANIMALS]]){
     check(Array.isArray(state[key])&&state[key].length===length,'农场格子数量不正确。');
@@ -38,6 +39,7 @@ export function validateWorld(raw){
     })])),
     ...(raw.layout!==undefined?{layout}:{}),
     ...(raw.decorations!==undefined?{decorations}:{}),
+    ...(raw.cottageLayout!==undefined?{cottageLayout}:{}),
     journal:state.journal.map(e=>({at:e.at,by:farmName(e.by),text:e.text})),
     receipts:state.receipts.map(e=>({id:e.id,key:e.key,revision:e.revision}))
   };
@@ -56,6 +58,12 @@ export function worldView(raw,now,options={}){const s=validateWorld(raw);return 
 export function validateCommand(raw){
   check(raw&&typeof raw==='object'&&!Array.isArray(raw)&&Object.keys(raw).every(k=>['id','type','slot','kind','by','group','x','y','width','height','zone','rotation','expectedRevision'].includes(k)),'只能提交农场操作，不能上传整份存档。');
   check(typeof raw.id==='string'&&/^[a-z0-9-]{16,64}$/i.test(raw.id),'操作编号不正确。');
+  if(raw.type==='furnish'){
+    check(Object.keys(raw).every(k=>['id','type','slot','by','x','y','expectedRevision'].includes(k)),'室内布置不能附带种类、旋转或整份存档。');
+    check(integer(raw.expectedRevision,0,1000000000)&&integer(raw.slot,0,COTTAGE_FURNITURE.length-1),'室内布置需要当前版本与已有家具位。');
+    check(integer(raw.x,0,768)&&integer(raw.y,0,512)&&raw.x%16===0&&raw.y%16===0,'家具位置需要按 16 格对齐。');
+    return {id:raw.id,type:raw.type,slot:raw.slot,by:farmName(raw.by),x:raw.x,y:raw.y,expectedRevision:raw.expectedRevision};
+  }
   if(['decorate','redecorate','undecorate'].includes(raw.type)){
     const fields=raw.type==='decorate'?['kind','x','y','rotation']:raw.type==='redecorate'?['x','y','rotation']:[];
     check(Object.keys(raw).every(k=>['id','type','slot','by','expectedRevision',...fields].includes(k)),'装修操作包含不支持的参数。');
@@ -82,13 +90,18 @@ export function validateCommand(raw){
 }
 export function applyFarmAction(raw,command,now,options={}){
   const state=validateWorld(raw),action=validateCommand(command);check(integer(now,state.updatedAt),'服务器时间不能倒退。');
-  const decorating=['decorate','redecorate','undecorate'].includes(action.type),editing=decorating||['move','pasture','rehome'].includes(action.type);
+  const decorating=['decorate','redecorate','undecorate'].includes(action.type),editing=action.type==='furnish'||decorating||['move','pasture','rehome'].includes(action.type);
   const key=editing?JSON.stringify(Object.fromEntries(Object.entries(action).filter(([k])=>k!=='id'))):JSON.stringify([action.type,action.slot,action.kind??null,action.by]);const previous=state.receipts.find(r=>r.id===action.id);
   if(previous){check(previous.key===key,'这个操作编号已用于其他操作。',409);return {state,replay:true,message:'此操作已完成，没有重复扣费或收获。'};}
   let text='';const pay=cost=>{check(state.coins>=cost,'公共仓库的胡萝卜币不足，先收获一些吧。',409);state.coins-=cost;};
   const gain=value=>{state.coins=Math.min(1000000,state.coins+value);state.harvests++;};
   const fresh=()=>({id:action.id,kind:action.kind,startedAt:now,by:action.by});
-  if(decorating){
+  if(action.type==='furnish'){
+    check(action.expectedRevision===state.revision,'其他兔友刚刚更新了庄园，请重新预览室内布置。',409);
+    const next=validateCottageLayout(state.cottageLayout);next.positions[action.slot]={x:action.x,y:action.y};
+    try{state.cottageLayout=validateCottageLayout(next);}catch(e){throw new FarmError(e.message,409);}
+    text=`重新布置了小屋里的${COTTAGE_FURNITURE[action.slot].name}`;
+  }else if(decorating){
     check(action.expectedRevision===state.revision,'其他兔友刚刚更新了庄园，请刷新后重新预览装修。',409);
     const decorations=state.decorations??createDecorations(),item=decorations.items[action.slot];
     if(action.type==='decorate'){check(!item,'这件装饰位已经被使用，请重新选择。',409);decorations.items[action.slot]={id:action.id,kind:action.kind,x:action.x,y:action.y,rotation:action.rotation,by:action.by,placedAt:now};text=`摆放了${DECORATIONS[action.kind].name}`;}

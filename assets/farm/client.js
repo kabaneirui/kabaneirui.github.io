@@ -1,5 +1,5 @@
 import {validateRealWeather} from './weather.js';
-import {createDemoWorld, validateWorld, applyFarmAction} from './world.js?decorations-v1';
+import {createDemoWorld, validateWorld, applyFarmAction} from './world.js?furnish-v1';
 export const FARM_DEMO_KEY = 'march-rabbit:farm-demo:v1';
 
 /** Shared writes are authoritative, without optimistic updates or silent local fallback. */
@@ -34,7 +34,7 @@ export function createFarmClient({base = null, fetcher = fetch, storage = null,
       serverAt = Math.max(previousTime, data.serverTime);
       syncedAt = mono();
       backup = data.backup ?? null;
-      capabilities = data.capabilities?.layout===1?{layout:1,...(data.capabilities?.decorations===1?{decorations:1}:{})}:null;
+      capabilities = data.capabilities?.layout===1?{layout:1,...(data.capabilities?.decorations===1?{decorations:1}:{}),...(data.capabilities?.cottageLayout===1?{cottageLayout:1}:{})}:null;
       let current=null;try{if(data.realWeather?.current)current=validateRealWeather(data.realWeather.current,data.serverTime);}catch{}
       realWeather={status:current?'available':data.realWeather?.status==='unconfigured'?'unconfigured':'unavailable',current};
       accepted = Math.max(accepted, order);
@@ -42,7 +42,7 @@ export function createFarmClient({base = null, fetcher = fetch, storage = null,
     return data;
   }
   const get = () => ({mode, state: state ? structuredClone(state) : null,
-    now: now(), busy, capabilities:mode==='demo'?{layout:1,decorations:1}:capabilities,realWeather:structuredClone(realWeather),persistent: !!storage, backup: backup ? structuredClone(backup) : null});
+    now: now(), busy, capabilities:mode==='demo'?{layout:1,decorations:1,cottageLayout:1}:capabilities,realWeather:structuredClone(realWeather),persistent: !!storage, backup: backup ? structuredClone(backup) : null});
   return {
     get,
     async refresh() {
