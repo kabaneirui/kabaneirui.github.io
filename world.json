@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "createdAt": 1796902004384,
-  "updatedAt": 1796914419729,
-  "revision": 21,
+  "updatedAt": 1796914475090,
+  "revision": 30,
   "weatherSeed": 271828,
-  "coins": 76,
+  "coins": 0,
   "harvests": 1,
   "plots": [
     {
@@ -56,7 +56,13 @@
       "by": "路过的兔友",
       "wateredAt": 1796914417135
     },
-    null,
+    {
+      "id": "e085bccc-398e-41bc-b64f-70e485768f2b",
+      "kind": "tomato",
+      "startedAt": 1796914425714,
+      "by": "路过的兔友",
+      "wateredAt": 1796914426919
+    },
     {
       "id": "c14b887b-9854-487f-bb9d-20198069b8c5",
       "kind": "pumpkin",
@@ -78,7 +84,13 @@
       "by": "路过的兔友",
       "wateredAt": 1796914419729
     },
-    null
+    {
+      "id": "f7b55b15-5b97-49e4-944c-0859b27b4351",
+      "kind": "tomato",
+      "startedAt": 1796914428995,
+      "by": "路过的兔友",
+      "wateredAt": 1796914430202
+    }
   ],
   "trees": [
     null,
@@ -87,9 +99,30 @@
     null
   ],
   "animals": [
-    null,
-    null,
-    null,
+    {
+      "id": "d7ace132-cfed-4d8a-bf90-2f743d2c0b7c",
+      "kind": "chicken",
+      "startedAt": 1796914446837,
+      "by": "路过的兔友",
+      "fedAt": 1796914463115,
+      "collectedAt": null
+    },
+    {
+      "id": "219722c2-22d0-49f6-9dfb-8b5b6e542a4f",
+      "kind": "sheep",
+      "startedAt": 1796914453591,
+      "by": "路过的兔友",
+      "fedAt": 1796914459443,
+      "collectedAt": null
+    },
+    {
+      "id": "5055da35-6f63-4d2b-b9b4-b6c5695ed6d8",
+      "kind": "rabbit",
+      "startedAt": 1796914475090,
+      "by": "路过的兔友",
+      "fedAt": null,
+      "collectedAt": null
+    },
     null
   ],
   "journal": [
@@ -197,6 +230,51 @@
       "at": 1796914419729,
       "by": "路过的兔友",
       "text": "给 11 号地浇了水"
+    },
+    {
+      "at": 1796914425714,
+      "by": "路过的兔友",
+      "text": "在 8 号地种下番茄"
+    },
+    {
+      "at": 1796914426919,
+      "by": "路过的兔友",
+      "text": "给 8 号地浇了水"
+    },
+    {
+      "at": 1796914428995,
+      "by": "路过的兔友",
+      "text": "在 12 号地种下番茄"
+    },
+    {
+      "at": 1796914430202,
+      "by": "路过的兔友",
+      "text": "给 12 号地浇了水"
+    },
+    {
+      "at": 1796914446837,
+      "by": "路过的兔友",
+      "text": "迎来一只小鸡"
+    },
+    {
+      "at": 1796914453591,
+      "by": "路过的兔友",
+      "text": "迎来一只小羊"
+    },
+    {
+      "at": 1796914459443,
+      "by": "路过的兔友",
+      "text": "照顾了小羊，它很开心"
+    },
+    {
+      "at": 1796914463115,
+      "by": "路过的兔友",
+      "text": "照顾了小鸡，它很开心"
+    },
+    {
+      "at": 1796914475090,
+      "by": "路过的兔友",
+      "text": "迎来一只小兔"
     }
   ],
   "receipts": [
@@ -304,6 +382,51 @@
       "id": "3f08caaa-97b7-481a-8916-19cbbc72999a",
       "key": "[\"water\",10,null,\"路过的兔友\"]",
       "revision": 21
+    },
+    {
+      "id": "e085bccc-398e-41bc-b64f-70e485768f2b",
+      "key": "[\"plant\",7,\"tomato\",\"路过的兔友\"]",
+      "revision": 22
+    },
+    {
+      "id": "cf0c26d5-5096-4e0a-b61c-69c3374eb8bd",
+      "key": "[\"water\",7,null,\"路过的兔友\"]",
+      "revision": 23
+    },
+    {
+      "id": "f7b55b15-5b97-49e4-944c-0859b27b4351",
+      "key": "[\"plant\",11,\"tomato\",\"路过的兔友\"]",
+      "revision": 24
+    },
+    {
+      "id": "16b570b7-be84-45e0-94ce-ba5ee1a92c6a",
+      "key": "[\"water\",11,null,\"路过的兔友\"]",
+      "revision": 25
+    },
+    {
+      "id": "d7ace132-cfed-4d8a-bf90-2f743d2c0b7c",
+      "key": "[\"adopt\",0,\"chicken\",\"路过的兔友\"]",
+      "revision": 26
+    },
+    {
+      "id": "219722c2-22d0-49f6-9dfb-8b5b6e542a4f",
+      "key": "[\"adopt\",1,\"sheep\",\"路过的兔友\"]",
+      "revision": 27
+    },
+    {
+      "id": "a31c04c5-ac24-47c6-9151-60ed79b3d70b",
+      "key": "[\"feed\",1,null,\"路过的兔友\"]",
+      "revision": 28
+    },
+    {
+      "id": "bdc87b5f-9ea0-4907-afc3-31644765afb6",
+      "key": "[\"feed\",0,null,\"路过的兔友\"]",
+      "revision": 29
+    },
+    {
+      "id": "5055da35-6f63-4d2b-b9b4-b6c5695ed6d8",
+      "key": "[\"adopt\",2,\"rabbit\",\"路过的兔友\"]",
+      "revision": 30
     }
   ]
 }
