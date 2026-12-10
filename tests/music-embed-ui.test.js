@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {initMusicEmbedUI} from '../assets/arcade/music-embed-ui.js';
+import {createMusicPanelController} from '../assets/arcade/music-panel.js';
 import {MUSIC_DEFAULTS} from '../assets/arcade/music.js';
 const config=JSON.parse(readFileSync(new URL('../assets/arcade/music/embeds.json',import.meta.url),'utf8'));
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
@@ -12,6 +13,7 @@ class Element {
   removeAttribute(k){delete this.attributes[k];}
   addEventListener(k,fn){this.listeners.set(k,fn);}
   querySelector(tag){return this.children.find(n=>n.tag===tag)??this.children.flatMap(n=>n.querySelector(tag)??[])[0]??null;}
+  focus(){}
   remove(){if(this.parent)this.parent.children=this.parent.children.filter(n=>n!==this);}
 }
 function setup(t,{options=MUSIC_DEFAULTS,site=config,deferred=false}={}){
@@ -22,9 +24,11 @@ function setup(t,{options=MUSIC_DEFAULTS,site=config,deferred=false}={}){
   globalThis.fetch=()=>deferred?new Promise(resolve=>resolveConfig=resolve):Promise.resolve(response);
   let stored=structuredClone(options);const writes=[],calls={create:0,play:0,pause:0,destroy:0},events=new Map();
   const api={createController(element,opts,callback){calls.create++;element.replaceChildren(new Element('iframe'));callback({addListener:(k,fn)=>events.set(k,fn),play:()=>calls.play++,pause:()=>calls.pause++,destroy:()=>calls.destroy++});}};
-  const ui=initMusicEmbedUI({getOptions:()=>structuredClone(stored),setOptions:v=>{stored=structuredClone(v);writes.push(v);},pauseLocal:()=>{},onChange:()=>{},spotifyApiLoader:()=>Promise.resolve(api)});
+  node('music-panel').hidden=true;
+  const shelf=createMusicPanelController({panel:node('music-panel'),toggle:node('music-toggle'),close:node('music-close')});
+  const ui=initMusicEmbedUI({getOptions:()=>structuredClone(stored),setOptions:v=>{stored=structuredClone(v);writes.push(v);},pauseLocal:()=>{},expandPanel:()=>shelf.setExpanded(true),onChange:state=>shelf.sync(state),spotifyApiLoader:()=>Promise.resolve(api)});
   t.after(()=>{ui.unload();globalThis.document=originalDocument;globalThis.fetch=originalFetch;});
-  return {ui,node,writes,calls,events,getOptions:()=>stored,configReady:()=>resolveConfig(response),click:id=>node(id).listeners.get('click')(),change:id=>node(id).listeners.get('change')()};
+  return {ui,shelf,node,writes,calls,events,getOptions:()=>stored,configReady:()=>resolveConfig(response),click:id=>node(id).listeners.get('click')(),change:id=>node(id).listeners.get('change')()};
 }
 test('UI waits for both config and local library, then automatically selects once without saving',async t=>{
   const s=setup(t,{deferred:true});s.ui.setLocalAvailability(false);await tick();assert.equal(s.calls.create,0);s.configReady();await tick();assert.equal(s.calls.create,1);assert.equal(s.ui.get().selectedId,config.defaultTrackId);assert.equal(s.node('music-panel').hidden,false);assert.equal(s.writes.length,0);s.ui.setLocalAvailability(false);await tick();assert.equal(s.calls.create,1);
@@ -35,11 +39,11 @@ test('saved custom local volume stays local and never loads Spotify automaticall
 test('existing local music prevents automatic Spotify regardless of default volume',async t=>{
   const s=setup(t);s.ui.setLocalAvailability(true);await tick();assert.equal(s.calls.create,0);assert.equal(s.ui.get().mode,'local');
 });
-test('closing while config is pending prevents a late automatic mount',async t=>{
+test('explicit stop while config is pending prevents a late automatic mount',async t=>{
   const s=setup(t,{deferred:true});s.ui.setLocalAvailability(false);s.ui.unload();s.configReady();await tick();assert.equal(s.calls.create,0);assert.equal(s.ui.get().mounted,false);
 });
-test('background/game block cancels pending startup and unblock does not restart it',async t=>{
-  const s=setup(t,{deferred:true});s.ui.block('hidden','后台');s.ui.setLocalAvailability(false);s.configReady();await tick();s.ui.unblock('hidden');await tick();assert.equal(s.calls.create,0);assert.equal(s.ui.get().mounted,false);
+test('game block cancels pending startup and unblock does not restart it',async t=>{
+  const s=setup(t,{deferred:true});s.ui.block('rhythm','音游');s.ui.setLocalAvailability(false);s.configReady();await tick();s.ui.unblock('rhythm');await tick();assert.equal(s.calls.create,0);assert.equal(s.ui.get().mounted,false);
 });
 test('restoring before initialization preserves silence even with an enabled imported autoplay setting',async t=>{
   const options={...MUSIC_DEFAULTS,external:{mode:'embed',selectedId:config.defaultTrackId,tracks:[],autoplay:true}};
@@ -56,4 +60,20 @@ test('unrecognized or non-Spotify saved selected IDs do not autoplay a fallback 
 });
 test('disabling autoplay destroys a pending ready controller and prevents late play',async t=>{
   const s=setup(t);s.ui.setLocalAvailability(false);await tick();assert.equal(s.calls.create,1);s.node('music-embed-autoplay').checked=false;s.change('music-embed-autoplay');s.events.get('ready')();assert.equal(s.calls.play,0);assert.equal(s.calls.destroy,1);assert.equal(s.getOptions().external.autoplay,false);assert.equal(s.ui.get().mounted,false);
+});
+
+test('automatic startup uses the visible mini-player without expanding settings',async t=>{
+  const s=setup(t);s.ui.setLocalAvailability(false);await tick();assert.equal(s.ui.get().mounted,true);assert.equal(s.shelf.get().expanded,false);assert.equal(s.node('music-panel').hidden,false);assert.equal(s.node('music-panel').attributes['data-collapsed'],'true');
+});
+test('collapse before or after ready preserves the same iframe controller and pending autoplay',async t=>{
+  const s=setup(t);s.ui.setLocalAvailability(false);await tick();const frame=s.node('music-embed-host').querySelector('iframe');s.click('music-toggle');s.click('music-close');assert.equal(s.calls.destroy,0);s.events.get('ready')();assert.equal(s.calls.play,1);s.events.get('playback_started')();s.click('music-toggle');s.click('music-toggle');assert.equal(s.ui.get().playbackStatus,'playing');assert.equal(s.node('music-embed-host').querySelector('iframe'),frame);assert.equal(s.calls.create,1);assert.equal(s.calls.pause,0);
+});
+test('closing settings while the site config is pending does not cancel startup',async t=>{
+  const s=setup(t,{deferred:true});s.click('music-toggle');s.click('music-close');s.ui.setLocalAvailability(false);s.configReady();await tick();assert.equal(s.calls.create,1);assert.equal(s.shelf.get().expanded,false);assert.equal(s.node('music-panel').hidden,false);
+});
+test('mini retry requests play on the existing controller and only actual events confirm playback',async t=>{
+  const s=setup(t);s.ui.setLocalAvailability(false);await tick();s.events.get('ready')();assert.equal(s.node('music-mini-play').hidden,false);s.click('music-mini-play');assert.equal(s.calls.play,2);assert.equal(s.calls.create,1);assert.equal(s.ui.get().playbackStatus,'trying');s.events.get('playback_started')();assert.equal(s.node('music-mini-play').hidden,true);assert.equal(s.ui.get().playbackStatus,'playing');
+});
+test('mini stop really unloads the collapsed player and ignores late ready',async t=>{
+  const s=setup(t);s.ui.setLocalAvailability(false);await tick();s.click('music-mini-stop');s.events.get('ready')();assert.equal(s.calls.play,0);assert.equal(s.calls.destroy,1);assert.equal(s.node('music-embed-host').children.length,0);assert.equal(s.node('music-panel').hidden,true);assert.equal(s.node('music-mini-stop').hidden,true);
 });

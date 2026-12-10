@@ -1,14 +1,14 @@
 import { EMBED_LIMIT, EMBED_PROVIDERS, parseMusicEmbed, validateEmbedTracks, validateEmbedSiteConfig, mergeEmbedTracks, createEmbedController } from './music-embeds.js';
 import { resolveMusicEmbedStartup } from './music.js';
-import { loadSpotifyIframeApi, createSpotifySession } from './spotify-player.js?spotify-v1';
+import { loadSpotifyIframeApi, createSpotifySession } from './spotify-player.js?persistent-v2';
 
-export function initMusicEmbedUI({ getOptions, setOptions, pauseLocal, onChange, spotifyApiLoader = loadSpotifyIframeApi }) {
+export function initMusicEmbedUI({ getOptions, setOptions, pauseLocal, onChange, expandPanel, spotifyApiLoader = loadSpotifyIframeApi }) {
   const $ = id => document.getElementById(id);
   const select = $('music-embed-track'), host = $('music-embed-host');
   let preferences = getOptions().external ?? {mode:'local', selectedId:null, tracks:[]};
   let publicTracks = [], configured = false, renderedList = '';
   let site = {tracks:[], defaultTrackId:null, autoplay:false}, localReady = false, hasLocalMusic = false;
-  let startupDecided = false, startupCancelled = false, spotifyState = null;
+  let startupDecided = false, startupCancelled = false, spotifyState = null, spotifySession = null;
   function makeFrame(track) {
     const frame = document.createElement('iframe');
     styleFrame(frame, track);
@@ -27,7 +27,7 @@ export function initMusicEmbedUI({ getOptions, setOptions, pauseLocal, onChange,
     spotifyState = null;
     if (track.provider === 'spotify' && track.autoplay) {
       const element = document.createElement('div'); host.replaceChildren(element);
-      const session = createSpotifySession({
+      const session = spotifySession = createSpotifySession({
         loadApi:spotifyApiLoader, element, url:track.url, autoplay:true,
         notify(state) {
           spotifyState = state;
@@ -36,7 +36,7 @@ export function initMusicEmbedUI({ getOptions, setOptions, pauseLocal, onChange,
         },
         fallback() { host.replaceChildren(makeFrame(track)); },
       });
-      return () => { session.dispose(); spotifyState = null; host.replaceChildren(); };
+      return () => { session.dispose(); spotifySession = null; spotifyState = null; host.replaceChildren(); };
     }
     const frame = makeFrame(track); host.replaceChildren(frame);
     return () => { frame.remove(); host.replaceChildren(); };
@@ -71,6 +71,9 @@ export function initMusicEmbedUI({ getOptions, setOptions, pauseLocal, onChange,
     else link.removeAttribute('href');
     $('music-source-note').textContent = external ? '外部播放器的音量、进度和播放状态由原平台管理；本地音量、循环与切歌不会控制它。' : '本地音频 · 音量、进度与循环都在这里控制。';
     $('music-mini-stop').hidden = !external || !state.mounted;
+    const retry = $('music-mini-play');
+    retry.hidden = !external || !state.mounted || !spotifySession || preferences.autoplay !== true || spotifyState?.canPlay !== true || ['playing','buffering'].includes(spotifyState?.status);
+    retry.disabled = state.blocked || spotifyState?.status === 'loading';
     $('music-embed-count').textContent = `${preferences.tracks.length} / ${EMBED_LIMIT} 我的收藏${configured ? ` · ${publicTracks.length} 个全站条目` : ''}`;
     const auto = $('music-embed-autoplay');
     auto.disabled = state.track?.provider !== 'spotify';
@@ -94,6 +97,7 @@ export function initMusicEmbedUI({ getOptions, setOptions, pauseLocal, onChange,
     player.unload('已切换播放来源，不会自动播放。');
     persist({...preferences, mode}); render();
   }
+  $('music-mini-play').addEventListener('click', () => { if (!player.get().blocked) spotifySession?.play(); });
   $('music-source-local').addEventListener('click', () => source('local'));
   $('music-source-embed').addEventListener('click', () => source('embed'));
   select.addEventListener('change', () => { startupCancelled = true; player.select(select.value); const isSpotify = player.get().track?.provider === 'spotify'; persist({...preferences, selectedId:select.value, ...(preferences.autoplay === undefined ? {} : {autoplay:isSpotify && preferences.autoplay})}); render(); });
@@ -121,6 +125,7 @@ export function initMusicEmbedUI({ getOptions, setOptions, pauseLocal, onChange,
     $('music-embed-feedback').textContent='已移除本地收藏链接，不会删除原平台内容。';
   });
   function openPanel() {
+    if (expandPanel) { expandPanel(); return; }
     $('music-panel').hidden = false;
     $('music-toggle').setAttribute('aria-expanded', 'true');
     document.dispatchEvent(new CustomEvent('arcade:music-layout'));
@@ -146,12 +151,12 @@ export function initMusicEmbedUI({ getOptions, setOptions, pauseLocal, onChange,
     const startup = resolveMusicEmbedStartup(getOptions(), site, hasLocalMusic);
     preferences = startup.preferences; sync();
     if (startup.automatic && !player.get().blocked && player.get().selectedId === preferences.selectedId && player.get().track?.provider === 'spotify') {
-      pauseLocal('正在使用默认 Spotify 歌单。'); openPanel(); player.load({autoplay:true});
+      pauseLocal('正在使用默认 Spotify 歌单。'); player.load({autoplay:true});
     }
   }
   async function init() {
     try {
-      const response = await fetch('/assets/arcade/music/embeds.json?spotify-v1');
+      const response = await fetch('/assets/arcade/music/embeds.json?persistent-v2');
       if (!response.ok) throw Error('网站歌单暂时不可用。');
       site = validateEmbedSiteConfig(await response.json()); publicTracks = site.tracks; configured=true;
     } catch { $('music-embed-feedback').textContent='全站外部歌单暂时无法读取，仍可添加自己的收藏。'; }

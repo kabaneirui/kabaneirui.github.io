@@ -86,8 +86,8 @@ test('mount failure is retryable, and final cleanup cannot silently reload the p
 });
 test('external UI uses safe DOM iframe construction, real controls and optional official Spotify module only',()=>{
   const ui=read('assets/arcade/music-embed-ui.js');assert.match(ui,/document.createElement\('iframe'\)/);assert.match(ui,/referrerPolicy = 'strict-origin-when-cross-origin'/);assert.match(ui,/frame.src = track.src/);
-  assert.doesNotMatch(ui,/innerHTML|insertAdjacentHTML|postMessage|oembed|access_token|\.play\(/);assert.match(ui,/frame.remove\(\)/);
-  assert.match(read('assets/arcade/music-ui.js'),/embeds\.restore\(save.settings.music\)/);assert.match(read('assets/arcade/music-ui.js'),/blockMusic\('hidden'/);
+  assert.doesNotMatch(ui,/innerHTML|insertAdjacentHTML|postMessage|oembed|access_token/);assert.match(ui,/frame.remove\(\)/);
+  assert.match(read('assets/arcade/music-ui.js'),/embeds\.restore\(save.settings.music\)/);assert.doesNotMatch(read('assets/arcade/music-ui.js'),/blockMusic\('hidden'|visibilitychange/);assert.match(ui,/spotifySession\?\.play\(\)/);
 });
 test('page starts without external iframe or preconnect, exposes manual consent and separates local controls',()=>{
   const html=read('index.html');assert.doesNotMatch(html,/<iframe|rel="(?:preconnect|dns-prefetch)"/);assert.match(html,/id="music-embed-panel" hidden/);assert.match(html,/id="music-local-panel"/);assert.match(html,/id="music-embed-load"[^>]*disabled/);assert.match(html,/id="music-embed-original"[^>]*rel="noopener noreferrer"/);assert.match(html,/id="music-mini-stop"[^>]*hidden/);assert.match(html,/平台可能使用 Cookie/);

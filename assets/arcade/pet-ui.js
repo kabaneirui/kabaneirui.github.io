@@ -4,7 +4,7 @@ import { formatCoopTime } from './coop.js';
 import { formatLinkTime } from './linkup.js';
 import { store } from './store.js';
 import { GIFTS, MAX_AFFECTION, growthProgress, growthFeedback, equipGift } from './pet-growth.js';
-import { initCompanion } from './pet-companion.js?embed-v1';
+import { initCompanion } from './pet-companion.js?persistent-v2';
 import { careForPet, arrangePet, validName, FURNITURE, parseBackup, petAchievements, MAX_BACKUP_BYTES } from './save-data.js';
 
 const $ = (id) => document.getElementById(id);

@@ -1,11 +1,13 @@
 import { store } from './store.js';
 import { createMusicController, validateMusicPlaylist, musicTime } from './music.js';
 import { createMusicLibrary } from './music-library.js';
-import { initMusicEmbedUI } from './music-embed-ui.js?spotify-v1';
+import { initMusicEmbedUI } from './music-embed-ui.js?persistent-v2';
+import { createMusicPanelController } from './music-panel.js?persistent-v2';
 const $=id=>document.getElementById(id),panel=$('music-panel'),select=$('music-track'),audio=$('music-audio');
 let presets=[],entries=[],urls=[],loading=true,importing=false,target=null,library=null,view={game:store.get().settings.activeGame,view:'lobby'},renderKey='',seekEditing=false;
 try{library=createMusicLibrary(window.indexedDB);}catch{library=createMusicLibrary();}
 let embeds = null;
+const shelf=createMusicPanelController({panel,toggle:$('music-toggle'),close:$('music-close'),focus:()=>{(embeds?.get().mode==='embed'?$('music-embed-track'):select).focus({preventScroll:true});},onLayout:()=>document.dispatchEvent(new CustomEvent('arcade:music-layout'))});
 const controller=createMusicController(audio,store.get().settings.music,render,options=>store.update(save=>{save.settings.music=options;},'music-options'));
 function rebuild(){
   controller.pause('曲库已接好，点播放开始。');const old=urls;urls=[];
@@ -23,15 +25,13 @@ function render(state){
   $('music-now').textContent=state.track?`${state.track.title} · ${state.track.artist}`:loading?'正在打开曲目清单…':'还没有曲目';$('music-status').textContent=state.message;
   $('music-volume-value').textContent=`${state.options.volume}%`;if(document.activeElement!==$('music-volume'))$('music-volume').value=state.options.volume;$('music-loop').value=state.options.loop;
   $('music-current').textContent=musicTime(state.currentTime);$('music-duration').textContent=musicTime(state.duration);$('music-seek').disabled=state.duration<=0;$('music-seek').max=state.duration||1;if(!seekEditing)$('music-seek').value=state.currentTime;
-  if(embeds?.get().mode==='embed'){const external=embeds.get();$('music-strip-state').textContent=external.blocked?'为游戏 / 后台停止':external.playbackStatus==='playing'?'Spotify · 播放中':external.playbackStatus==='trying'?'Spotify · 尝试播放':external.mounted?'外部播放器已载入':'外部音乐 · 未载入';$('music-strip-icon').dataset.playing='false';}
+  if(embeds?.get().mode==='embed'){const external=embeds.get();$('music-strip-state').textContent=external.blocked?'为游戏停止':external.playbackStatus==='playing'?'Spotify · 播放中':external.playbackStatus==='trying'?'Spotify · 尝试播放':external.mounted?'外部播放器已载入':'外部音乐 · 未载入';$('music-strip-icon').dataset.playing=String(external.playbackStatus==='playing');}
   $('music-attach').disabled=loading||importing||!presets.some(t=>t.id===state.options.trackId);$('music-import').disabled=loading||importing;
 }
-embeds=initMusicEmbedUI({getOptions:()=>controller.get().options,setOptions:options=>controller.setOptions(options),pauseLocal:note=>controller.pause(note),onChange:state=>{if(state.mode==='embed'){$('music-strip-state').textContent=state.blocked?'为游戏 / 后台停止':state.playbackStatus==='playing'?'Spotify · 播放中':state.playbackStatus==='trying'?'Spotify · 尝试播放':state.mounted?'外部播放器已载入':'外部音乐 · 未载入';$('music-strip-icon').dataset.playing='false';}else render(controller.get());}});
+embeds=initMusicEmbedUI({getOptions:()=>controller.get().options,setOptions:options=>controller.setOptions(options),pauseLocal:note=>controller.pause(note),expandPanel:()=>shelf.setExpanded(true),onChange:state=>{shelf.sync(state);if(state.mode==='embed'){$('music-strip-state').textContent=state.blocked?'为游戏停止':state.playbackStatus==='playing'?'Spotify · 播放中':state.playbackStatus==='trying'?'Spotify · 尝试播放':state.mounted?'外部播放器已载入':'外部音乐 · 未载入';$('music-strip-icon').dataset.playing=String(state.playbackStatus==='playing');}else render(controller.get());}});
 function blockMusic(key,note){controller.block(key,note);embeds.block(key,note);}
 function unblockMusic(key){controller.unblock(key);embeds.unblock(key);}
 function syncBlocks(){if(view.view==='game'&&view.game==='rhythm')blockMusic('rhythm','音游需要自己的节拍，音乐已停止。离开音游后手动播放或载入。');else unblockMusic('rhythm');if(view.view==='game'&&view.game==='brawl'&&store.get().settings.brawlFeedback.sound)blockMusic('effects','大乱斗音效已开启，背景音乐先安静一下。关闭音效或离开后可手动继续。');else unblockMusic('effects');}
-$('music-toggle').addEventListener('click',()=>{panel.hidden=!panel.hidden;$('music-toggle').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)(embeds.get().mode==='embed'?$('music-embed-track'):select).focus({preventScroll:true});else embeds.unload('音乐角已收起，外部播放器停止；重新打开后手动载入。');document.dispatchEvent(new CustomEvent('arcade:music-layout'));});
-$('music-close').addEventListener('click',()=>{embeds.unload('音乐角已收起，外部播放器停止；重新打开后手动载入。');panel.hidden=true;$('music-toggle').setAttribute('aria-expanded','false');$('music-toggle').focus({preventScroll:true});document.dispatchEvent(new CustomEvent('arcade:music-layout'));});
 $('music-play').addEventListener('click',()=>{if(['playing','loading'].includes(controller.get().status))controller.pause();else void controller.play();});
 $('music-prev').addEventListener('click',()=>controller.next(-1));$('music-next').addEventListener('click',()=>controller.next(1));select.addEventListener('change',()=>controller.select(select.value));
 $('music-volume').addEventListener('input',()=>controller.setOptions({...controller.get().options,volume:Number($('music-volume').value)}));$('music-loop').addEventListener('change',()=>controller.setOptions({...controller.get().options,loop:$('music-loop').value}));
@@ -45,7 +45,6 @@ $('music-files').addEventListener('change',async event=>{
   finally{importing=false;target=null;event.target.value='';render(controller.get());syncBlocks();}
 });
 document.addEventListener('arcade:game-change',event=>{view=event.detail;syncBlocks();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)blockMusic('hidden','页面已在后台，背景音乐已暂停。回来后点播放继续。');else unblockMusic('hidden');});
 window.addEventListener('pagehide',()=>blockMusic('page','离开页面时音乐已暂停。'));window.addEventListener('pageshow',()=>unblockMusic('page'));
 store.subscribe((save,event)=>{if(event.reason==='restore'){controller.restore(save.settings.music);embeds.restore(save.settings.music);syncBlocks();}else if(event.reason==='brawl-feedback')syncBlocks();});
 async function init(){
@@ -53,5 +52,4 @@ async function init(){
   catch{$('music-storage').textContent='预置曲目清单暂时不可用，仍可以导入本地音乐。';}
   const result=await library.list();entries=result.entries;loading=false;rebuild();if(!result.persistent)$('music-storage').textContent='浏览器暂时无法保存音频，可以在本次页面选择文件试听。';syncBlocks();embeds.setLocalAvailability(entries.length > 0 || presets.some(t=>t.src));render(controller.get());
 }
-if(document.hidden)blockMusic('hidden','页面在后台，音乐暂停。回到前台后手动播放或载入。');
 render(controller.get());void init();

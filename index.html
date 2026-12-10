@@ -25,16 +25,16 @@
   <link rel="stylesheet" href="/assets/arcade/rhythm.css?music-v1">
   <link rel="stylesheet" href="/assets/arcade/lobby.css">
   <link rel="stylesheet" href="/assets/arcade/journal.css?result-v1">
-  <link rel="stylesheet" href="/assets/arcade/music.css?embed-v1">
+  <link rel="stylesheet" href="/assets/arcade/music.css?persistent-v2">
   <link rel="stylesheet" href="/assets/arcade/theme.css?theme-v1">
   <link rel="stylesheet" href="/assets/arcade/retro.css?retro-v1">
   <link rel="stylesheet" href="/assets/arcade/pixel-pet.css?pixel-pet-v1">
-  <link rel="stylesheet" href="/assets/arcade/music-embed.css?spotify-v1">
+  <link rel="stylesheet" href="/assets/arcade/music-embed.css?persistent-v2">
   <link rel="preload" href="/assets/arcade/fonts/fusion-pixel-12px-zh-hans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/assets/arcade/theme-boot.js?retro-v1"></script>
   <!-- Pin the shared save modules together; cached game modules still resolve one store instance. -->
   <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?music-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?music-v1","/assets/arcade/games.js":"/assets/arcade/games.js?music-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?music-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?music-v1","/assets/arcade/brawl.js":"/assets/arcade/brawl.js?practice-v1","/assets/arcade/theme.js":"/assets/arcade/theme.js?retro-v1","/assets/arcade/music.js":"/assets/arcade/music.js?spotify-v1","/assets/arcade/music-embeds.js":"/assets/arcade/music-embeds.js?spotify-v1"}}</script>
-  <script type="module" src="/assets/arcade/app.js?spotify-v1"></script>
+  <script type="module" src="/assets/arcade/app.js?persistent-v2"></script>
   <title>三月兔的霓虹街机 · 给生活按一下暂停键</title>
 </head>
 <body>
@@ -107,35 +107,6 @@
     <p id="theme-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 
     <div class="retro-toolbar"><div class="retro-connection"><span class="pixel-led" aria-hidden="true"></span> PERSONAL SPACE <span class="retro-toolbar-divider">/</span> <span>欢迎回来，PLAYER 01</span></div><button id="crt-toggle" type="button" aria-pressed="true" aria-label="CRT 扫描线效果">CRT <span id="crt-toggle-state">ON</span></button></div>
-    <div class="music-strip">
-      <button type="button" id="music-toggle" class="music-toggle" aria-controls="music-panel" aria-expanded="false"><span id="music-strip-icon" class="music-strip-icon" aria-hidden="true">♫</span><span>背景音乐</span><small id="music-strip-state">未播放</small><span aria-hidden="true">⌄</span></button>
-      <button id="music-open-default" type="button" hidden>打开站长歌单 ▷</button><button id="music-mini-stop" type="button" hidden>停止外部播放器 ■</button><span>♫ SOUNDTRACK FOR YOUR LITTLE BREAK</span>
-    </div>
-    <section id="music-panel" class="music-panel" aria-labelledby="music-title" hidden>
-      <div class="music-heading"><div><span class="section-eyebrow">RABBIT_PLAYER.EXE / STEREO</span><h2 id="music-title">小小音乐角</h2></div><button type="button" id="music-close" class="music-close" aria-label="收起背景音乐播放器">×</button></div>
-      <div class="music-sources" role="group" aria-label="音乐播放来源"><button id="music-source-local" type="button" aria-pressed="true">本地音频</button><button id="music-source-embed" type="button" aria-pressed="false">外部平台</button><span id="music-player-badge" class="music-player-badge">NO AUTOPLAY</span></div>
-      <p id="music-source-note" class="music-note">本地音频 · 音量、进度与循环都在这里控制。</p>
-      <div id="music-local-panel">
-      <div class="music-layout">
-        <div class="music-song"><label for="music-track">今天想听哪一首？</label><select id="music-track"></select><p id="music-now" class="music-now">正在打开曲目清单…</p><div class="music-transport"><button type="button" id="music-prev" aria-label="上一首背景音乐">← 上一首</button><button type="button" id="music-play" aria-label="播放背景音乐" disabled>播放 ▷</button><button type="button" id="music-next" aria-label="下一首背景音乐">下一首 →</button></div><div class="music-seek"><span id="music-current">0:00</span><input id="music-seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="背景音乐播放进度" disabled><span id="music-duration">0:00</span></div></div>
-        <div class="music-options"><div class="music-volume"><label for="music-volume">音量</label><input id="music-volume" type="range" min="0" max="100" value="25"><output id="music-volume-value" for="music-volume">25%</output></div><div class="music-loop"><label for="music-loop">循环方式</label><select id="music-loop"><option value="all">列表循环</option><option value="one">单曲循环</option><option value="off">播完这一轮停止</option></select></div><div class="music-files"><button type="button" id="music-attach">给这首添加音频</button><button type="button" id="music-import">导入本地音乐 ＋</button></div><input id="music-files" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac" multiple hidden></div>
-      </div>
-      <p id="music-status" class="music-status" role="status" aria-live="polite" aria-atomic="true">默认不自动播放。</p><p id="music-storage" class="music-note">音乐文件只保存在当前浏览器，不会上传到网站或 GitHub。清除网站数据前，请保留原音频文件。</p>
-      </div>
-      <div id="music-embed-panel" hidden>
-        <div class="music-embed-toolbar"><div><label for="music-embed-track">外部歌单 / 播客收藏</label><select id="music-embed-track" disabled></select></div><div class="music-embed-actions"><button id="music-embed-load" type="button" disabled>载入平台播放器 ▷</button><button id="music-embed-stop" type="button" disabled>停止并卸载 ■</button></div></div>
-        <label class="music-embed-autoplay"><input id="music-embed-autoplay" type="checkbox" disabled> 打开主页时尝试自动播放这张 Spotify 歌单</label><p class="music-note">自动播放不保证成功；没响起来时请点平台里的播放按钮。开启后会在打开主页时连接 Spotify，也可随时停止或关闭。</p>
-        <div class="music-embed-screen"><p id="music-embed-placeholder">这里会显示真正的平台播放器，不下载或转存音频。</p><div id="music-embed-host"></div></div>
-        <p id="music-embed-message" class="music-status" role="status" aria-live="polite">默认歌单可尝试自动播放，其他条目点击载入才连接第三方。</p>
-        <div class="music-embed-links"><a id="music-embed-original" target="_blank" rel="noopener noreferrer" hidden>去原平台打开 ↗</a><button id="music-embed-remove" type="button" disabled>移除我的收藏</button><span id="music-embed-count">0 / 20 我的收藏</span></div>
-        <details class="music-embed-add"><summary>＋ 添加分享链接到我的收藏</summary><form id="music-embed-add-form"><label for="music-embed-url">平台分享链接（HTTPS）</label><input id="music-embed-url" type="url" inputmode="url" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="YouTube / SoundCloud / Spotify / Apple Podcasts" required><label for="music-embed-title">显示标题（可选）</label><input id="music-embed-title" type="text" maxlength="100" autocomplete="off" placeholder="例如：晚间电台 / 喜欢的游戏原声"><button type="submit">收藏链接 ＋</button></form></details>
-        <p id="music-embed-feedback" class="music-note" role="status" aria-live="polite"></p>
-        <p class="music-note">仅保存链接，不上传或下载音频。我的收藏与自动播放偏好随 JSON 存档保存，仅自己可见；全站歌单由站长配置。</p>
-        <p class="music-note">载入后会连接原平台，平台可能使用 Cookie 或显示广告、登录、地区或嵌入限制。播放与进度以平台内提示为准；不能播放时可去原平台打开。停止、收起、切换来源、进入音游或转入后台会卸载播放器，返回后手动载入，进度可能从头开始。</p>
-      </div>
-      <details><summary>关于曲目、保存和游戏声音</summary><p class="music-note">先预留了《传说之下》的四首曲目，但没有附带原曲音频。可用你已有的音频文件给曲目配上音乐，也可导入自己的歌单。支持 MP3／OGG／WAV／M4A／AAC，单首最多 20 MB，最多 20 首，总计 100 MB。</p><p class="music-note">默认音量 25%，不会自动开声；进入《兔兔心跳》、开启大乱斗音效或切到后台时暂停，回来后手动继续。音量、循环和选曲随 JSON 游戏存档保存，音频文件不在 JSON 中。要让所有访客都能听到曲目，可配置本站音频，或在全站外部歌单中填写平台允许嵌入的公开分享链接。第三方嵌入不代表可以下载、转存或重新发布音频。</p></details>
-      <audio id="music-audio" preload="none" hidden></audio>
-    </section>
 
     <main>
       <section class="hero is-lobby" aria-labelledby="lobby-title">
@@ -371,6 +342,38 @@
           <noscript><p class="noscript-note">游戏需要 JavaScript。请启用后刷新；你仍然可以阅读<a href="/blog/">旧笔记</a>。</p></noscript>
         </div>
       </section>
+
+      <div id="music-corner" class="music-shelf">
+        <div class="music-strip">
+          <button type="button" id="music-toggle" class="music-toggle" aria-controls="music-panel" aria-expanded="false"><span id="music-strip-icon" class="music-strip-icon" aria-hidden="true">♫</span><span>背景音乐</span><small id="music-strip-state">未播放</small><span aria-hidden="true">⌄</span></button>
+          <button id="music-open-default" type="button" hidden>打开站长歌单 ▷</button><button id="music-mini-play" type="button" hidden>播放歌单 ▷</button><button id="music-mini-stop" type="button" hidden>停止外部播放器 ■</button><span>♫ SOUNDTRACK FOR YOUR LITTLE BREAK</span>
+        </div>
+        <section id="music-panel" class="music-panel" aria-labelledby="music-title" hidden>
+          <div class="music-heading"><div><span class="section-eyebrow">RABBIT_PLAYER.EXE / STEREO</span><h2 id="music-title">小小音乐角</h2></div><button type="button" id="music-close" class="music-close" aria-label="收起背景音乐设置（音乐继续播放）">×</button></div>
+          <div class="music-sources" role="group" aria-label="音乐播放来源"><button id="music-source-local" type="button" aria-pressed="true">本地音频</button><button id="music-source-embed" type="button" aria-pressed="false">外部平台</button><span id="music-player-badge" class="music-player-badge">NO AUTOPLAY</span></div>
+          <p id="music-source-note" class="music-note">本地音频 · 音量、进度与循环都在这里控制。</p>
+          <div id="music-local-panel">
+          <div class="music-layout">
+            <div class="music-song"><label for="music-track">今天想听哪一首？</label><select id="music-track"></select><p id="music-now" class="music-now">正在打开曲目清单…</p><div class="music-transport"><button type="button" id="music-prev" aria-label="上一首背景音乐">← 上一首</button><button type="button" id="music-play" aria-label="播放背景音乐" disabled>播放 ▷</button><button type="button" id="music-next" aria-label="下一首背景音乐">下一首 →</button></div><div class="music-seek"><span id="music-current">0:00</span><input id="music-seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="背景音乐播放进度" disabled><span id="music-duration">0:00</span></div></div>
+            <div class="music-options"><div class="music-volume"><label for="music-volume">音量</label><input id="music-volume" type="range" min="0" max="100" value="25"><output id="music-volume-value" for="music-volume">25%</output></div><div class="music-loop"><label for="music-loop">循环方式</label><select id="music-loop"><option value="all">列表循环</option><option value="one">单曲循环</option><option value="off">播完这一轮停止</option></select></div><div class="music-files"><button type="button" id="music-attach">给这首添加音频</button><button type="button" id="music-import">导入本地音乐 ＋</button></div><input id="music-files" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.aac" multiple hidden></div>
+          </div>
+          <p id="music-status" class="music-status" role="status" aria-live="polite" aria-atomic="true">默认不自动播放。</p><p id="music-storage" class="music-note">音乐文件只保存在当前浏览器，不会上传到网站或 GitHub。清除网站数据前，请保留原音频文件。</p>
+          </div>
+          <div id="music-embed-panel" hidden>
+            <div class="music-embed-toolbar"><div><label for="music-embed-track">外部歌单 / 播客收藏</label><select id="music-embed-track" disabled></select></div><div class="music-embed-actions"><button id="music-embed-load" type="button" disabled>载入平台播放器 ▷</button><button id="music-embed-stop" type="button" disabled>停止并卸载 ■</button></div></div>
+            <label class="music-embed-autoplay"><input id="music-embed-autoplay" type="checkbox" disabled> 打开主页时尝试自动播放这张 Spotify 歌单</label><p class="music-note">自动播放不保证成功；没响起来时请点平台里的播放按钮。开启后会在打开主页时连接 Spotify；若首次尝试未成功，会在首次点击页面后再尝试一次。仍没声音可点「播放歌单」或平台里的播放按钮。</p>
+            <div class="music-embed-screen"><p id="music-embed-placeholder">这里会显示真正的平台播放器，不下载或转存音频。</p><div id="music-embed-host"></div></div>
+            <p id="music-embed-message" class="music-status" role="status" aria-live="polite">默认歌单可尝试自动播放，其他条目点击载入才连接第三方。</p>
+            <div class="music-embed-links"><a id="music-embed-original" target="_blank" rel="noopener noreferrer" hidden>去原平台打开 ↗</a><button id="music-embed-remove" type="button" disabled>移除我的收藏</button><span id="music-embed-count">0 / 20 我的收藏</span></div>
+            <details class="music-embed-add"><summary>＋ 添加分享链接到我的收藏</summary><form id="music-embed-add-form"><label for="music-embed-url">平台分享链接（HTTPS）</label><input id="music-embed-url" type="url" inputmode="url" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="YouTube / SoundCloud / Spotify / Apple Podcasts" required><label for="music-embed-title">显示标题（可选）</label><input id="music-embed-title" type="text" maxlength="100" autocomplete="off" placeholder="例如：晚间电台 / 喜欢的游戏原声"><button type="submit">收藏链接 ＋</button></form></details>
+            <p id="music-embed-feedback" class="music-note" role="status" aria-live="polite"></p>
+            <p class="music-note">仅保存链接，不上传或下载音频。我的收藏与自动播放偏好随 JSON 存档保存，仅自己可见；全站歌单由站长配置。</p>
+            <p class="music-note">载入后会连接原平台，平台可能使用 Cookie 或显示广告、登录、地区或嵌入限制。播放与进度以平台内提示为准；不能播放时可去原平台打开。收起设置会保留迷你播放器，切换标签页时本站也不会主动停止。停止、切换来源、进入音游或离开页面会卸载播放器，重新载入的进度由平台决定。浏览器或平台仍可能限制后台播放。</p>
+          </div>
+          <details><summary>关于曲目、保存和游戏声音</summary><p class="music-note">先预留了《传说之下》的四首曲目，但没有附带原曲音频。可用你已有的音频文件给曲目配上音乐，也可导入自己的歌单。支持 MP3／OGG／WAV／M4A／AAC，单首最多 20 MB，最多 20 首，总计 100 MB。</p><p class="music-note">本地音频默认音量 25%，需手动开始；进入《兔兔心跳》、开启大乱斗音效或离开页面时停止，回来后手动继续。收起设置与切换标签页不主动中断音乐。音量、循环和选曲随 JSON 游戏存档保存，音频文件不在 JSON 中。要让所有访客都能听到曲目，可配置本站音频，或在全站外部歌单中填写平台允许嵌入的公开分享链接。第三方嵌入不代表可以下载、转存或重新发布音频。</p></details>
+          <audio id="music-audio" preload="none" hidden></audio>
+        </section>
+      </div>
 
       <section class="how-to" aria-labelledby="how-title" hidden>
         <div class="section-eyebrow" id="how-title">一只兔子，一点小挑战</div>

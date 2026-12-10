@@ -36,3 +36,15 @@ html[data-theme] .music-strip #music-mini-stop{min-height:44px;font-size:11px;co
 .music-embed-autoplay input{width:18px;height:18px;flex-shrink:0;accent-color:var(--retro-purple)}
 html[data-theme] .music-strip #music-open-default{min-height:44px;font-size:11px;color:var(--retro-cyan);background:var(--retro-panel);border:1px solid var(--line);border-radius:2px;padding:8px 12px}
 .music-strip #music-open-default[hidden]{display:none}
+
+/* Settings fold away; the same real iframe stays visible and alive as a mini-player. */
+.music-shelf{margin:24px 0 36px;scroll-margin-top:24px}
+.music-panel[data-collapsed="true"]> :not(#music-embed-panel){display:none}
+.music-panel[data-collapsed="true"] #music-embed-panel> :not(.music-embed-screen):not(#music-embed-message){display:none}
+html[data-theme] .music-panel[data-collapsed="true"]{padding:10px;box-shadow:3px 3px 0 #080411}
+.music-panel[data-collapsed="true"] .music-embed-screen{margin-top:0;padding:0;border:0;box-shadow:none}
+.music-panel[data-collapsed="true"] .music-provider-spotify{height:152px!important}
+.music-panel[data-collapsed="true"] #music-embed-message{font-size:11px;margin:8px 2px 0}
+html[data-theme] .music-strip #music-mini-play{min-height:44px;font-size:11px;color:var(--retro-cyan);background:var(--retro-panel);border:1px solid var(--line);border-radius:2px;padding:8px 12px}
+.music-strip #music-mini-play[hidden]{display:none}
+@media(max-width:620px){.music-shelf{margin:18px 0 28px}.music-provider-spotify{min-width:0}html[data-theme] .music-panel[data-collapsed="true"]{padding:6px}.music-strip #music-mini-play,.music-strip #music-mini-stop{flex:1}}
