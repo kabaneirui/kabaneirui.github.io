@@ -57,3 +57,15 @@ cover-v2.png 是本机庄园实机截图缩放得到的 960 × 630 封面，不�
 
 石板小路由 Canvas 程序绘制，不额外加载位图。暖光只在夜间由 Canvas 叠加，不烘焙进透明底。
 预览图只保存在被 Git 忽略的 `dist/manor-decorations-preview.png`，没有将本机装修示例上传公共世界。
+
+## 小兔之家家具 v1
+
+同一本机 `genimg` CLI 生成 `cottage-furniture-atlas-v1.png`，实际尺寸 **1536 × 1024**。六个孤立原画：薄荷小床、书桌椅组合、奶油石壁炉、故事书架、带窗帘的窗框、胡萝卜地毯。家具沿用已有动物和庄园的圆润、奶油／薄荷配色与童话手绘风，不使用现有游戏素材。
+
+最终提示词（verbatim）：
+
+> Create an ORIGINAL production furniture sprite sheet for a cozy isometric 2.5D storybook rabbit cottage web game, matching round toy-like cream-white animals with pale mint neckerchiefs and a sunny honey-oak manor. EXACTLY six separate furniture objects in a precise 3 columns by 2 rows, 1536x1024 image, six 512x512 cells. Three-quarter isometric camera, rounded chunky clean shapes, soft hand-painted shading, warm cream, pale mint, honey oak, terracotta, muted coral. Each whole object isolated centered horizontally, full silhouette inside its cell with generous padding, bottom contact baseline near y=440. TOP LEFT: small cozy honey-oak single bed, fluffy cream pillow, pale mint quilt with tiny white rabbit motif, wooden footboard, long bed running toward lower-right screen. TOP MIDDLE: charming honey-oak writing desk with open cream book, tiny brass reading lamp, pencil cup and small pale mint chair pulled out at front, one compact complete set. TOP RIGHT: cream stone cottage fireplace with rounded arch, simple honey wood mantle, small tidy stack of logs, tiny warm orange flame inside hearth, no glow on background. BOTTOM LEFT: low honey-oak bookcase with three shelves of pastel colored books and small terracotta potted plant on top, three-quarter view. BOTTOM MIDDLE: wall-mounted mint-framed arched window with warm cream curtains and tiny flower box, transparent or pale blue glass; isolated window fitting, no surrounding wall. BOTTOM RIGHT: oval soft pale mint woven rug with cream rim and tiny central carrot embroidery, isometric ground view, no other furniture. Every furniture object must look like one matching original asset set, not copied from any existing game. Entire background PERFECTLY UNIFORM PURE MAGENTA #ff00ff including between objects, no cast shadow on background, no floor or room or scenery, no text, numbers, labels, borders, logos or watermark. Do not use magenta on furniture. No pixel art. These are isolated usable game sprites, not a full-room illustration.
+
+`scripts/prepare-cottage-furniture.py` 复用 v3 动物去品红算法，切格并检查完整轮廓，导出六张 **256 × 256 RGBA PNG**：`cottage-bed-v1.png`、`cottage-desk-v1.png`、`cottage-fireplace-v1.png`、`cottage-bookshelf-v1.png`、`cottage-window-v1.png`、`cottage-rug-v1.png`。脚底锚点为 (128, 232)。加工不覆盖动物、屋外装饰或其他小游戏的素材。
+
+墙、木地板、夜间暖光与天气叠加由 Canvas 程序绘制；小兔休息复用独立卧睡原画，看书／坐下复用理毛姿势与程序绘制书页。这不是一套独立逐帧家具动作动画。室内截图和家具预览仅存放在被 Git 忽略的 dist 中；本机室内位置与动作不上传公共世界。

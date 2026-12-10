@@ -8,7 +8,7 @@ LAUNCHER = '''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name
 README = '''# 三月兔的小庄园：独立 Web 游戏包
 
 这是可移植的 HTML / Canvas 游戏，不是桌面安装包或微信小游戏成品。
-仅包含场景、规则、客户端、原创素材与字体、共享布局、室外装修与天气显示；没有后端、密钥、Git 信息或公共世界快照。
+仅包含场景、规则、客户端、原创素材与字体、共享布局、室外装修、小屋室内与天气显示；没有后端、密钥、Git 信息或公共世界快照。
 
 ## 本机试玩
 解压后运行 `python3 -m http.server 4173 --bind 127.0.0.1`，在浏览器打开本机服务。
@@ -23,6 +23,8 @@ README = '''# 三月兔的小庄园：独立 Web 游戏包
 ## 适配其他平台
 estate-map / estate-render / layout 是独立场景、布局与投影代码；manor-map 负责移动；manor-game 封装 Canvas 和浏览器输入。
 decorations 是有限装修规则，decoration-ui 是网页装修控件；预览不保存，确认才提交。
+cottage 是独立室内场景、固定家具与寻路，只读世界，不新增存档字段。
+小屋第一版已验收并发布；本包不包含室内装修或原生平台安装器。
 world 是纯农场规则；client 与 ui 对接共享状态和操作。
 共享规划和装修需要对应后端能力；装修 Worker 已于 2026 年 12 月 11 日升级，新域名仍需精确来源授权。
 真实天气需要站长在后端指定固定地点。不要把带装饰的新存档交给不理解 decorations 的旧版本。

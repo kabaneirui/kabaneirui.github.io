@@ -5,12 +5,13 @@ import {createDemoWorld,createWorld,applyFarmAction,worldView,CROPS,TREES,ANIMAL
 import {FARM_DEMO_KEY} from '../assets/farm/client.js';
 const start=Date.UTC(2026,11,10),tick=()=>new Promise(r=>setImmediate(r));
 let run=0;
-function fixture(t,{base=null,api,search=''}={}) {
-  const originals=new Map(['document','window','fetch','setTimeout','clearTimeout'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+function fixture(t,{base=null,api,search='',canvas=false}={}) {
+  const originals=new Map(['document','window','fetch','setTimeout','clearTimeout','Image','requestAnimationFrame','cancelAnimationFrame','IntersectionObserver'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
   const oldNow=Date.now;Date.now=()=>start;
   t.after(()=>{Date.now=oldNow;for(const [k,v] of originals){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k];}});
   class Events {
     listeners=new Map();addEventListener(n,f){if(!this.listeners.has(n))this.listeners.set(n,[]);this.listeners.get(n).push(f);}
+    removeEventListener(n,f){const list=this.listeners.get(n)||[];this.listeners.set(n,list.filter(i=>i!==f));}
     fire(n,detail={}){for(const f of this.listeners.get(n)||[])f({target:this,...detail});}
   }
   class Element extends Events {
@@ -21,17 +22,22 @@ function fixture(t,{base=null,api,search=''}={}) {
   }
   const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
   node('farm-name').value='小兔';node('farm-crop').value='carrot';node('farm-tree').value='apple';node('farm-animal').value='rabbit';
-  const doc=new Events();Object.assign(doc,{hasFocus:()=>true,hidden:false,getElementById:node,createElement:tag=>new Element(tag),body:new Element()});
+  const frames=new Map();let frameId=0;
+  const context=()=>({createLinearGradient:()=>({addColorStop(){}}),beginPath(){},closePath(){},moveTo(){},lineTo(){},fill(){},stroke(){},ellipse(){},fillText(){},measureText:t=>({width:t.length*10}),fillRect(){},drawImage(){},save(){},restore(){},translate(){},scale(){}});
+  if(canvas)Object.assign(node('manor-canvas'),{getContext:()=>context(),getBoundingClientRect:()=>({left:0,top:0,width:1280,height:840}),focus(){}});
+  const doc=new Events();Object.assign(doc,{hasFocus:()=>true,hidden:false,getElementById:node,createElement:tag=>{const e=new Element(tag);if(canvas&&tag==='canvas')e.getContext=()=>context();return e;},body:new Element()});
   const win=new Events(),saved=new Map();win.location={search};win.localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
   const timers=new Map();let timer=0;const calls=[];
   Object.assign(globalThis,{document:doc,window:win,fetch:async(url,init)=>{
     calls.push({url,init});if(url.includes('config.json'))return new Response(JSON.stringify({version:1,apiBase:base}));return api(url,init);
   },setTimeout:(fn,delay)=>{const id=++timer;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id)});
+  if(canvas)Object.assign(globalThis,{Image:class{},requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),IntersectionObserver:undefined});
+  let frameTime=100;const pump=(count=600)=>{for(let n=0;n<count;n++){const batch=[...frames.values()];frames.clear();for(const fn of batch)fn(frameTime);frameTime+=16;}};
   const click=(group,slot,type)=>{const tile=node('farm-'+group).children[slot],b=tile.children[5].children.find(b=>b.dataset.type===type);assert.ok(b);node('farm-map').fire('click',{target:b});return b;};
   const select=(group,slot)=>{const b=node('manor-targets').children.find(b=>b.dataset.group===group&&Number(b.dataset.slot)===slot);assert.ok(b);b.fire('click');return b;};
   const selectedAction=type=>{const b=node('manor-selected-actions').children.find(b=>b.dataset.type===type);assert.ok(b);node('manor-selected-actions').fire('click',{target:b});return b;};
   const load=()=>import(`../assets/farm/ui.js?fixture-${++run}`);
-  return {doc,win,node,saved,timers,calls,click,select,selectedAction,load};
+  return {doc,win,node,saved,timers,calls,click,select,selectedAction,load,pump,frames};
 }
 test('actual farm UI starts disconnected with disabled actions and requires explicit demo opt-in',async t=>{
   const f=fixture(t);await f.load();assert.match(f.node('farm-mode').textContent,/尚未连接/);assert.equal(f.node('farm-coins').textContent,'—');
@@ -183,4 +189,28 @@ test('a full decoration inventory still opens an existing item while new placeme
  let state=createWorld(start);for(let slot=0;slot<24;slot++)state=applyFarmAction(state,{id:`decor-full-ui-${String(slot).padStart(16,'0')}`,type:'decorate',slot,kind:'pot',x:240+slot%8*16,y:32+Math.floor(slot/8)*16,rotation:0,by:'兔',expectedRevision:state.revision},start).state;
  const f=fixture(t,{base:'https://farm.example',api:async()=>new Response(JSON.stringify({state,serverTime:start,capabilities:{layout:1,decorations:1}}))});await f.load();f.node('manor-decorate').fire('click');assert.equal(f.node('manor-decoration-panel').hidden,false);assert.equal(f.node('decor-list').children.length,24);assert.equal(f.node('decor-new').disabled,true);assert.match(f.node('decor-title').textContent,/调整 · 1 号/);
  f.node('decor-list').children[23].fire('click');assert.equal(f.node('decor-list').children[23].getAttribute('aria-pressed'),'true');assert.equal(f.node('decor-list').children[0].getAttribute('aria-pressed'),'false');assert.match(f.node('decor-title').textContent,/24 号/);assert.equal(f.calls.filter(c=>c.url.endsWith('/action')).length,0);assert.equal(f.saved.size,0);f.win.fire('pagehide');
+});
+
+test('native house controls enter and exit the local room without changing demo saves or issuing actions',async t=>{
+ const f=fixture(t,{canvas:true,search:'?demo=1'});await f.load();const before=f.saved.get(FARM_DEMO_KEY),calls=f.calls.length;assert.equal(f.node('manor-home').disabled,false);
+ f.node('manor-home').fire('click');assert.equal(f.node('manor-room-panel').hidden,false);assert.equal(f.node('manor-outdoor-inspect').hidden,true);assert.equal(f.node('manor-targets').hidden,true);assert.equal(f.node('manor-plan').disabled,true);assert.equal(f.node('manor-decorate').disabled,true);assert.equal(f.node('manor-home').textContent,'回到庄园');assert.equal(f.node('manor-room-actions').children.length,6);
+ f.node('manor-room-actions').children.find(b=>b.dataset.furniture==='desk').fire('click');f.pump();assert.match(f.node('manor-room-note').textContent,/翻开今天的童话/);
+ f.node('manor-room-exit').fire('click');assert.equal(f.node('manor-room-panel').hidden,true);assert.equal(f.node('manor-outdoor-inspect').hidden,false);assert.equal(f.node('manor-targets').hidden,false);assert.equal(f.node('manor-decorate').disabled,false);assert.equal(f.node('manor-home').textContent,'进入小兔之家');assert.equal(f.saved.get(FARM_DEMO_KEY),before);assert.equal(f.calls.length,calls);f.win.fire('pagehide');
+});
+test('house entry cancels both outdoor editing tools rather than saving an unconfirmed preview',async t=>{
+ const f=fixture(t,{canvas:true,search:'?demo=1'});await f.load();const before=f.saved.get(FARM_DEMO_KEY);
+ for(const tool of ['manor-plan','manor-decorate']){f.node(tool).fire('click');f.node('manor-home').fire('click');assert.equal(f.node('manor-builder').hidden,true);assert.equal(f.node('manor-decoration-panel').hidden,true);assert.equal(f.node('manor-room-panel').hidden,false);assert.equal(f.node('manor-plan').getAttribute('aria-pressed'),'false');f.node('manor-room-exit').fire('click');}
+ assert.equal(f.saved.get(FARM_DEMO_KEY),before);assert.equal(f.calls.filter(c=>c.url.endsWith('/action')).length,0);f.win.fire('pagehide');
+});
+test('shared refresh updates the indoor window and preserves the current room and authoritative progress',async t=>{
+ let state=createDemoWorld(start),weather={source:'open-meteo',kind:'sunny',temperature:3,night:false,location:'北京',timeZone:'Asia/Shanghai',observedAt:start,fetchedAt:start};
+ const f=fixture(t,{canvas:true,base:'https://farm.example',api:async()=>new Response(JSON.stringify({state,serverTime:start,capabilities:{layout:1,decorations:1},realWeather:{status:'available',current:weather}}))});await f.load();f.node('manor-home').fire('click');assert.match(f.node('manor-room-weather').textContent,/北京.*晴朗/);
+ state=applyFarmAction(state,{id:'cottage-ui-refresh-00001',type:'plant',slot:4,kind:'carrot',by:'兔'},start).state;weather={...weather,kind:'rain',night:true};f.node('farm-refresh').fire('click');await tick();assert.equal(f.node('manor-room-panel').hidden,false);assert.match(f.node('manor-room-weather').textContent,/北京.*降雨/);assert.equal(f.doc.body.dataset.night,true);assert.equal(f.node('farm-revision').textContent,'1');assert.equal(f.calls.filter(c=>c.url.endsWith('/action')).length,0);assert.equal(f.saved.size,0);f.win.fire('pagehide');
+});
+test('house is unavailable without a canvas or connected world, while existing list care still works',async t=>{
+ const f=fixture(t,{search:'?demo=1'});await f.load();assert.equal(f.node('manor-home').disabled,true);f.node('manor-home').fire('click');assert.equal(f.node('manor-room-panel').hidden,true);f.click('plots',0,'harvest');await tick();assert.equal(f.node('farm-coins').textContent,'130');f.win.fire('pagehide');
+});
+
+test('Escape in native furniture controls returns outside and restores focus without a save change',async t=>{
+ const f=fixture(t,{canvas:true,search:'?demo=1'});await f.load();const before=f.saved.get(FARM_DEMO_KEY);f.node('manor-home').fire('click');assert.match(f.node('manor-canvas').getAttribute('aria-label'),/小兔之家/);let focused=false,prevented=false;f.node('manor-home').focus=()=>{focused=true;};f.node('manor-room-panel').fire('keydown',{key:'Escape',preventDefault(){prevented=true;}});assert.equal(focused,true);assert.equal(prevented,true);assert.equal(f.node('manor-room-panel').hidden,true);assert.match(f.node('manor-canvas').getAttribute('aria-label'),/庄园地图/);assert.equal(f.saved.get(FARM_DEMO_KEY),before);f.win.fire('pagehide');
 });
