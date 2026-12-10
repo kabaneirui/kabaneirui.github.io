@@ -1,3 +1,4 @@
+import { MINE_LEVELS } from './minesweeper.js';
 import { RHYTHM_LEVELS } from './rhythm.js';
 import { BUBBLE_LEVELS } from './bubble.js';
 /** A finite, local milestone scrapbook. No streaks, farming, arbitrary HTML or invented dates. */
@@ -19,7 +20,7 @@ const definitions = {
 for (const [key, name] of Object.entries({ plant: '小盆栽', scarf: '暖暖围巾', lamp: '阅读小灯' })) definitions[`decor:${key}`] = definition('collection', `${name}，有了自己的位置`, `第一次收藏了${name}。摆出来或先收好，都由你决定。`, '/assets/arcade/pet-art/idle.webp');
 for (const [key, gift] of Object.entries(GIFTS)) definitions[`gift:${key}`] = definition('collection', `收到一份${gift.name}`, `${gift.description} 这是一份已经解锁的礼物，不需要每天来领取。`, `/assets/arcade/pet-gifts/${key}.svg`);
 for (const game of GAME_IDS) {
-  const levels = game === 'rhythm' ? Object.fromEntries(Object.entries(RHYTHM_LEVELS).map(([key,value])=>[key,value.name])) : game === 'huarong' ? HUARONG_NAMES : game === 'linkup' ? Object.fromEntries(Object.entries(LINK_LEVELS).map(([key, value]) => [key, value.name])) : game === 'bubble' ? Object.fromEntries(Object.entries(BUBBLE_LEVELS).map(([key, value]) => [key, value.name])) : game === 'coop' ? Object.fromEntries(Object.entries(COOP_LEVELS).map(([key, value]) => [key, value.name])) : null;
+  const levels = game === 'minesweeper' ? Object.fromEntries(Object.entries(MINE_LEVELS).map(([key, value]) => [key, value.name])) : game === 'rhythm' ? Object.fromEntries(Object.entries(RHYTHM_LEVELS).map(([key,value])=>[key,value.name])) : game === 'huarong' ? HUARONG_NAMES : game === 'linkup' ? Object.fromEntries(Object.entries(LINK_LEVELS).map(([key, value]) => [key, value.name])) : game === 'bubble' ? Object.fromEntries(Object.entries(BUBBLE_LEVELS).map(([key, value]) => [key, value.name])) : game === 'coop' ? Object.fromEntries(Object.entries(COOP_LEVELS).map(([key, value]) => [key, value.name])) : null;
   if (levels) for (const [level, name] of Object.entries(levels)) definitions[`win:${game}:${level}`] = definition('game', game === 'coop' ? `一起走出了${name}` : `${GAME_CATALOG[game].name} · ${name}初次完成`, game === 'coop' ? '四颗星、两只小兔、两个出口。这一程，是一起走出来的。' : '第一次把这一片小挑战完成了。纪录已经留下，不需要和别人比较。', coverFor(game));
   else definitions[`win:${game}`] = definition('game', `${GAME_CATALOG[game].name}，第一次走到终点`, game === 'maze' ? '胡萝卜在路的那头等到了小兔。第一条完成的路，好好留在这里。' : '三关小挑战都完成了。把这次冒险放进口袋，下次再来玩。', coverFor(game));
 }
@@ -33,7 +34,7 @@ function milestones(save) {
   for (const key of save.pet.owned) result.push(`decor:${key}`);
   for (const key of unlockedGifts(save.pet.growth)) result.push(`gift:${key}`);
   for (const game of GAME_IDS) {
-    if (['huarong', 'linkup', 'coop', 'bubble', 'rhythm'].includes(game)) {
+    if (['huarong', 'linkup', 'coop', 'bubble', 'rhythm', 'minesweeper'].includes(game)) {
       for (const [level, best] of Object.entries(save.stats[`${game}Best`])) if (best !== null && (game !== 'rhythm' || best >= 6000)) result.push(`win:${game}:${level}`);
     } else if (save.stats[`${game}Wins`] > 0) result.push(`win:${game}`);
   }

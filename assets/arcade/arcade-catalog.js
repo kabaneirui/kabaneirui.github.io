@@ -1,3 +1,4 @@
+import { MINE_LEVELS, mineSafeCount, formatMineTime } from './minesweeper.js';
 import { RHYTHM_LEVELS, rhythmScore, rhythmPercent } from './rhythm.js';
 import { BRAWL_STAGES } from './brawl.js';
 import { BUBBLE_LEVELS } from './bubble.js';
@@ -7,6 +8,7 @@ import { LINK_LEVELS, formatLinkTime } from './linkup.js';
 import { COOP_LEVELS, formatCoopTime } from './coop.js';
 import { miningLevel } from './mining.js';
 export const GAME_CATALOG = Object.freeze({
+  minesweeper: Object.freeze({ number: '10', name: '胡萝卜扫雷', english: 'A LITTLE GARDEN OF CLUES', tags: ['单人', '经典 / 推理'], description: '翻开小菜园，给地洞插一根胡萝卜。', color: 'mint' }),
   maze: Object.freeze({ number: '01', name: '兔子迷宫', english: 'A WAY TO THE CARROT', tags: ['单人', '画画 / 益智'], description: '画一条路，或陪小兔慢慢走。', color: 'mint' }),
   huarong: Object.freeze({ number: '02', name: '华容道', english: 'A LITTLE ROOM TO MOVE', tags: ['单人', '经典益智'], description: '十块棋子，腾一条解围的路。', color: 'lavender' }),
   breakout: Object.freeze({ number: '03', name: '打砖块', english: 'CATCH A LITTLE JOY', tags: ['单人', '反应 / 动作'], description: '接住小兔球，碰一碰彩色砖块。', color: 'peach' }),
@@ -50,6 +52,11 @@ export function gameCard(save, game) {
       progress = `${COOP_LEVELS[data.level].name} · ${data.collected.length} / 4 星${data.phase === 'won' ? ' · 已过关' : ''}`;
       if (save.stats.coopBest[data.level] !== null) record = `${COOP_LEVELS[data.level].name}最快 ${formatCoopTime(save.stats.coopBest[data.level])}`;
     }
+    if (game === 'minesweeper') {
+      const level = MINE_LEVELS[data.level];
+      continuing = ['playing', 'paused'].includes(data.phase) || data.phase === 'ready' && data.flags.some(Boolean);
+      progress = `${level.name} · 已翻 ${mineSafeCount(data)} / ${level.cols * level.rows - level.mines} 格${data.phase === 'won' ? ' · 已完成' : data.phase === 'lost' ? ' · 本局结束' : ''}`;
+    }
     if (game === 'rhythm') {
       const result = rhythmScore(data); continuing = data.phase === 'playing' || data.phase === 'paused';
       progress = `${RHYTHM_LEVELS[data.level].name} · ${result.completed} / ${result.total} 小节${data.phase==='won'?' · 已过关':data.phase==='finished'?' · 本局结束':''}`;
@@ -68,6 +75,10 @@ export function gameCard(save, game) {
     }
     if (continuing && data.phase !== 'stuck') action = '接着上次玩';
     else if (data.phase === 'won' || data.phase === 'lost' || game === 'huarong' && hasEscaped(data.pieces)) action = '看看纪录 / 再挑战';
+  }
+  if (game === 'minesweeper') {
+    const level = data?.level ?? 'sprout', best = save.stats.minesweeperBest[level];
+    if (best !== null) record = `${MINE_LEVELS[level].name}最快 ${formatMineTime(best)}`;
   }
   if (game === 'brawl' && save.stats.brawlBest > 0) record = `最高 ${save.stats.brawlBest} 分 · 最佳 ${save.stats.brawlBestCombo} 连击`;
   if (['breakout', 'mining'].includes(game) && save.stats[`${game}Best`] > 0) record = `个人最高 ${save.stats[`${game}Best`]} 分`;

@@ -210,7 +210,7 @@ test('store persists live combat, imports atomically and captures only one dated
   const disk=storage(),store=createStore(disk,1000);t.after(()=>store.dispose());const before=store.get(),live=brawlAction(startBrawl(createBrawl('combat-save')),'jump');
   store.update(s=>s.games.brawl=live);store.flush();assert.deepEqual(parseBackup(disk.value).games.brawl,live);
   const won=playRoute().state;store.update(s=>{s.games.brawl=won;reward(s,won);},'complete');const date=store.get().journal.entries.find(e=>e.id==='win:brawl').at;assert.ok(date>=1000);
-  store.update(s=>reward(s,won),'complete');assert.equal(store.get().journal.entries.filter(e=>e.id==='win:brawl').length,1);assert.equal(store.get().journal.entries.find(e=>e.id==='win:brawl').at,date);assert.equal(JOURNAL_LIMIT,34);assert.ok(JOURNAL_DEFINITIONS['win:brawl']);
+  store.update(s=>reward(s,won),'complete');assert.equal(store.get().journal.entries.filter(e=>e.id==='win:brawl').length,1);assert.equal(store.get().journal.entries.find(e=>e.id==='win:brawl').at,date);assert.equal(JOURNAL_LIMIT,37);assert.ok(JOURNAL_DEFINITIONS['win:brawl']);
   for(const game of GAME_IDS.filter(id=>id!=='brawl'))assert.deepEqual(store.get().games[game],before.games[game]);assert.equal(store.get().pet.name,before.pet.name);
   const current=store.get(),bad=structuredClone(current);bad.games.brawl.score=0;assert.throws(()=>store.replace(bad));assert.deepEqual(store.get(),current);
   disk.setItem=()=>{throw Error('quota');};assert.throws(()=>store.replace(createSave(1000)),/导入未生效/);assert.deepEqual(store.get(),current);assert.deepEqual(parseBackup(store.exportText()),current);
@@ -228,5 +228,5 @@ test('markup and UI expose original art, accessible controls, optional sound/sha
   assert.match(html,/id="brawl-board"[^>]*tabindex="0"[^>]*aria-describedby=/);assert.match(html,/id="brawl-status"[^>]*role="status"/);assert.match(css,/min-height:44px/);assert.match(css,/html\[data-theme="night"\] \.cabinet\.brawl-cabinet/);
   assert.match(ui,/pointercancel.*lostpointercapture/);assert.match(ui,/prefers-reduced-motion/);assert.match(ui,/visibilitychange/);assert.match(ui,/arcade:before-export/);assert.match(ui,/event\.altKey\|\|event\.ctrlKey\|\|event\.metaKey/);
   assert.doesNotMatch(ui,/fetch\(|localStorage|setInterval/);assert.doesNotMatch(read('assets/arcade/game-covers/brawl.svg'),/https?:\/\/(?!www\.w3\.org)/);
-  const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);for(const name of ['store','save-data','games','arcade-catalog','journal'])assert.equal(map.imports[`/assets/arcade/${name}.js`],`/assets/arcade/${name}.js?music-v1`);
+  const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);for(const name of ['store','save-data','games','arcade-catalog','journal'])assert.equal(map.imports[`/assets/arcade/${name}.js`],`/assets/arcade/${name}.js?minesweeper-v1`);
 });

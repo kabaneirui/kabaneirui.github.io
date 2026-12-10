@@ -142,5 +142,5 @@ test('result markup is a focusable full-height region with large actions and no 
 test('journal UI uses the exact existing milestone, shared cache pin and visible focus target',()=>{
   const ui=read('assets/arcade/journal-ui.js'),html=read('index.html'),app=read('assets/arcade/app.js');
   assert.match(ui,/journalLocation\(latest.journal, event.detail\?\.id, PAGE_SIZE\)/);assert.match(ui,/article\.dataset\.journalId = entry.id/);assert.match(ui,/article\.focus\(\{ preventScroll: true \}\)/);
-  const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);assert.equal(map.imports['/assets/arcade/journal.js'],'/assets/arcade/journal.js?music-v1');assert.equal(map.imports['/assets/arcade/store.js'],'/assets/arcade/store.js?music-v1');assert.match(app,/journal-ui\.js\?result-v1/);assert.match(app,/brawl-ui\.js\?result-v1/);
+  const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);assert.equal(map.imports['/assets/arcade/journal.js'],'/assets/arcade/journal.js?minesweeper-v1');assert.equal(map.imports['/assets/arcade/store.js'],'/assets/arcade/store.js?minesweeper-v1');assert.match(app,/journal-ui\.js\?result-v1/);assert.match(app,/brawl-ui\.js\?result-v1/);
 });

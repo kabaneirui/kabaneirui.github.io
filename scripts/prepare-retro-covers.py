@@ -4,8 +4,8 @@ from html import escape
 
 OUT = Path(__file__).resolve().parents[1] / 'assets/arcade/retro-art/covers'
 OUT.mkdir(parents=True, exist_ok=True)
-PALETTES = {'maze': '#74e5eb', 'huarong': '#be9bff', 'breakout': '#ff86c8', 'mining': '#ffbd8c', 'linkup': '#ed9bcd', 'coop': '#88d7cb', 'bubble': '#8fc2ff', 'brawl': '#f59cab', 'rhythm': '#c4a0ff'}
-NAMES = ['maze', 'huarong', 'breakout', 'mining', 'linkup', 'coop', 'bubble', 'brawl', 'rhythm']
+PALETTES = {'maze': '#74e5eb', 'huarong': '#be9bff', 'breakout': '#ff86c8', 'mining': '#ffbd8c', 'linkup': '#ed9bcd', 'coop': '#88d7cb', 'bubble': '#8fc2ff', 'brawl': '#f59cab', 'rhythm': '#c4a0ff', 'minesweeper': '#74e5eb'}
+NAMES = ['maze', 'huarong', 'breakout', 'mining', 'linkup', 'coop', 'bubble', 'brawl', 'rhythm', 'minesweeper']
 RABBIT = ['..11....11..', '..11....11..', '..11....11..', '..11....11..', '.1111111111.', '111111111111', '111211112111', '111111111111', '.1131441311.', '..11144111..', '...155551...', '..55555555..', '.5555555555.', '..11....11..']
 CARROT = ['....66..66..', '.....6666...', '....33333...', '...333333...', '..333733....', '.333333.....', '.33733......', '..333.......', '..33........', '..3.........']
 MUSHROOM = ['....4444....', '..44411444..', '.4414444144.', '444444444444', '.4444444444.', '...111111...', '...121121...', '...111111...', '....1111....']
@@ -80,6 +80,19 @@ def make(name, number):
         orb(116,91,'#ff86c8',16)
         for x,y in [(143,89),(148,76),(142,103)]:rect(x,y,8,3,'#e8a1d1')
         rect(59,26,73,5,'#ae71c7');rect(167,26,53,5,'#e18cb3')
+    elif name == 'minesweeper':
+        rect(38,16,166,122,'#75618e');rect(40,18,162,118,'#241d39')
+        rect(42,20,158,13,'#483360');rect(48,24,52,4,acc,.6)
+        for row in range(4):
+            for col in range(6):
+                x,y=44+col*25,38+row*24
+                opened=(row,col) in [(0,0),(0,1),(1,0),(1,1),(2,0),(2,1),(2,2),(3,0),(3,1)]
+                rect(x,y,23,22,'#21172f' if opened else '#48345e')
+                if not opened:rect(x,y,23,2,'#9074ac');rect(x,y,2,22,'#9074ac')
+                elif (row,col) in [(0,1),(1,1),(2,2)]:rect(x+10,y+6,3,11,acc)
+                elif (row,col)==(3,1):line(f'{x+7},{y+7} {x+15},{y+7} {x+15},{y+11} {x+7},{y+11} {x+7},{y+16} {x+15},{y+16}','#88e2b8',2)
+        sprite(CARROT,122,61,2);sprite(CARROT,173,108,2)
+        sprite(RABBIT,215,64,3);rect(219,111,28,3,acc,.3)
     elif name == 'rhythm':
         line('24,89 83,89 92,79 106,105 121,47 140,114 152,89 256,89',acc,3)
         for n in range(7):orb(54+n*25,124,'#f397c4' if n==6 else '#5a456f',12)

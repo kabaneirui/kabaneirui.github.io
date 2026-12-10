@@ -11,9 +11,9 @@ test('retro skin loads after existing themes and all game/storage imports remain
   assert.ok(html.indexOf('theme.css')<html.indexOf('retro.css'));
   assert.ok(html.indexOf('retro.css')<html.indexOf('theme-boot.js'));
   const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);
-  for(const module of ['store','save-data','games'])assert.equal(map.imports[`/assets/arcade/${module}.js`],`/assets/arcade/${module}.js?music-v1`);
+  for(const module of ['store','save-data','games'])assert.equal(map.imports[`/assets/arcade/${module}.js`],`/assets/arcade/${module}.js?minesweeper-v1`);
   assert.equal(map.imports['/assets/arcade/theme.js'],'/assets/arcade/theme.js?retro-v1');
-  assert.match(html,/app.js\?music-friend-v1/);
+  assert.match(html,/app.js\?pointer-fx-v1/);
 });
 test('new hero uses original local art, accessible game shelf and real navigation',()=>{
   assert.match(html,/id="game-shelf"/);assert.match(html,/class="retro-start" href="#game-shelf"/);
@@ -22,15 +22,15 @@ test('new hero uses original local art, accessible game shelf and real navigatio
   assert.match(html,/little_friend.exe/);assert.match(html,/retro-webring/);
   assert.ok(statSync(new URL('../assets/arcade/retro-art/rabbit-arcade-v1.webp',import.meta.url)).size<350000);
 });
-test('nine distinct crisp pixel covers leave original cover files available',()=>{
+test('ten distinct crisp pixel covers leave original cover files available',()=>{
   const seen=new Set();
-  for(const name of ['maze','huarong','breakout','mining','linkup','coop','bubble','brawl','rhythm']){
+  for(const name of ['maze','huarong','breakout','mining','linkup','coop','bubble','brawl','rhythm','minesweeper']){
     assert.match(html,new RegExp(`/retro-art/covers/${name}.svg`));
     const svg=read(`assets/arcade/retro-art/covers/${name}.svg`);seen.add(svg);
     assert.match(svg,/shape-rendering="crispEdges"/);assert.doesNotMatch(svg,/<script|https:|foreignObject/);
     assert.ok(statSync(new URL(`../assets/arcade/game-covers/${name}.svg`,import.meta.url)).isFile());
   }
-  assert.equal(seen.size,9);
+  assert.equal(seen.size,10);
 });
 test('pixel type is local with its font license, and ordinary body copy remains readable sans',()=>{
   assert.match(css,/@font-face[^}]*font-display:swap/);

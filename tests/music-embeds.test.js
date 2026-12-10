@@ -93,7 +93,7 @@ test('external UI uses safe DOM iframe construction, real controls and optional 
 });
 test('page starts without external iframe or preconnect, exposes manual consent and separates local controls',()=>{
   const html=read('index.html');assert.doesNotMatch(html,/<iframe|rel="(?:preconnect|dns-prefetch)"/);assert.match(html,/id="music-embed-panel" hidden/);assert.match(html,/id="music-local-panel"/);assert.match(html,/id="music-embed-load"[^>]*disabled/);assert.match(html,/id="music-embed-original"[^>]*rel="noopener noreferrer"/);assert.match(html,/id="music-mini-stop"[^>]*hidden/);assert.match(html,/平台可能使用 Cookie/);
-  const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);assert.equal(map.imports['/assets/arcade/music.js'],'/assets/arcade/music.js?soundcloud-v1');assert.equal(map.imports['/assets/arcade/store.js'],'/assets/arcade/store.js?music-v1');
+  const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);assert.equal(map.imports['/assets/arcade/music.js'],'/assets/arcade/music.js?soundcloud-v1');assert.equal(map.imports['/assets/arcade/store.js'],'/assets/arcade/store.js?minesweeper-v1');
 });
 
 test('desktop pet yields to music controls and external iframe without changing saved position',()=>{

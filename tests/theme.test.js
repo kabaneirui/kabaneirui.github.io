@@ -169,7 +169,7 @@ test('header offers labeled keyboard-native three-way selection, live status, lo
   assert.doesNotMatch(css, /\.site-header nav a\s*\{[^}]*display:/, 'Responsive theme layout must not override hidden mobile navigation links'); assert.doesNotMatch(read('assets/arcade/theme-ui.js'), /localStorage|setInterval/);
   assert.match(read('assets/arcade/pet-ui.js'), /显示主题：.*THEME_LABELS/);
   const map = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);
-  for (const file of ['store', 'save-data']) assert.equal(map.imports[`/assets/arcade/${file}.js`], `/assets/arcade/${file}.js?music-v1`);
+  for (const file of ['store', 'save-data']) assert.equal(map.imports[`/assets/arcade/${file}.js`], `/assets/arcade/${file}.js?minesweeper-v1`);
 });
 
 function contrast(a, b) {
