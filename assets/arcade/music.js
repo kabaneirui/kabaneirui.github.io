@@ -1,4 +1,4 @@
-/** Local audio controls; optional external bookmarks keep explicit Spotify autoplay opt-in. */
+/** Local audio controls; optional external bookmarks keep explicit platform autoplay opt-in. */
 import { validateExternalMusic } from './music-embeds.js';
 export const MUSIC_DEFAULTS = Object.freeze({ volume:25, loop:'all', trackId:'once-upon-a-time' });
 export const MUSIC_LIMITS = Object.freeze({ tracks:20, fileBytes:20*1024*1024, totalBytes:100*1024*1024 });

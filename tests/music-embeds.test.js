@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { EMBED_LIMIT, parseMusicEmbed, validateEmbedTracks, validateExternalMusic, validateEmbedPlaylist, validateEmbedSiteConfig, mergeEmbedTracks, createEmbedController } from '../assets/arcade/music-embeds.js';
+import { EMBED_LIMIT, supportsMusicEmbedAutoplay, parseMusicEmbed, validateEmbedTracks, validateExternalMusic, validateEmbedPlaylist, validateEmbedSiteConfig, mergeEmbedTracks, createEmbedController } from '../assets/arcade/music-embeds.js';
 import { MUSIC_DEFAULTS, validateMusicOptions, resolveMusicEmbedStartup } from '../assets/arcade/music.js';
 import { createSave, parseBackup } from '../assets/arcade/save-data.js';
 import { createStore } from '../assets/arcade/store.js';
@@ -84,14 +84,14 @@ test('background/game blocks stop external audio and never reload on unblock, ev
 test('mount failure is retryable, and final cleanup cannot silently reload the provider',()=>{
   let fail=true,count=0;const c=createEmbedController(()=>{if(fail)throw Error('mount');count++;return ()=>{};});c.setTracks(tracks);assert.equal(c.load(),false);assert.equal(c.get().mounted,false);fail=false;assert.equal(c.load(),true);c.dispose();c.dispose();assert.equal(c.load(),false);assert.equal(count,1);
 });
-test('external UI uses safe DOM iframe construction, real controls and optional official Spotify module only',()=>{
+test('external UI uses safe DOM iframe construction, real controls and optional official playback modules only',()=>{
   const ui=read('assets/arcade/music-embed-ui.js');assert.match(ui,/document.createElement\('iframe'\)/);assert.match(ui,/referrerPolicy = 'strict-origin-when-cross-origin'/);assert.match(ui,/frame.src = track.src/);
   assert.doesNotMatch(ui,/innerHTML|insertAdjacentHTML|postMessage|oembed|access_token/);assert.match(ui,/frame.remove\(\)/);
-  assert.match(read('assets/arcade/music-ui.js'),/embeds\.restore\(save.settings.music\)/);assert.doesNotMatch(read('assets/arcade/music-ui.js'),/blockMusic\('hidden'|visibilitychange/);assert.match(ui,/spotifySession\?\.play\(\)/);
+  assert.match(read('assets/arcade/music-ui.js'),/embeds\.restore\(save.settings.music\)/);assert.doesNotMatch(read('assets/arcade/music-ui.js'),/blockMusic\('hidden'|visibilitychange/);assert.match(ui,/platformSession\?\.play\(\)/);
 });
 test('page starts without external iframe or preconnect, exposes manual consent and separates local controls',()=>{
   const html=read('index.html');assert.doesNotMatch(html,/<iframe|rel="(?:preconnect|dns-prefetch)"/);assert.match(html,/id="music-embed-panel" hidden/);assert.match(html,/id="music-local-panel"/);assert.match(html,/id="music-embed-load"[^>]*disabled/);assert.match(html,/id="music-embed-original"[^>]*rel="noopener noreferrer"/);assert.match(html,/id="music-mini-stop"[^>]*hidden/);assert.match(html,/平台可能使用 Cookie/);
-  const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);assert.equal(map.imports['/assets/arcade/music.js'],'/assets/arcade/music.js?spotify-v1');assert.equal(map.imports['/assets/arcade/store.js'],'/assets/arcade/store.js?music-v1');
+  const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);assert.equal(map.imports['/assets/arcade/music.js'],'/assets/arcade/music.js?soundcloud-v1');assert.equal(map.imports['/assets/arcade/store.js'],'/assets/arcade/store.js?music-v1');
 });
 
 test('desktop pet yields to music controls and external iframe without changing saved position',()=>{
@@ -118,4 +118,19 @@ test('explicit Spotify autoplay choice survives version-1 JSON backup; invalid s
 });
 test('startup waits for local library and config, and stopping/restoring cancels late automatic loading',()=>{
   const ui=read('assets/arcade/music-embed-ui.js');assert.match(ui,/!configured \|\| !localReady \|\| startupDecided/);assert.match(ui,/if \(startupCancelled\) return/);assert.match(ui,/restore\(options\) \{ startupCancelled = true/);assert.match(ui,/session.dispose\(\)/);assert.match(read('assets/arcade/music-ui.js'),/embeds.setLocalAvailability/);
+});
+
+test('SoundCloud auto_play is explicit: shared URL params cannot opt a listener into playback',()=>{
+  const url='https://soundcloud.com/forss/flickermood';assert.equal(new URL(parseMusicEmbed(url).src).searchParams.get('auto_play'),'false');assert.equal(new URL(parseMusicEmbed(url,{autoplay:true}).src).searchParams.get('auto_play'),'true');assert.equal(new URL(parseMusicEmbed(url,{autoplay:'true'}).src).searchParams.get('auto_play'),'false');
+  const shared=`https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&auto_play=true`;assert.equal(new URL(parseMusicEmbed(shared).src).searchParams.get('auto_play'),'false');assert.equal(new URL(parseMusicEmbed(shared,{autoplay:true}).src).searchParams.get('auto_play'),'true');
+  assert.match(parseMusicEmbed(youtube,{autoplay:true}).src,/autoplay=0/);
+});
+test('site autoplay accepts SoundCloud but still rejects unsupported platforms',()=>{
+  const sc={id:'public:sc',title:'公开 SoundCloud',url:'https://soundcloud.com/forss/flickermood'};const config=validateEmbedSiteConfig({version:1,tracks:[sc],defaultTrackId:sc.id,autoplay:true});assert.equal(config.autoplay,true);assert.equal(config.tracks[0].provider,'soundcloud');assert.equal(supportsMusicEmbedAutoplay('soundcloud'),true);assert.equal(supportsMusicEmbedAutoplay('spotify'),true);for(const value of ['youtube','apple',null,'other'])assert.equal(supportsMusicEmbedAutoplay(value),false);
+});
+test('SoundCloud controller receives auto_play=true only on an explicit enabled load',t=>{
+  const {c,mounts}=setup(t);c.select('embed:second');c.load();assert.match(mounts[0].src,/auto_play=false/);c.unload();c.load({autoplay:true});assert.match(mounts[1].src,/auto_play=true/);assert.equal(mounts[1].autoplay,true);
+});
+test('SoundCloud selected autoplay survives version-1 backup without touching games or pet',()=>{
+  const save=createSave(1000),before=structuredClone(save);save.settings.music.external={mode:'embed',selectedId:'embed:sc',tracks:[{id:'embed:sc',title:'音乐',url:'https://soundcloud.com/forss/flickermood'}],autoplay:true};const restored=parseBackup(JSON.stringify(save));assert.equal(resolveMusicEmbedStartup(restored.settings.music,site).automatic,true);assert.equal(restored.settings.music.external.tracks[0].provider,'soundcloud');assert.deepEqual(restored.games,before.games);assert.deepEqual(restored.pet,before.pet);assert.deepEqual(restored.stats,before.stats);
 });

@@ -1,6 +1,6 @@
 import './retro-ui.js?retro-v1';
 import './theme-ui.js?retro-v1';
-import './music-ui.js?persistent-v2';
+import './music-ui.js?soundcloud-v1';
 import { createMaze, solveMaze, movePlayer } from './maze.js';
 import { store } from './store.js';
 import { newRoundId, puzzleHash, rewardCompletion } from './save-data.js';

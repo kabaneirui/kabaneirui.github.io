@@ -21,7 +21,7 @@
 ```
 
 `defaultTrackId` 必须指向清单内的条目，省略时没有站长默认。
-`autoplay` 为布尔值，省略时为 `false`；目前自动播放尝试仅支持 Spotify 默认条目。
+`autoplay` 为布尔值，省略时为 `false`；目前自动播放尝试支持 Spotify / SoundCloud 默认条目。
 它不保证浏览器允许开声，也不改变 Spotify 自己的试听、登录、地区或嵌入限制。
 
 默认访客（未自定义本地音量／选曲／循环且没有本地音频）会自动载入迷你播放器并尝试播放；
@@ -36,6 +36,22 @@ Spotify 通过官方 iFrame API ready 后尝试一次 `play()`；若未确认播
 停止、切换来源、游戏声音互斥或离开页面才销毁控制器／移除 iframe、取消播放与监听，迟到回调不会重新开声。
 浏览器或平台可能自行限制自动／后台播放，本站不能保证无需交互开声。
 恢复 JSON 存档不会立即自动连接或播放。
+
+### SoundCloud 自动播放
+
+个人收藏中的 SoundCloud 曲目／歌单也可选中并开启自动播放，下一次访问自动载入该条目。
+外部链接里的 `auto_play` 参数不会当作个人开关；仅明确开启或全站默认开启时传入 `auto_play=true`。
+官方 Widget API READY 后尝试一次 `play()`，未确认时首次有效页面点击／Enter／空格可补充尝试一次。
+只根据 PLAY 事件或真实 `isPaused` 查询确认播放；接口不可用时保留原 iframe 与平台内的手动控件，
+不会重新载入一个可能已播放的 iframe。关闭开关、停止、切换来源、游戏声音互斥或离开页面时取消监听与迟到回调。
+收起设置、切换标签页不主动中断；浏览器与平台仍可能限制无交互开声或后台播放。
+
+站长默认仍保留原 Spotify 配置。若想让所有新访客默认使用 SoundCloud，
+需要在 `tracks` 配置实际允许嵌入的公开 SoundCloud 曲目／sets 歌单链接，
+将 `defaultTrackId` 改为该条目编号，并设 `autoplay: true`。不会将访客私人收藏自动公开为全站歌单。
+
+官方 Widget API 说明：https://developers.soundcloud.com/docs/api/html5-widget.html
+
 
 下面是**字段说明示例**，不是可以直接复制运行的有效音源；将 `url` 替换为真实的完整公开 HTTPS 分享链接：
 
@@ -58,12 +74,12 @@ Spotify 通过官方 iFrame API ready 后尝试一次 `play()`；若未确认播
 - `title` 为 1～100 个字符，不要首尾空格或控制字符。
 - `url` 必须是支持的平台完整 HTTPS 分享链接，不是 iframe HTML、下载地址、私密链接或跳转短链接。
   同一规范化链接不能重复；`provider` 和 iframe 地址由程序解析，不需要配置。
-- 页面读取本站清单。默认／个人启用自动播放时，正常打开主页会连接 Spotify；
+- 页面读取本站清单。默认／个人启用自动播放时，正常打开主页会连接所选的 Spotify / SoundCloud；
   其他条目、个人添加／选曲、导入恢复不自动连接。可点「载入平台播放器」，再用平台内播放按钮。
 - 播放权、嵌入许可、地区限制及平台提示仍由原平台决定。选择有权公开分享、允许嵌入的来源；
   不要绕过限制、下载、代理或转存原音频。播放器可能显示平台广告、Cookie 或登录提示。
 - Spotify 自动播放尝试按需加载官方 iFrame API，不需要 OAuth 或 Web Playback SDK；
-  其他平台不请求 SDK 或 oEmbed API。不会伪造播放状态、进度或频谱。
+  SoundCloud 自动播放模式按需加载官方 Widget API，其余平台不请求 SDK 或 oEmbed API。不会伪造播放状态、进度或频谱。
   停止、切换来源、音游／音效互斥或离开页面时卸载 iframe，重新载入可能从头开始；收起设置与切换标签页不会主动卸载。
 - 在本地预览确认清单与播放器后，再按平常流程提交并推送。修改本地文件不会自动上线。
 
@@ -98,7 +114,7 @@ settings.music.external = {
   mode: "local" 或 "embed",
   selectedId: 已选条目编号或 null,
   tracks: [{ id, title, url, provider }],
-  autoplay: 可选布尔值（仅 Spotify 使用，未填写不自动播放）
+  autoplay: 可选布尔值（Spotify / SoundCloud 使用，未填写不自动播放）
 }
 ```
 

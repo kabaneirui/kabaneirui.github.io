@@ -1,4 +1,4 @@
-/** Official iframe URLs only. No oEmbed fetch, remote SDK, raw HTML or autoplay. */
+/** Official iframe URLs only; autoplay must be explicitly requested, never copied from a link. */
 export const EMBED_LIMIT = 20;
 export const EMBED_PROVIDERS = Object.freeze({ youtube:'YouTube', soundcloud:'SoundCloud', spotify:'Spotify', apple:'Apple Podcasts' });
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -7,7 +7,9 @@ const safeId = v => typeof v === 'string' && /^[a-zA-Z0-9:_-]{1,100}$/.test(v) &
 const videoId = v => typeof v === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(v);
 const listId = v => typeof v === 'string' && /^[a-zA-Z0-9_-]{10,100}$/.test(v);
 
-export function parseMusicEmbed(raw) {
+export const supportsMusicEmbedAutoplay = provider => ['spotify','soundcloud'].includes(provider);
+
+export function parseMusicEmbed(raw, {autoplay = false} = {}) {
   check(typeof raw === 'string' && raw.trim().length <= 1000 && !/[\u0000-\u0020\u007f\\<>"']/.test(raw.trim()), '请粘贴完整的 HTTPS 分享链接，不要粘贴 iframe 代码。');
   let url; try { url = new URL(raw.trim()); } catch { throw Error('外部音乐：链接格式不正确。'); }
   check(url.protocol === 'https:' && !url.username && !url.password && !url.port, '仅接受无账号凭据的 HTTPS 平台链接。');
@@ -26,13 +28,13 @@ export function parseMusicEmbed(raw) {
       check(path === '/player/' || path === '/player', '请使用 SoundCloud 分享链接。');
       const inner = url.searchParams.get('url');
       check(typeof inner === 'string' && inner.startsWith('https://soundcloud.com/'), 'SoundCloud 播放器需要公开分享链接。');
-      return parseMusicEmbed(inner);
+      return parseMusicEmbed(inner, {autoplay});
     }
     check(!url.searchParams.has('secret_token'), '暂不保存私密链接，请使用公开曲目。');
     const segments = path.replace(/\/$/,'').split('/').slice(1);
     check((segments.length === 2 || (segments.length === 3 && segments[1] === 'sets')) && segments.every(s => /^[a-zA-Z0-9_-]{1,200}$/.test(s)) && !segments.some(s => /^s-/.test(s)), 'SoundCloud 需要公开曲目或 sets 歌单的完整链接，短链接请先在原平台展开。');
     const canonical = `https://soundcloud.com/${segments.join('/')}`;
-    return { provider:'soundcloud', url:canonical, src:`https://w.soundcloud.com/player/?url=${encodeURIComponent(canonical)}&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false`, kind:segments[1] === 'sets' ? 'list' : 'audio' };
+    return { provider:'soundcloud', url:canonical, src:`https://w.soundcloud.com/player/?url=${encodeURIComponent(canonical)}&auto_play=${autoplay === true ? 'true' : 'false'}&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false`, kind:segments[1] === 'sets' ? 'list' : 'audio' };
   }
   if (host === 'open.spotify.com') {
     const match = path.match(/^\/(?:intl-[a-z]{2}\/)?(?:embed\/)?(track|album|playlist|episode|show)\/([a-zA-Z0-9]{22})\/?$/);
@@ -77,7 +79,7 @@ export function validateEmbedSiteConfig(raw) {
   check(defaultTrackId === null || (safeId(defaultTrackId) && tracks.some(t => t.id === defaultTrackId)), '默认条目需要在全站歌单中。');
   check(raw.autoplay === undefined || typeof raw.autoplay === 'boolean', '全站自动播放设置不正确。');
   const autoplay = raw.autoplay ?? false;
-  check(!autoplay || tracks.find(t => t.id === defaultTrackId)?.provider === 'spotify', '自动播放尝试目前仅支持 Spotify 默认条目。');
+  check(!autoplay || supportsMusicEmbedAutoplay(tracks.find(t => t.id === defaultTrackId)?.provider), '自动播放尝试目前支持 Spotify 与 SoundCloud 默认条目。');
   return {tracks, defaultTrackId, autoplay};
 }
 export function mergeEmbedTracks(publicTracks, personalTracks) {
@@ -112,7 +114,7 @@ export function createEmbedController(mount, onChange = () => {}) {
   function load({autoplay = false} = {}) {
     if (disposed || blocks.size || !selected()) { publish(); return false; }
     if (mounted) return true;
-    const descriptor = parseMusicEmbed(selected().url);
+    const descriptor = parseMusicEmbed(selected().url, {autoplay:autoplay === true});
     try { release = mount({...selected(), ...descriptor, autoplay:autoplay === true}); mounted = true; message = '已放入平台播放器，请使用里面的播放按钮；是否可播放以平台提示为准。'; }
     catch { release = null; mounted = false; message = '播放器没有载入成功。可以重试，或去原平台打开。'; }
     publish(); return mounted;

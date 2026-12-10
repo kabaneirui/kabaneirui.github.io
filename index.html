@@ -33,8 +33,8 @@
   <link rel="preload" href="/assets/arcade/fonts/fusion-pixel-12px-zh-hans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/assets/arcade/theme-boot.js?retro-v1"></script>
   <!-- Pin the shared save modules together; cached game modules still resolve one store instance. -->
-  <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?music-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?music-v1","/assets/arcade/games.js":"/assets/arcade/games.js?music-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?music-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?music-v1","/assets/arcade/brawl.js":"/assets/arcade/brawl.js?practice-v1","/assets/arcade/theme.js":"/assets/arcade/theme.js?retro-v1","/assets/arcade/music.js":"/assets/arcade/music.js?spotify-v1","/assets/arcade/music-embeds.js":"/assets/arcade/music-embeds.js?spotify-v1"}}</script>
-  <script type="module" src="/assets/arcade/app.js?persistent-v2"></script>
+  <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?music-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?music-v1","/assets/arcade/games.js":"/assets/arcade/games.js?music-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?music-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?music-v1","/assets/arcade/brawl.js":"/assets/arcade/brawl.js?practice-v1","/assets/arcade/theme.js":"/assets/arcade/theme.js?retro-v1","/assets/arcade/music.js":"/assets/arcade/music.js?soundcloud-v1","/assets/arcade/music-embeds.js":"/assets/arcade/music-embeds.js?soundcloud-v1"}}</script>
+  <script type="module" src="/assets/arcade/app.js?soundcloud-v1"></script>
   <title>三月兔的霓虹街机 · 给生活按一下暂停键</title>
 </head>
 <body>
@@ -361,7 +361,7 @@
           </div>
           <div id="music-embed-panel" hidden>
             <div class="music-embed-toolbar"><div><label for="music-embed-track">外部歌单 / 播客收藏</label><select id="music-embed-track" disabled></select></div><div class="music-embed-actions"><button id="music-embed-load" type="button" disabled>载入平台播放器 ▷</button><button id="music-embed-stop" type="button" disabled>停止并卸载 ■</button></div></div>
-            <label class="music-embed-autoplay"><input id="music-embed-autoplay" type="checkbox" disabled> 打开主页时尝试自动播放这张 Spotify 歌单</label><p class="music-note">自动播放不保证成功；没响起来时请点平台里的播放按钮。开启后会在打开主页时连接 Spotify；若首次尝试未成功，会在首次点击页面后再尝试一次。仍没声音可点「播放歌单」或平台里的播放按钮。</p>
+            <label class="music-embed-autoplay"><input id="music-embed-autoplay" type="checkbox" disabled> 打开主页时尝试自动播放当前歌单（SoundCloud / Spotify）</label><p class="music-note">自动播放不保证成功；没响起来时请点平台里的播放按钮。开启后会在打开主页时连接所选平台；若首次尝试未成功，会在首次点击页面后再尝试一次。仍没声音可点「播放歌单」或平台里的播放按钮。</p>
             <div class="music-embed-screen"><p id="music-embed-placeholder">这里会显示真正的平台播放器，不下载或转存音频。</p><div id="music-embed-host"></div></div>
             <p id="music-embed-message" class="music-status" role="status" aria-live="polite">默认歌单可尝试自动播放，其他条目点击载入才连接第三方。</p>
             <div class="music-embed-links"><a id="music-embed-original" target="_blank" rel="noopener noreferrer" hidden>去原平台打开 ↗</a><button id="music-embed-remove" type="button" disabled>移除我的收藏</button><span id="music-embed-count">0 / 20 我的收藏</span></div>

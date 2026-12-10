@@ -51,7 +51,7 @@ Spotify 默认歌单、现有本地偏好优先、真实播放事件、自动播
 提供 **本地音频** 与 **外部平台** 两种来源。播放器随页面布局排列，不悬浮遮挡游戏；桌宠会避让音乐操作区。
 收起只折叠设置，外部播放器缩为迷你模式，音量和暂停仍可直接在真实平台控件里操作。
 
-### 默认 Spotify 歌单与自动播放尝试
+### Spotify / SoundCloud 自动播放尝试
 
 - 全站默认歌单已配置为站长提供的 Spotify **「传说之下 · 司空部的歌单」**。
   去掉分享追踪参数，音频仍由 Spotify 提供，不搬运到仓库。
@@ -61,9 +61,13 @@ Spotify 默认歌单、现有本地偏好优先、真实播放事件、自动播
 - Spotify 官方 iFrame API 在播放器 ready 后尝试一次 `play()`；未确认播放时，首次有效点击页面／按 Enter 或空格会补充尝试一次。
   **自动播放不是保证**：浏览器、平台登录、试听范围、网络和地区等仍可能需要手动操作。
   没有声音时，可点音乐条上的「播放歌单」或 iframe 内的「播放」，也可到 Spotify 打开；不绕过限制，没有定时重试循环。
-- 「打开主页时尝试自动播放这张 Spotify 歌单」可开启或关闭，偏好随 JSON 备份保存。
+- 「打开主页时尝试自动播放当前歌单（SoundCloud / Spotify）」可开启或关闭，偏好随 JSON 备份保存。
   已明确关闭的偏好优先于站长默认，刷新不会自动载入；点「打开站长歌单」也不会偷偷重新开启。
-  开启表示下次正常打开主页会连接 Spotify 并尝试播放，不代表一定成功。
+  开启表示下次正常打开主页会连接已选的 Spotify 或 SoundCloud 并尝试播放，不代表一定成功。
+- **SoundCloud 已支持相同的自动播放开关**。选中自己的曲目／歌单并勾选后，刷新会载入同一个条目，
+  传入 `auto_play=true`，并在官方 Widget API READY 后调用一次 `play()`；未确认时允许首次有效页面交互补充尝试一次。
+  只按真实 PLAY 事件或 `isPaused` 的布尔结果显示播放状态，不把加载或播放调用成功当作播放中。
+  未开启／明确关闭时仍保持 `auto_play=false`，不加载 SoundCloud SDK；切换平台不再清除已明确选择的自动播放开关。
 - 只在平台真实 `playback_started`／`playback_update` 事件确认后显示「Spotify · 播放中」；
   API ready 或 `play()` 调用成功不等于开始播放。页面没有伪造进度、频谱或桌宠舞蹈。
 - API 不可用或超时会回退为普通 Spotify iframe，仍可用平台控件。
@@ -81,7 +85,7 @@ Spotify 默认歌单、现有本地偏好优先、真实播放事件、自动播
   选好后点「载入平台播放器」才创建 iframe，
   再用平台内的真实播放按钮开始；音频由原平台提供，本站不下载、转存或代理。
 - 外部平台自己的播放、音量、进度和列表切换都在 iframe 内操作，本地控制不会控制它。
-  普通外部 iframe 的音乐条只显示「外部播放器已载入」；Spotify 自动播放模式可依据真实事件显示播放状态。
+  普通外部 iframe 的音乐条只显示「外部播放器已载入」；Spotify / SoundCloud 自动播放模式可依据真实平台事件显示播放状态。
   不把载入当播放，不伪造进度、频谱或小兔跳舞状态。
   载入也不保证可播放，实际以原平台提示为准。
 - 「停止并卸载」、切换来源、进入兔兔心跳、大乱斗开启自身音效或离开页面，
@@ -548,6 +552,7 @@ Spotify 默认歌单、现有本地偏好优先、真实播放事件、自动播
 - `assets/arcade/music-embeds.js`：平台白名单、链接规范化、外部收藏校验与可测试的挂载／卸载控制器。
 - `assets/arcade/music-embed-ui.js`、`assets/arcade/music-embed.css`：真实 iframe、个人收藏表单与千禧年窗口样式。
 - `assets/arcade/music/embeds.json`、`assets/arcade/music/README.md`：全站默认 Spotify 歌单、自动播放尝试及配置说明。
+- `assets/arcade/soundcloud-player.js`、`tests/soundcloud-player.test.js`：SoundCloud 官方 Widget API、真实播放状态、自动播放尝试与停止清理。
 - `assets/arcade/spotify-player.js`、`tests/spotify-player.test.js`：官方 iFrame API 按需加载、真实事件、自动播放回退及取消竞态测试。
 - `tests/music-embeds.test.js`、`tests/music-embed-ui.test.js`：链接安全、存档兼容、默认来源、初始化竞态、关闭偏好、停止清理及桌宠避让回归。
 - `assets/arcade/music/playlist.json`：四首待添加音频的曲目位置。

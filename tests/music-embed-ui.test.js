@@ -23,12 +23,15 @@ function setup(t,{options=MUSIC_DEFAULTS,site=config,deferred=false}={}){
   let resolveConfig;const response={ok:true,json:async()=>structuredClone(site)};
   globalThis.fetch=()=>deferred?new Promise(resolve=>resolveConfig=resolve):Promise.resolve(response);
   let stored=structuredClone(options);const writes=[],calls={create:0,play:0,pause:0,destroy:0},events=new Map();
+  const scCalls={create:0,play:0,pause:0,unbind:0},scEvents=new Map();
+  const scApi=frame=>{scCalls.create++;return {bind:(name,fn)=>scEvents.set(name,fn),unbind:name=>{scCalls.unbind++;scEvents.delete(name);},play:()=>scCalls.play++,pause:()=>scCalls.pause++,isPaused:fn=>fn(true)};};
+  scApi.Events={READY:'sc-ready',PLAY:'sc-play',PAUSE:'sc-pause',FINISH:'sc-finish',ERROR:'sc-error'};
   const api={createController(element,opts,callback){calls.create++;element.replaceChildren(new Element('iframe'));callback({addListener:(k,fn)=>events.set(k,fn),play:()=>calls.play++,pause:()=>calls.pause++,destroy:()=>calls.destroy++});}};
   node('music-panel').hidden=true;
   const shelf=createMusicPanelController({panel:node('music-panel'),toggle:node('music-toggle'),close:node('music-close')});
-  const ui=initMusicEmbedUI({getOptions:()=>structuredClone(stored),setOptions:v=>{stored=structuredClone(v);writes.push(v);},pauseLocal:()=>{},expandPanel:()=>shelf.setExpanded(true),onChange:state=>shelf.sync(state),spotifyApiLoader:()=>Promise.resolve(api)});
+  const ui=initMusicEmbedUI({getOptions:()=>structuredClone(stored),setOptions:v=>{stored=structuredClone(v);writes.push(v);},pauseLocal:()=>{},expandPanel:()=>shelf.setExpanded(true),onChange:state=>shelf.sync(state),spotifyApiLoader:()=>Promise.resolve(api),soundcloudApiLoader:()=>Promise.resolve(scApi)});
   t.after(()=>{ui.unload();globalThis.document=originalDocument;globalThis.fetch=originalFetch;});
-  return {ui,shelf,node,writes,calls,events,getOptions:()=>stored,configReady:()=>resolveConfig(response),click:id=>node(id).listeners.get('click')(),change:id=>node(id).listeners.get('change')()};
+  return {ui,shelf,node,writes,calls,events,scCalls,scEvents,getOptions:()=>stored,configReady:()=>resolveConfig(response),click:id=>node(id).listeners.get('click')(),change:id=>node(id).listeners.get('change')()};
 }
 test('UI waits for both config and local library, then automatically selects once without saving',async t=>{
   const s=setup(t,{deferred:true});s.ui.setLocalAvailability(false);await tick();assert.equal(s.calls.create,0);s.configReady();await tick();assert.equal(s.calls.create,1);assert.equal(s.ui.get().selectedId,config.defaultTrackId);assert.equal(s.node('music-panel').hidden,false);assert.equal(s.writes.length,0);s.ui.setLocalAvailability(false);await tick();assert.equal(s.calls.create,1);
@@ -76,4 +79,31 @@ test('mini retry requests play on the existing controller and only actual events
 });
 test('mini stop really unloads the collapsed player and ignores late ready',async t=>{
   const s=setup(t);s.ui.setLocalAvailability(false);await tick();s.click('music-mini-stop');s.events.get('ready')();assert.equal(s.calls.play,0);assert.equal(s.calls.destroy,1);assert.equal(s.node('music-embed-host').children.length,0);assert.equal(s.node('music-panel').hidden,true);assert.equal(s.node('music-mini-stop').hidden,true);
+});
+
+const scTrack={id:'embed:sc',title:'SoundCloud 测试',url:'https://soundcloud.com/forss/flickermood'};
+const scOptions=autoplay=>({...MUSIC_DEFAULTS,external:{mode:'embed',selectedId:scTrack.id,tracks:[scTrack],...(autoplay===undefined?{}:{autoplay})}});
+test('saved SoundCloud opt-in loads once on startup with auto_play and only real API states mark playing',async t=>{
+  const s=setup(t,{options:scOptions(true)});s.ui.setLocalAvailability(false);await tick();assert.equal(s.calls.create,0);assert.equal(s.scCalls.create,1);assert.equal(s.ui.get().mounted,true);assert.match(s.node('music-embed-host').querySelector('iframe').src,/auto_play=true/);assert.equal(s.node('music-embed-autoplay').disabled,false);assert.equal(s.node('music-embed-autoplay').checked,true);s.scEvents.get('sc-ready')();assert.equal(s.scCalls.play,1);assert.equal(s.ui.get().playbackStatus,'trying');s.scEvents.get('sc-play')();assert.equal(s.ui.get().playbackStatus,'playing');assert.equal(s.writes.length,0);
+});
+for (const autoplay of [false,undefined]) test(`SoundCloud opt-in ${autoplay} stays silent and manual load does not load SDK`,async t=>{
+  const s=setup(t,{options:scOptions(autoplay)});s.ui.setLocalAvailability(false);await tick();assert.equal(s.ui.get().mounted,false);assert.equal(s.scCalls.create,0);s.click('music-embed-load');await tick();assert.equal(s.ui.get().mounted,true);assert.match(s.node('music-embed-host').querySelector('iframe').src,/auto_play=false/);assert.equal(s.scCalls.create,0);
+});
+test('SoundCloud default site startup and shortcut use the same supported autoplay path',async t=>{
+  const scSite={version:1,tracks:[{...scTrack,id:'public:sc'}],defaultTrackId:'public:sc',autoplay:true};const s=setup(t,{site:scSite});s.ui.setLocalAvailability(false);await tick();assert.equal(s.scCalls.create,1);assert.equal(s.ui.get().selectedId,'public:sc');assert.equal(s.shelf.get().expanded,false);assert.equal(s.node('music-panel').hidden,false);
+});
+test('SoundCloud collapse preserves iframe and pending autoplay; stop disposes and cannot be revived',async t=>{
+  const s=setup(t,{options:scOptions(true)});s.ui.setLocalAvailability(false);await tick();const frame=s.node('music-embed-host').querySelector('iframe');s.click('music-toggle');s.click('music-close');assert.equal(s.scCalls.pause,0);s.scEvents.get('sc-ready')();s.scEvents.get('sc-play')();s.click('music-toggle');s.click('music-toggle');assert.equal(s.node('music-embed-host').querySelector('iframe'),frame);assert.equal(s.ui.get().playbackStatus,'playing');const play=s.scEvents.get('sc-play');s.click('music-mini-stop');play();assert.equal(s.ui.get().mounted,false);assert.equal(s.scCalls.pause,1);assert.equal(s.node('music-panel').hidden,true);
+});
+test('SoundCloud mini retry requests play without rebuilding the widget',async t=>{
+  const s=setup(t,{options:scOptions(true)});s.ui.setLocalAvailability(false);await tick();s.scEvents.get('sc-ready')();assert.equal(s.node('music-mini-play').hidden,false);s.click('music-mini-play');assert.equal(s.scCalls.play,2);assert.equal(s.scCalls.create,1);s.scEvents.get('sc-play')();assert.equal(s.node('music-mini-play').hidden,true);
+});
+test('turning off SoundCloud autoplay cancels pending readiness and preserves saved preference',async t=>{
+  const s=setup(t,{options:scOptions(true)});s.ui.setLocalAvailability(false);await tick();const ready=s.scEvents.get('sc-ready');s.node('music-embed-autoplay').checked=false;s.change('music-embed-autoplay');ready();assert.equal(s.scCalls.play,0);assert.equal(s.scCalls.pause,1);assert.equal(s.getOptions().external.autoplay,false);assert.equal(s.ui.get().mounted,false);
+});
+test('changing between Spotify, SoundCloud and unsupported platforms does not erase explicit autoplay preference',async t=>{
+  const options={...scOptions(true),external:{...scOptions(true).external,tracks:[scTrack,{id:'embed:yt',title:'视频',url:'https://www.youtube.com/watch?v=M7lc1UVf-VE'}]}};const s=setup(t,{options});s.ui.setLocalAvailability(false);await tick();s.node('music-embed-track').value='embed:yt';s.change('music-embed-track');assert.equal(s.getOptions().external.autoplay,true);assert.equal(s.node('music-embed-autoplay').disabled,true);assert.equal(s.node('music-embed-autoplay').checked,false);s.node('music-embed-track').value=scTrack.id;s.change('music-embed-track');assert.equal(s.node('music-embed-autoplay').checked,true);assert.equal(s.ui.get().mounted,false);
+});
+test('restore and active game blocks never automatically reconnect SoundCloud',async t=>{
+  const s=setup(t,{options:scOptions(true),deferred:true});s.ui.block('rhythm','音游');s.ui.setLocalAvailability(false);s.configReady();await tick();s.ui.unblock('rhythm');assert.equal(s.scCalls.create,0);s.ui.restore(scOptions(true));await tick();assert.equal(s.scCalls.create,0);
 });
