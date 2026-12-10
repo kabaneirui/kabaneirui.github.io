@@ -29,7 +29,8 @@
   <link rel="stylesheet" href="/assets/arcade/theme.css?theme-v1">
   <link rel="stylesheet" href="/assets/arcade/retro.css?retro-v1">
   <link rel="stylesheet" href="/assets/arcade/pixel-pet.css?pixel-pet-v1">
-  <link rel="stylesheet" href="/assets/arcade/pet-music.css?music-friend-v1">
+  <link rel="stylesheet" href="/assets/arcade/pet-music.css?pet-life-v2">
+  <link rel="stylesheet" href="/assets/arcade/pet-life.css?pet-life-v2">
   <link rel="stylesheet" href="/assets/arcade/music-embed.css?persistent-v2">
   <link rel="stylesheet" href="/assets/arcade/minesweeper.css?minesweeper-v1">
   <link rel="stylesheet" href="/assets/arcade/pointer-effects.css?pointer-fx-v1">
@@ -37,7 +38,7 @@
   <script src="/assets/arcade/theme-boot.js?retro-v1"></script>
   <!-- Pin the shared save modules together; cached game modules still resolve one store instance. -->
   <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?minesweeper-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?minesweeper-v1","/assets/arcade/games.js":"/assets/arcade/games.js?minesweeper-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?minesweeper-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?minesweeper-v1","/assets/arcade/brawl.js":"/assets/arcade/brawl.js?practice-v1","/assets/arcade/theme.js":"/assets/arcade/theme.js?retro-v1","/assets/arcade/music.js":"/assets/arcade/music.js?soundcloud-v1","/assets/arcade/music-embeds.js":"/assets/arcade/music-embeds.js?soundcloud-v1"}}</script>
-  <script type="module" src="/assets/arcade/app.js?pointer-fx-v1"></script>
+  <script type="module" src="/assets/arcade/app.js?pet-life-v2"></script>
   <title>三月兔的霓虹街机 · 给生活按一下暂停键</title>
 </head>
 <body>
@@ -448,7 +449,7 @@
               <form id="pet-name-form" class="pet-name-form"><label for="pet-name-input">给它一个小名</label><div><input id="pet-name-input" name="pet-name" maxlength="12" value="团团" autocomplete="off" required><button type="submit">改名</button></div></form>
               <div class="pet-meters"><label for="pet-fullness">饱饱的 <span id="pet-fullness-value">75</span><meter id="pet-fullness" min="0" max="100" value="75">75</meter></label><label for="pet-mood">好心情 <span id="pet-mood-value">80</span><meter id="pet-mood" min="0" max="100" value="80">80</meter></label><label for="pet-energy">有精神 <span id="pet-energy-value">75</span><meter id="pet-energy" min="0" max="100" value="75">75</meter></label><label for="pet-cleanliness">干净净 <span id="pet-cleanliness-value">85</span><meter id="pet-cleanliness" min="0" max="100" value="85">85</meter></label></div>
               <div class="companion-preferences"><label for="pet-size-select">桌宠大小</label><select id="pet-size-select"><option value="normal">正常大小</option><option value="small">小巧一点</option></select><button type="button" id="pet-reset-position">放回右下角</button></div>
-              <fieldset class="companion-daily-settings"><legend>陪伴方式</legend><label for="pet-activity-select">活动范围</label><select id="pet-activity-select"><option value="free">自由活动</option><option value="stay">原地陪伴</option></select><label class="companion-chatter"><input id="pet-chatter" type="checkbox" checked> 偶尔说句悄悄话</label><p>自由活动时，底部有空位才散步；拖动、玩游戏或输入文字时，会安静等你。原地陪伴不移动位置。</p><button type="button" id="pet-preview-daily">看看小动作 <span aria-hidden="true">✧</span></button></fieldset>
+              <fieldset class="companion-daily-settings"><legend>陪伴方式</legend><label for="pet-activity-select">活动范围</label><select id="pet-activity-select"><option value="free">自由活动</option><option value="stay">原地陪伴</option></select><label class="companion-chatter"><input id="pet-chatter" type="checkbox" checked> 偶尔说句悄悄话</label><p>自由活动时，底部有空位才散步；拖动、玩游戏或输入文字时，会安静等你。原地陪伴不移动位置，也会眨眼、理理毛、蹦两下或自己玩小玩具。关闭悄悄话只关闭自动气泡，不关闭小动作。</p><button type="button" id="pet-preview-daily">看看小动作 ↻ <span aria-hidden="true">✧</span></button></fieldset>
               <p class="pet-small-note">点击网页上的小兔，就能照顾它。照顾免费，离线不会掉状态。外观、位置与收起状态都会随存档保存。</p>
             </div>
             <div id="pet-decor-panel" role="tabpanel" aria-labelledby="pet-tab-decor" tabindex="0" hidden><h3>给小兔添点喜欢的东西。</h3><p class="pet-small-note">初次见面送你 20 币。首次完成迷宫、华容道布局、三关打砖块／挖宝或连连看／森林同行／泡泡龙关卡，或完成兔兔大乱斗全程／兔兔心跳关卡，也会获得胡萝卜币。</p><div class="pet-shop"><button type="button" data-furniture="plant"><span class="shop-symbol" aria-hidden="true">♧</span><span><strong>小盆栽</strong><small data-shop-label="plant">6 胡萝卜币</small></span><span class="shop-state" data-shop-state="plant">添置</span></button><button type="button" data-furniture="scarf"><span class="shop-symbol scarf-symbol" aria-hidden="true">≈</span><span><strong>暖暖围巾</strong><small data-shop-label="scarf">8 胡萝卜币</small></span><span class="shop-state" data-shop-state="scarf">添置</span></button><button type="button" data-furniture="lamp"><span class="shop-symbol" aria-hidden="true">⌂</span><span><strong>阅读小灯</strong><small data-shop-label="lamp">10 胡萝卜币</small></span><span class="shop-state" data-shop-state="lamp">添置</span></button></div><p class="pet-small-note">解锁后可以随时收起、再摆出来，不会重复扣币。</p></div>
@@ -482,6 +483,7 @@
       <p id="pet-speech" class="desktop-pet-bubble" role="status" aria-live="polite" hidden></p>
       <button type="button" id="desktop-pet-minimize" class="desktop-pet-minimize" aria-label="暂时收起桌宠" title="暂时收起">−</button>
       <button type="button" id="pet-touch" class="desktop-pet-touch" aria-label="团团，点击打开照顾菜单，拖动可以换位置" aria-describedby="desktop-pet-instructions" aria-controls="desktop-pet-menu" aria-expanded="false">
+        <span id="pet-play-sparkles" class="desktop-pet-play-sparkles" aria-hidden="true" hidden><span>✦</span><span>✧</span></span>
         <span id="pet-music-notes" class="desktop-pet-music-notes" aria-hidden="true" hidden><span>♪</span><span>♫</span></span>
         <span id="room-plant" class="desktop-pet-prop desktop-pet-plant" hidden aria-hidden="true">🌱</span>
         <img id="desktop-pet-image" class="desktop-pet-image" src="/assets/arcade/pixel-pet/idle.webp" width="256" height="256" draggable="false" alt="">

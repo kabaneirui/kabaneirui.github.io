@@ -66,7 +66,7 @@ test('real music UI and companion share confirmed transport, preserve collapse, 
   s.scEvents.get('ready')();assert.match(s.node('music-strip-state').textContent,/尝试播放/);s.scEvents.get('pause')();assert.match(s.node('music-strip-state').textContent,/点一下播放/);
   // Playback can arrive before companion initialization; the DOM bootstrap snapshot must not lose it.
   s.scEvents.get('play')();assert.equal(s.node('music-strip-icon').dataset.playing,'true');const companion=initCompanion({onCare:()=>{},onManage:()=>{}});
-  assert.equal(s.node('desktop-pet').dataset.listening,'true');assert.equal(s.node('pet-music-notes').hidden,false);assert.match(s.node('pet-speech').textContent,/好好听/);
+  assert.equal(s.node('desktop-pet').dataset.listening,'true');assert.equal(s.node('pet-music-notes').hidden,false);assert.match(s.node('pet-speech').textContent,/好好听|耳朵|听歌/);
   s.scEvents.get('pause')();assert.equal(s.node('desktop-pet').dataset.listening,'false');assert.equal(s.node('pet-music-notes').hidden,true);assert.match(s.node('music-strip-state').textContent,/已暂停/);
   s.node('music-mini-play').fire('click');assert.match(s.node('music-strip-state').textContent,/尝试播放/);assert.equal(s.node('desktop-pet').dataset.listening,'false');s.scEvents.get('play')();
   const pauseCount=s.calls.pause;s.node('music-toggle').fire('click');s.node('music-close').fire('click');assert.equal(s.node('music-embed-host').querySelector('iframe'),frame);assert.equal(s.calls.pause,pauseCount);assert.match(s.node('music-strip-state').textContent,/播放中/);
@@ -79,4 +79,25 @@ test('real music UI and companion share confirmed transport, preserve collapse, 
   s.node('arcade-player').hidden=false;s.doc.fire('arcade:game-change',{detail:{game:'maze',view:'game'}});assert.equal(s.node('pet-music-notes').hidden,true);assert.equal(s.node('music-embed-host').querySelector('iframe'),frame);
   const latePlay=s.scEvents.get('play');s.doc.fire('arcade:game-change',{detail:{game:'rhythm',view:'game'}});assert.equal(s.node('music-embed-host').children.length,0);assert.equal(s.node('music-strip-icon').dataset.playing,'false');assert.match(s.node('music-strip-state').textContent,/为游戏停止/);
   latePlay();s.win.fire('pagehide');s.advance(60000);assert.equal(s.node('pet-music-notes').hidden,true);assert.equal(s.node('music-strip-icon').dataset.playing,'false');assert.equal(store.exportText(),before);
+});
+
+test('real companion cycles new sprite gestures, cancels them for controls/visibility and leaves saves unchanged',t=>{
+  const s=fixture(t),before=store.exportText();initCompanion({onCare:()=>{},onManage:()=>{}});
+  const root=s.node('desktop-pet'),preview=s.node('pet-preview-daily'),sparkles=s.node('pet-play-sparkles');
+  preview.fire('click');assert.equal(root.dataset.behavior,'hop');assert.equal(root.dataset.pose,'happy');assert.equal(sparkles.hidden,false);
+  s.advance(850);assert.equal(root.dataset.pose,'idle');s.advance(400);assert.equal(root.dataset.pose,'happy');
+  preview.fire('click');assert.equal(root.dataset.behavior,'groom');assert.equal(root.dataset.pose,'look');assert.equal(sparkles.hidden,true);
+  preview.fire('click');assert.equal(root.dataset.behavior,'peek');assert.equal(sparkles.hidden,false);
+  s.doc.hidden=true;s.doc.fire('visibilitychange');assert.equal(root.dataset.behavior,'idle');assert.equal(sparkles.hidden,true);
+  const count=s.timers.size;s.advance(120000);assert.ok(s.timers.size<=count);assert.equal(root.dataset.behavior,'idle');
+  s.doc.hidden=false;s.doc.fire('visibilitychange');preview.fire('click');assert.equal(root.dataset.behavior,'stretch');
+  s.win.fire('pagehide');s.advance(120000);assert.equal(root.dataset.behavior,'idle');assert.equal(root.dataset.pose,'idle');assert.equal(store.exportText(),before);
+});
+
+test('ordinary lobby hovering permits ambient play while actual lobby controls still interrupt it',t=>{
+  const s=fixture(t),before=store.exportText();initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet'),blank=s.node('lobby-title');blank.closest=()=>null;s.node('arcade').append(blank);
+  s.doc.fire('pointermove',{target:blank});s.node('pet-preview-daily').fire('click');assert.equal(root.dataset.behavior,'hop');
+  const control=s.node('lobby-open-maze');control.closest=()=>control;s.node('arcade').append(control);s.doc.fire('pointermove',{target:control});assert.equal(root.dataset.behavior,'idle');assert.equal(s.node('pet-play-sparkles').hidden,true);s.node('pet-preview-daily').fire('click');assert.equal(root.dataset.behavior,'idle');
+  s.win.fire('pagehide');s.advance(60000);assert.equal(store.exportText(),before);
+  const source=readFileSync(new URL('../assets/arcade/pet-companion.js',import.meta.url),'utf8');assert.match(source,/#music-embed-host iframe, \.site-footer a/);
 });

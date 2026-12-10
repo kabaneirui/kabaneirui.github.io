@@ -5,7 +5,7 @@ import './music-ui.js?music-friend-v1';
 import { createMaze, solveMaze, movePlayer } from './maze.js';
 import { store } from './store.js';
 import { newRoundId, puzzleHash, rewardCompletion } from './save-data.js';
-import './pet-ui.js?minesweeper-v1';
+import './pet-ui.js?pet-life-v2';
 import './minesweeper-ui.js?minesweeper-v1';
 import './huarong-ui.js';
 import './breakout-ui.js';

@@ -7,3 +7,7 @@ html[data-theme] .desktop-pet[data-listening="true"][data-pose="idle"] .desktop-
 @keyframes pet-listen-sway{0%,100%{transform:rotate(0)}33%{transform:rotate(-2deg) translateY(-1px)}66%{transform:rotate(2deg)}}
 @keyframes pet-listen-note{0%,100%{transform:translateY(0);opacity:.75}50%{transform:translateY(-3px);opacity:1}}
 @media(prefers-reduced-motion:reduce){html[data-theme] .desktop-pet[data-listening="true"] .desktop-pet-image,.desktop-pet-music-notes span{animation:none!important}.desktop-pet-music-notes{visibility:hidden}}
+html[data-theme] .desktop-pet[data-listening="true"][data-music-gesture="bounce"][data-pose="idle"] .desktop-pet-image{animation:pet-listen-bounce 1.2s steps(4,end) 3}
+html[data-theme] .desktop-pet[data-listening="true"][data-music-gesture="nod"][data-pose="idle"] .desktop-pet-image{animation:pet-listen-nod 1.2s steps(3,end) 3}
+@keyframes pet-listen-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes pet-listen-nod{0%,100%{transform:rotate(0)}40%{transform:rotate(3deg) translateY(1px)}70%{transform:rotate(-1deg)}}

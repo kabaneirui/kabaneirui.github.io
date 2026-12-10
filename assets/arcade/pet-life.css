@@ -1,0 +1,23 @@
+/* Short in-place pixel gestures. The pet's saved position and clickable area never move. */
+html[data-theme] .desktop-pet[data-behavior="hop"] .desktop-pet-image{animation:pet-idle-hop 1.2s steps(4,end) 2}
+html[data-theme] .desktop-pet[data-behavior="groom"] .desktop-pet-image{animation:pet-idle-groom 1.4s steps(4,end) 2;transform-origin:50% 85%}
+html[data-theme] .desktop-pet[data-behavior="peek"] .desktop-pet-image{animation:pet-idle-peek 1.5s steps(4,end) 2;transform-origin:50% 90%}
+html[data-theme] .desktop-pet[data-behavior="stretch"] .desktop-pet-image{animation:pet-idle-stretch 2.8s steps(4,end) 1;transform-origin:50% 90%}
+html[data-theme] .desktop-pet[data-behavior="look"] .desktop-pet-image{animation:pet-idle-look 2.4s steps(4,end) 1;transform-origin:50% 90%}
+html[data-theme] .desktop-pet[data-behavior="toy"] .desktop-pet-image{animation:pet-idle-toy 1s steps(3,end) 4}
+html[data-theme] .desktop-pet[data-behavior="toy"] .pet-gift-toy[data-gift="yarn"]{animation:pet-toy-roll 2s steps(6,end) 2}
+html[data-theme] .desktop-pet[data-behavior="toy"] .pet-gift-toy[data-gift="carrot"]{animation:pet-toy-hug 2s steps(4,end) 2}
+.desktop-pet-play-sparkles{position:absolute;left:15%;top:22%;right:13%;display:flex;justify-content:space-between;pointer-events:none;color:var(--retro-purple);font:18px/1 var(--pixel);text-shadow:2px 2px #080411}
+.desktop-pet-play-sparkles[hidden]{display:none}
+.desktop-pet-play-sparkles span{animation:pet-idle-spark 1.2s steps(3,end) 2}
+.desktop-pet-play-sparkles span:last-child{color:var(--retro-cyan);animation-delay:.15s}
+@keyframes pet-idle-hop{0%,100%{transform:translateY(0)}35%{transform:translateY(-8px) rotate(-2deg)}65%{transform:translateY(-3px) rotate(2deg)}}
+@keyframes pet-idle-groom{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg) translateY(-1px)}65%{transform:rotate(3deg)}}
+@keyframes pet-idle-peek{0%,100%{transform:rotate(0)}35%{transform:rotate(-4deg)}70%{transform:rotate(3deg) translateY(-3px)}}
+@keyframes pet-idle-stretch{0%,100%{transform:translateY(0)}40%,65%{transform:translateY(-4px) rotate(-2deg)}}
+@keyframes pet-idle-look{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}}
+@keyframes pet-idle-toy{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(-2deg)}}
+@keyframes pet-toy-roll{0%,100%{transform:translateX(0) rotate(8deg)}50%{transform:translateX(-18px) rotate(-85deg)}}
+@keyframes pet-toy-hug{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translate(-9px,-8px) rotate(5deg)}}
+@keyframes pet-idle-spark{0%,100%{opacity:.4;transform:translateY(0)}50%{opacity:.9;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){html[data-theme] .desktop-pet:is([data-behavior],[data-listening="true"]) .desktop-pet-image,html[data-theme] .desktop-pet .pet-gift-toy,.desktop-pet-play-sparkles span{animation:none!important;transform:none!important}.desktop-pet-play-sparkles{visibility:hidden}}
