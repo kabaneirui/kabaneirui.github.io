@@ -10,6 +10,12 @@ GITHUB_REPO = "kabaneirui.github.io"
 GITHUB_BRANCH = "farm-save"
 GITHUB_PATH = "world.json"
 
+# Fixed Beijing city-centre reference point; never use visitor geolocation.
+MANOR_LATITUDE = "39.9042"
+MANOR_LONGITUDE = "116.4074"
+MANOR_LOCATION = "北京"
+MANOR_TIME_ZONE = "Asia/Shanghai"
+
 [[durable_objects.bindings]]
 name = "FARM"
 class_name = "SharedFarm"

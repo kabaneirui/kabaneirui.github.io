@@ -1,4 +1,5 @@
-import {createDemoWorld, validateWorld, applyFarmAction} from './world.js?farm-v1';
+import {validateRealWeather} from './weather.js';
+import {createDemoWorld, validateWorld, applyFarmAction} from './world.js?estate-v2';
 export const FARM_DEMO_KEY = 'march-rabbit:farm-demo:v1';
 
 /** Shared writes are authoritative, without optimistic updates or silent local fallback. */
@@ -6,7 +7,7 @@ export function createFarmClient({base = null, fetcher = fetch, storage = null,
   clock = () => Date.now(), mono = () => performance.now()}) {
   let state = null, mode = base ? 'shared' : 'disconnected';
   let serverAt = clock(), syncedAt = mono(), busy = false, backup = null;
-  let issued = 0, accepted = 0, refreshing = null;
+  let issued = 0, accepted = 0, refreshing = null, capabilities=null,realWeather={status:'unconfigured',current:null};
   if (base) {
     const u = new URL(base);
     if (!['https:', 'http:'].includes(u.protocol) ||
@@ -33,12 +34,15 @@ export function createFarmClient({base = null, fetcher = fetch, storage = null,
       serverAt = Math.max(previousTime, data.serverTime);
       syncedAt = mono();
       backup = data.backup ?? null;
+      capabilities = data.capabilities?.layout===1?{layout:1}:null;
+      let current=null;try{if(data.realWeather?.current)current=validateRealWeather(data.realWeather.current,data.serverTime);}catch{}
+      realWeather={status:current?'available':data.realWeather?.status==='unconfigured'?'unconfigured':'unavailable',current};
       accepted = Math.max(accepted, order);
     }
     return data;
   }
   const get = () => ({mode, state: state ? structuredClone(state) : null,
-    now: now(), busy, persistent: !!storage, backup: backup ? structuredClone(backup) : null});
+    now: now(), busy, capabilities:mode==='demo'?{layout:1}:capabilities,realWeather:structuredClone(realWeather),persistent: !!storage, backup: backup ? structuredClone(backup) : null});
   return {
     get,
     async refresh() {
@@ -69,7 +73,7 @@ export function createFarmClient({base = null, fetcher = fetch, storage = null,
         if (mode === 'shared') return await request('/action', {method: 'POST',
           headers: {'Content-Type': 'application/json'}, body: JSON.stringify(action)});
         if (clock() < state.updatedAt) throw Error('本机时钟比存档时间早，请先校准时间。');
-        const result = applyFarmAction(state, action, clock());
+        const result = applyFarmAction(state, action, clock(), {realWeather:true});
         if (storage) storage.setItem(FARM_DEMO_KEY, JSON.stringify(result.state));
         state = result.state;
         return {message: result.message, replay: result.replay};

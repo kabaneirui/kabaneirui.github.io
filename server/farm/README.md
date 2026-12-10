@@ -17,7 +17,7 @@
 - 作物是否成熟以 `当前服务器时间 - 种植时间` 判断，不靠每秒任务推进；无人在线也照常成长。
 - GET `/world` 返回公共世界、服务器时间和归档状态；POST `/action` 执行八种白名单操作。
 - 页面可见且窗口聚焦时每 30 秒拉取一次；自己的操作立即返回新版本，其他人最迟下次刷新看见。
-- 所有人共享 UTC+8 昼夜与确定性模拟天气。天气每 6 小时变一次，冬季可能飘雪；不收集定位，不调用实际气象 API。
+- 新版将庄园固定为北京，使用 `Asia/Shanghai`（UTC+8），由后端统一读取北京的现实天气模型数据；不收集访客定位。2026 年 12 月 10 日已部署新版 Worker，北京天气和共享布局能力已上线。
 
 ## GitHub 存档的含义
 
@@ -109,3 +109,12 @@ npx wrangler deploy --dry-run --outdir /private/tmp/march-rabbit-farm-bundle
 - Durable Object alarms：<https://developers.cloudflare.com/durable-objects/api/alarms/>
 - Wrangler 迁移：<https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/>
 - Worker secrets：<https://developers.cloudflare.com/workers/configuration/secrets/>
+
+## 童话庄园与布局升级
+
+新版支持可选的 layout 存档字段和 move / pasture / rehome 命令；先部署新版 Worker，再推送前端。
+旧世界按默认布局显示，不会重置资源；第一次规划时才写入布局。expectedRevision 防止多人规划覆盖。
+
+真实天气使用北京的 Open-Meteo 天气模型估算。`wrangler.toml` 已配置 `MANOR_LATITUDE="39.9042"`、`MANOR_LONGITUDE="116.4074"`、`MANOR_LOCATION="北京"`、`MANOR_TIME_ZONE="Asia/Shanghai"`。
+这些是公共庄园地点配置，不是用户定位或密钥。新版 Worker 已于 2026 年 12 月 10 日部署；有效缓存最多保留两小时，失败不会返回随机天气。
+天气只影响画面，不自动补水。详情见 ../../assets/farm/PORTABILITY.md。

@@ -5,7 +5,7 @@ import {createDemoWorld,createWorld,applyFarmAction,worldView,CROPS,TREES,ANIMAL
 import {FARM_DEMO_KEY} from '../assets/farm/client.js';
 const start=Date.UTC(2026,11,10),tick=()=>new Promise(r=>setImmediate(r));
 let run=0;
-function fixture(t,{base=null,api}={}) {
+function fixture(t,{base=null,api,search=''}={}) {
   const originals=new Map(['document','window','fetch','setTimeout','clearTimeout'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
   const oldNow=Date.now;Date.now=()=>start;
   t.after(()=>{Date.now=oldNow;for(const [k,v] of originals){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k];}});
@@ -16,20 +16,22 @@ function fixture(t,{base=null,api}={}) {
   class Element extends Events {
     constructor(tag='div'){super();this.tag=tag;this.children=[];this.dataset={};this.hidden=false;this.disabled=false;this.value='';this.attributes={};}
     append(...a){for(const e of a){e.parent=this;this.children.push(e);}}
-    replaceChildren(...a){this.children=[];this.append(...a);}setAttribute(k,v){this.attributes[k]=v;}
+    replaceChildren(...a){this.children=[];this.append(...a);}setAttribute(k,v){this.attributes[k]=v;}getAttribute(k){return this.attributes[k]??null;}
     closest(){return this.tag==='button'?this:null;}
   }
   const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};
   node('farm-name').value='小兔';node('farm-crop').value='carrot';node('farm-tree').value='apple';node('farm-animal').value='rabbit';
   const doc=new Events();Object.assign(doc,{hasFocus:()=>true,hidden:false,getElementById:node,createElement:tag=>new Element(tag),body:new Element()});
-  const win=new Events(),saved=new Map();win.localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
+  const win=new Events(),saved=new Map();win.location={search};win.localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
   const timers=new Map();let timer=0;const calls=[];
   Object.assign(globalThis,{document:doc,window:win,fetch:async(url,init)=>{
     calls.push({url,init});if(url.includes('config.json'))return new Response(JSON.stringify({version:1,apiBase:base}));return api(url,init);
   },setTimeout:(fn,delay)=>{const id=++timer;timers.set(id,{fn,delay});return id;},clearTimeout:id=>timers.delete(id)});
   const click=(group,slot,type)=>{const tile=node('farm-'+group).children[slot],b=tile.children[5].children.find(b=>b.dataset.type===type);assert.ok(b);node('farm-map').fire('click',{target:b});return b;};
+  const select=(group,slot)=>{const b=node('manor-targets').children.find(b=>b.dataset.group===group&&Number(b.dataset.slot)===slot);assert.ok(b);b.fire('click');return b;};
+  const selectedAction=type=>{const b=node('manor-selected-actions').children.find(b=>b.dataset.type===type);assert.ok(b);node('manor-selected-actions').fire('click',{target:b});return b;};
   const load=()=>import(`../assets/farm/ui.js?fixture-${++run}`);
-  return {doc,win,node,saved,timers,calls,click,load};
+  return {doc,win,node,saved,timers,calls,click,select,selectedAction,load};
 }
 test('actual farm UI starts disconnected with disabled actions and requires explicit demo opt-in',async t=>{
   const f=fixture(t);await f.load();assert.match(f.node('farm-mode').textContent,/尚未连接/);assert.equal(f.node('farm-coins').textContent,'—');
@@ -74,4 +76,38 @@ test('farm integration is self-contained with local original art, font and no Gi
   const css=readFileSync(new URL('assets/farm/farm.css',root),'utf8');assert.ok(existsSync(new URL('assets/arcade/fonts/fusion-pixel-12px-zh-hans.woff2',root)));assert.match(css,/min-height:44px/);assert.match(css,/max-width:370px/);
   for(const file of ['world.js','client.js','ui.js']){const source=readFileSync(new URL('assets/farm/'+file,root),'utf8');assert.doesNotMatch(source,/GITHUB_TOKEN|Authorization|api\.github\.com|arcade\/store|innerHTML/);}
   const config=readFileSync(new URL('server/farm/wrangler.toml',root),'utf8');assert.match(config,/new_sqlite_classes/);assert.match(config,/farm-save/);assert.doesNotMatch(config,/GITHUB_TOKEN|RATE_LIMIT_SALT/);
+});
+
+test('manor selection mirrors the correct authoritative slot and native action buttons',async t=>{
+  let state=createWorld(start);const submitted=[];
+  const f=fixture(t,{base:'https://farm.example',api:async(url,init)=>{
+    if(url.endsWith('/action')){const action=JSON.parse(init.body);submitted.push(action);state=applyFarmAction(state,action,start).state;}
+    return new Response(JSON.stringify({state:worldView(state,start),serverTime:start,backup:{status:'pending',revision:-1}}));
+  }});await f.load();
+  for(const [group,slot,type,other,label] of [['plots',11,'plant','adopt','菜园 · 12 号'],['trees',3,'tree','plant','果园 · 4 号'],['animals',2,'adopt','tree','牧场 · 3 号']]){
+    const target=f.select(group,slot);assert.equal(target.getAttribute('aria-pressed'),'true');assert.equal(f.node('manor-selected-label').textContent,label);
+    assert.equal(f.node('manor-targets').children.filter(b=>b.getAttribute('aria-pressed')==='true').length,1);
+    const actions=f.node('manor-selected-actions').children;const button=actions.find(b=>b.dataset.type===type);assert.equal(button.hidden,false);assert.equal(button.disabled,false);assert.equal(Number(button.dataset.slot),slot);assert.equal(button.dataset.group,group);
+    assert.equal(actions.find(b=>b.dataset.type===other).hidden,true);f.selectedAction(type);await tick();assert.equal(submitted.at(-1).type,type);assert.equal(submitted.at(-1).slot,slot);assert.equal(button.hidden,true);
+  }
+  assert.equal(submitted.length,3);assert.equal(state.revision,3);assert.equal(f.saved.size,0);f.win.fire('pagehide');
+});
+test('manor panel preserves a failed command when selection changes and retries only its original ID',async t=>{
+  let fail=true,state=createWorld(start);const submitted=[];
+  const f=fixture(t,{base:'https://farm.example',api:async(url,init)=>{
+    if(url.endsWith('/action')){const action=JSON.parse(init.body);submitted.push(action);if(fail)throw Error('断线');state=applyFarmAction(state,action,start).state;}
+    return new Response(JSON.stringify({state:worldView(state,start),serverTime:start,backup:{status:'pending',revision:-1}}));
+  }});await f.load();f.select('plots',7);f.selectedAction('plant');await tick();assert.equal(f.node('farm-retry').hidden,false);assert.equal(f.node('farm-coins').textContent,'120');
+  f.select('trees',3);fail=false;f.node('farm-retry').fire('click');await tick();assert.deepEqual(submitted[0],submitted[1]);assert.equal(state.plots[7].kind,'carrot');assert.equal(state.trees[3],null);assert.equal(f.node('manor-selected-label').textContent,'果园 · 4 号');assert.equal(state.revision,1);assert.equal(f.node('farm-coins').textContent,'118');f.win.fire('pagehide');
+});
+test('only explicit demo=1 opts out of a configured public API, including embedded games',async t=>{
+  const f=fixture(t,{base:'https://farm.example',search:'?embed=1&demo=1',api:async()=>{throw Error('must not call the public API');}});await f.load();
+  assert.equal(f.doc.body.dataset.embed,'true');assert.match(f.node('farm-mode').textContent,/本机试种/);assert.equal(f.calls.length,1);assert.ok(f.saved.has(FARM_DEMO_KEY));f.win.fire('pagehide');
+});
+test('shared planning stays disabled on an older backend and never silently writes a local layout',async t=>{
+ const f=fixture(t,{base:'https://farm.example',api:async()=>new Response(JSON.stringify({state:worldView(createWorld(start),start),serverTime:start,backup:{status:'pending',revision:-1}}))});await f.load();f.node('manor-plan').fire('click');assert.equal(f.node('manor-build-apply').disabled,true);assert.match(f.node('manor-build-note').textContent,/尚未升级/);f.node('manor-build-apply').fire('click');await tick();assert.equal(f.calls.filter(c=>c.url.endsWith('/action')).length,0);assert.equal(f.saved.size,0);f.win.fire('pagehide');
+});
+test('shared planning sends one bounded command with version and retries unchanged after an outage',async t=>{
+ let state=createWorld(start),fail=true;const submitted=[];
+ const f=fixture(t,{base:'https://farm.example',api:async(url,init)=>{if(url.endsWith('/action')){const a=JSON.parse(init.body);submitted.push(a);if(fail)throw Error('断线');state=applyFarmAction(state,a,start).state;}return new Response(JSON.stringify({state:worldView(state,start),serverTime:start,capabilities:{layout:1},realWeather:{status:'unconfigured',current:null},backup:{status:'pending',revision:-1}}));}});await f.load();f.select('trees',3);f.node('manor-plan').fire('click');f.node('manor-build-x').value='32';f.node('manor-build-y').value='9';f.node('manor-build-apply').fire('click');await tick();assert.equal(submitted[0].x,512);assert.equal(submitted[0].y,144);assert.equal(submitted[0].expectedRevision,0);assert.equal(submitted[0].state,undefined);assert.equal(f.node('farm-coins').textContent,'120');fail=false;f.node('farm-retry').fire('click');await tick();assert.deepEqual(submitted[0],submitted[1]);assert.equal(state.layout.trees[3].x,512);assert.equal(state.coins,120);f.win.fire('pagehide');
 });

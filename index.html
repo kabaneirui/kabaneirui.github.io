@@ -34,11 +34,13 @@
   <link rel="stylesheet" href="/assets/arcade/music-embed.css?persistent-v2">
   <link rel="stylesheet" href="/assets/arcade/minesweeper.css?minesweeper-v1">
   <link rel="stylesheet" href="/assets/arcade/pointer-effects.css?pointer-fx-v1">
+  <link rel="stylesheet" href="/assets/farm/home.css?estate-v2">
   <link rel="preload" href="/assets/arcade/fonts/fusion-pixel-12px-zh-hans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/assets/arcade/theme-boot.js?retro-v1"></script>
   <!-- Pin the shared save modules together; cached game modules still resolve one store instance. -->
   <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?minesweeper-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?minesweeper-v1","/assets/arcade/games.js":"/assets/arcade/games.js?minesweeper-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?minesweeper-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?minesweeper-v1","/assets/arcade/brawl.js":"/assets/arcade/brawl.js?practice-v1","/assets/arcade/theme.js":"/assets/arcade/theme.js?retro-v1","/assets/arcade/music.js":"/assets/arcade/music.js?soundcloud-v1","/assets/arcade/music-embeds.js":"/assets/arcade/music-embeds.js?soundcloud-v1"}}</script>
   <script type="module" src="/assets/arcade/app.js?pet-life-v2"></script>
+  <script type="module" src="/assets/farm/home.js?estate-v2"></script>
   <title>三月兔的霓虹街机 · 给生活按一下暂停键</title>
 </head>
 <body>
@@ -102,7 +104,7 @@
       <nav aria-label="主导航">
         <a class="nav-play" href="#arcade">开始游戏 <span aria-hidden="true">↗</span></a>
         <a href="#pet-home">我的档案</a><a class="nav-journal" href="#travel-journal">街机日志</a><a class="nav-about" href="#about">关于这里</a>
-        <a href="/farm/">共享农牧场 <span aria-hidden="true">↗</span></a>
+        <a href="#shared-manor">兔兔庄园 <span aria-hidden="true">↗</span></a>
         <a class="nav-github" href="https://github.com/kabaneirui" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="sr-only">（新窗口）</span></a>
       </nav>
       <label class="theme-control" for="theme-preference" title="显示主题会随本地存档保存">
@@ -410,6 +412,12 @@
           <div class="how-item"><span class="how-number">02</span><div><h3>换个方式找路</h3><p>看兔子自己走，或者接过方向键。<br>胡萝卜就在那头，慢慢来。</p></div></div>
           <div class="how-item"><span class="how-number">03</span><div><h3>再来一局也行</h3><p>每张新地图，都有一条通路。<br>没有排行榜，只有你的节奏。</p></div></div>
         </div>
+      </section>
+
+      <section class="home-manor" id="shared-manor" aria-labelledby="home-manor-title">
+        <div class="home-manor-bar"><span>march_rabbit_manor.exe</span><span>REAL TIME / SHARED WORLD</span></div>
+        <div class="home-manor-cover" id="home-manor-cover"><img src="/assets/farm/art/estate/cover-v2.png" width="384" height="224" alt="童话小庄园：红屋顶小屋、菜园、果树、池塘和动物散养草地" loading="lazy"><div class="home-manor-copy"><span class="section-eyebrow">给小兔一片真正的庄园</span><h2 id="home-manor-title">把喜欢的生活，种在这里。</h2><p>所有路过的人，一起照顾同一片庄园。<br>自定义菜园和果园，小动物在花间散步。<br>不用离开主页，就能进去散个步。</p><div class="home-manor-actions"><button id="home-manor-open" type="button">在这里打开庄园 ▶</button><a href="/farm/">独立窗口 / 大地图 ↗</a></div></div></div>
+        <div id="home-manor-host"></div><div class="home-manor-tools" id="home-manor-tools" hidden><span>关闭窗口不影响共享存档，庄园仍按真实时间成长。</span><button id="home-manor-close" type="button">收起庄园</button></div>
       </section>
 
       <section class="travel-journal" id="travel-journal" aria-labelledby="journal-title">

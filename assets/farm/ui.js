@@ -1,9 +1,18 @@
-import {CROPS,TREES,ANIMALS,createWorld,worldView,durationText,farmName} from './world.js?farm-v1';
-import {createFarmClient} from './client.js?farm-v1';
+import {validateLayout,targetsForLayout} from './layout.js';
+import {ESTATE_VIEW,targetAnchor} from './estate-map.js';
+import {validateRealWeather} from './weather.js';
+import {MANOR,MANOR_TARGETS,manorTarget} from './manor-map.js?estate-v2';
+import {mountManorGame} from './manor-game.js?estate-v2';
+import {CROPS,TREES,ANIMALS,createWorld,worldView,durationText,farmName} from './world.js?estate-v2';
+import {createFarmClient} from './client.js?estate-v2';
 const $=id=>document.getElementById(id);let client=null,visible=document.hasFocus(),timer=null,pending=null,connectionError=null,submitting=false,closed=false;
 const nodes={plots:[],trees:[],animals:[]};
+let planning=false;let manor=null,selected=manorTarget('plots',0);const targetButtons=new Map(),selectedButtons={};
 function feedback(text){$('farm-feedback').textContent=text;}
 function build(){
+  for(const t of MANOR_TARGETS){const b=document.createElement('button');b.type='button';b.className='manor-object';b.dataset.group=t.group;b.dataset.slot=t.slot;b.style&&Object.assign(b.style,{left:`${t.x/MANOR.width*100}%`,top:`${t.y/MANOR.height*100}%`,width:`${t.width/MANOR.width*100}%`,height:`${t.height/MANOR.height*100}%`});b.setAttribute('aria-label',`选择 ${t.slot+1} 号${t.group==='plots'?'菜地':t.group==='trees'?'果树':'牧场'}`);b.addEventListener('click',()=>{if(manor)manor.select(t);else chooseManor(t);});$('manor-targets').append(b);targetButtons.set(`${t.group}:${t.slot}`,b);}
+  for(const type of ['plant','water','harvest','tree','fruit','adopt','feed','collect']){const b=document.createElement('button');b.type='button';b.dataset.type=type;selectedButtons[type]=b;$('manor-selected-actions').append(b);}
+
   for(const [id,types] of [['farm-crop',CROPS],['farm-tree',TREES],['farm-animal',ANIMALS]])for(const [key,item] of Object.entries(types)){const o=document.createElement('option');o.value=key;o.textContent=`${item.name} · ${item.cost} 币 · ${item.hours} 小时`;$(id).append(o);}
   for(const [group,count] of [['plots',12],['trees',4],['animals',4]])for(let slot=0;slot<count;slot++){
     const card=document.createElement('article');card.className='farm-tile';const number=document.createElement('span');number.className='tile-number';number.textContent=`${group==='plots'?'PATCH':group==='trees'?'TREE':'FRIEND'} ${String(slot+1).padStart(2,'0')}`;
@@ -14,10 +23,14 @@ function build(){
   }
 }
 function render(){
-  if(!client)return;const snapshot=client.get(),now=snapshot.now,s=worldView(snapshot.state??createWorld(Math.floor(now)),Math.floor(now));
+  if(!client)return;const snapshot=client.get(),now=snapshot.now,s=worldView(snapshot.state??createWorld(Math.floor(now)),Math.floor(now),{realWeather:true});
+  let live=null;try{if(snapshot.realWeather?.current)live=validateRealWeather(snapshot.realWeather.current,Math.floor(now));}catch{}
+  const zone=live?.timeZone??'Asia/Shanghai',hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',hourCycle:'h23'}).format(now));
+  s.weather=live?{...live,name:{sunny:'晴朗',cloudy:'多云',rain:'降雨',snow:'降雪'}[live.kind]}:{kind:'unknown',night:snapshot.mode==='demo'?false:hour<7||hour>=19};
   document.body.dataset.weather=s.weather.kind;document.body.dataset.night=s.weather.night;
-  $('farm-clock').textContent=new Date(now).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false,hour:'2-digit',minute:'2-digit'});
-  $('farm-weather').textContent=`游戏天气 · ${s.weather.name} · ${s.weather.night?'夜晚':'白天'}`;$('farm-weather-next').textContent=`${durationText(s.weather.nextAt-now)}后切换天气`;
+  $('farm-clock-zone').textContent=`${new Date(now).toLocaleDateString('zh-CN',{timeZone:zone,month:'long',day:'numeric'})} · ${zone}`;
+  $('farm-clock').textContent=new Date(now).toLocaleTimeString('zh-CN',{timeZone:zone,hour12:false,hour:'2-digit',minute:'2-digit'});
+  $('farm-weather').textContent=live?`${live.location} · ${s.weather.name} · ${Math.round(live.temperature)}°C`:'真实天气 · '+(snapshot.mode==='demo'?'本机示例不读取天气':snapshot.realWeather?.status==='unconfigured'?'尚未指定庄园城市':'暂时无法获取');$('farm-weather-next').textContent=live?`${live.stale?'缓存天气 · ':''}Open-Meteo 估算 · 更新于 ${new Date(live.observedAt).toLocaleTimeString('zh-CN',{timeZone:zone,hour:'2-digit',minute:'2-digit'})}`:'不读取访客定位；不会用随机天气冒充实况';
   const connected=!!snapshot.state,enabled=connected&&!snapshot.busy;
   $('farm-mode').textContent=snapshot.mode==='shared'?'兔友共享农牧场':snapshot.mode==='demo'?'本机试种 · 不与其他访客共享':'尚未连接共享服务';
   $('farm-refresh').disabled=snapshot.mode!=='shared'||snapshot.busy;$('farm-demo').hidden=snapshot.mode==='shared'||snapshot.mode==='demo';
@@ -28,7 +41,7 @@ function render(){
   else if(snapshot.mode==='shared'&&connected){const b=snapshot.backup;$('farm-sync').textContent=b?.status==='synced'?`共享进度已归档到 GitHub · 版本 ${b.revision}`:b?.status==='error'?'操作已保存在共享后端，但 GitHub 归档失败；站长需要检查配置。':'操作即时共享，GitHub 归档待同步。';}
   for(const group of ['plots','trees','animals'])for(let slot=0;slot<s[group].length;slot++){
     const e=s[group][slot],n=nodes[group][slot];n.card.dataset.ready=String(!!e?.ready);n.title.textContent=e?e.name:group==='plots'?'空地，等一颗种子':group==='trees'?'空位，种一棵果树':'空位，迎接小伙伴';
-    n.art.dataset.stage=e?(e.stage??(e.grown?'ripe':'growing')):'empty';n.image.hidden=!e;if(e)n.image.src=`/assets/farm/art/${e.kind}.svg`;
+    n.art.dataset.stage=e?(e.stage??(e.grown?'ripe':'growing')):'empty';n.image.hidden=!e;if(e)n.image.src=new URL(`./art/${e.kind}.svg`,import.meta.url).href;
     n.time.textContent=!e?'准备好，随时可以开始':e.ready?(group==='animals'?`${e.product}已经准备好了`:'成熟啦，大家都可以收获'):group==='animals'&&!e.grown?`还有${durationText(e.adultAt-now)}长大`:`还有${durationText(e.readyAt-now)}${group==='animals'?'准备好礼物':'成熟'}`;
     n.by.textContent=e?`由 ${e.by} ${group==='animals'?'迎接':'种下'}${group==='plots'&&e.watered?' · 已补水':''}`:'所有兔友都可以一起照顾';
     for(const [type,b] of Object.entries(n.buttons)){
@@ -37,7 +50,23 @@ function render(){
       b.setAttribute('aria-label',`${labels[type]} · ${slot+1} 号${group==='plots'?'菜地':group==='trees'?'果树':'牧场'}`);
     }
   }
+  renderManor(s,snapshot);
   const list=$('farm-journal');list.replaceChildren();for(const entry of s.journal.slice().reverse()){const li=document.createElement('li');li.textContent=`${new Date(entry.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})} · ${entry.by}：${entry.text}`;list.append(li);}if(!s.journal.length){const li=document.createElement('li');li.textContent='农场还在等第一位兔友。';list.append(li);}
+}
+function chooseManor(target){selected=targetsForLayout(client?.get().state?.layout).find(t=>t.group===target.group&&t.slot===target.slot)??target;if(planning){$('manor-build-type').value=selected.group==='animals'?'rehome':'move';loadDraft();}render();}
+function renderManor(state,snapshot){
+  const targets=targetsForLayout(state.layout);selected=targets.find(t=>t.group===selected.group&&t.slot===selected.slot)??selected;
+  const e=state[selected.group][selected.slot],source=nodes[selected.group][selected.slot];
+  $('manor-selected-label').textContent=`${selected.group==='plots'?'菜园':selected.group==='trees'?'果园':'牧场'} · ${selected.slot+1} 号`;
+  $('manor-selected-title').textContent=source.title.textContent;
+  $('manor-selected-time').textContent=source.time.textContent;$('manor-selected-by').textContent=source.by.textContent;
+  const art=$('manor-selected-art');art.hidden=!e;if(e)art.src=new URL(['rabbit','sheep'].includes(e.kind)?`./art/estate/${e.kind}-v2.png`:`./art/${e.kind}.svg`,import.meta.url).href;
+  if(selected.group==='animals')$('manor-selected-by').textContent+=` · ${selected.zone===0?'花间牧场':'暖阳牧场'}（${selected.zone+1} 区）`;
+  for(const [type,b] of Object.entries(selectedButtons)){const original=source.buttons[type];b.hidden=!original||original.hidden;b.disabled=!original||original.disabled;b.textContent=original?.textContent||'';b.dataset.group=selected.group;b.dataset.slot=selected.slot;b.setAttribute('aria-label',original?.getAttribute?.('aria-label')??`${b.textContent} · ${selected.slot+1} 号`);}
+  for(const target of targets){const b=targetButtons.get(`${target.group}:${target.slot}`),entry=state[target.group][target.slot];const point=targetAnchor(target);b.style&&Object.assign(b.style,{left:`${(point.x-18)/ESTATE_VIEW.width*100}%`,top:`${(point.y-9)/ESTATE_VIEW.height*100}%`,width:`${36/ESTATE_VIEW.width*100}%`,height:`${32/ESTATE_VIEW.height*100}%`});b.textContent=target.group==='animals'?`${target.slot+1} ♡`:String(target.slot+1);b.setAttribute('aria-pressed',String(target.group===selected.group&&target.slot===selected.slot));b.dataset.ready=String(!!entry?.ready);b.title=`${target.slot+1} 号${target.group==='plots'?'菜地':target.group==='trees'?'果树':'牧场'} · ${entry?.name??'等你来照顾'}`;}
+  $('manor-build-apply').disabled=!snapshot.state||snapshot.busy||snapshot.capabilities?.layout!==1;
+  $('manor-build-note').textContent=snapshot.capabilities?.layout===1?'规划免费，保留作物与动物成长；冲突时不会覆盖其他兔友的修改。':'共享后端尚未升级布局功能；可用本机试建体验，不会改动公共庄园。';
+  manor?.update(state,selected);
 }
 async function submit(action){
   if(submitting)return;submitting=true;$('farm-retry').disabled=true;$('farm-retry').hidden=true;
@@ -45,7 +74,8 @@ async function submit(action){
   catch(e){feedback(e.message+' 未确认成功，可重试同一个操作；不会自动重复扣费。');$('farm-retry').hidden=false;}
   finally{submitting=false;$('farm-retry').disabled=false;render();}
 }
-$('farm-map').addEventListener('click',event=>{const b=event.target.closest('button[data-type]');if(!b||b.disabled)return;try{const type=b.dataset.type,action={id:crypto.randomUUID(),type,slot:Number(b.dataset.slot),by:farmName($('farm-name').value)};if(['plant','tree','adopt'].includes(type))action.kind=$(type==='plant'?'farm-crop':type==='tree'?'farm-tree':'farm-animal').value;void submit(action);}catch(e){feedback(e.message);}});
+function operate(event){const b=event.target.closest('button[data-type]');if(!b||b.disabled)return;try{const type=b.dataset.type,action={id:crypto.randomUUID(),type,slot:Number(b.dataset.slot),by:farmName($('farm-name').value)};if(['plant','tree','adopt'].includes(type))action.kind=$(type==='plant'?'farm-crop':type==='tree'?'farm-tree':'farm-animal').value;void submit(action);}catch(e){feedback(e.message);}}
+$('farm-map').addEventListener('click',operate);$('manor-selected-actions').addEventListener('click',operate);
 $('farm-retry').addEventListener('click',()=>{if(pending)void submit(pending);});
 $('farm-demo').addEventListener('click',()=>{try{client.demo();feedback('本机示例已打开：可以先收获成熟样例，再试着种下新作物。');render();schedule();}catch(e){feedback(e.message);}});
 async function refresh(){if(!client||closed)return;try{await client.refresh();connectionError=null;}catch(e){connectionError=e.message;}finally{render();schedule();}}
@@ -54,4 +84,27 @@ function schedule(){clearTimeout(timer);timer=null;if(closed||document.hidden||!
 document.addEventListener('visibilitychange',()=>{schedule();if(!document.hidden&&visible)void refresh();});
 window.addEventListener('blur',()=>{visible=false;schedule();});window.addEventListener('focus',()=>{visible=true;void refresh();});
 window.addEventListener('pagehide',()=>{closed=true;clearTimeout(timer);});window.addEventListener('pageshow',()=>{closed=false;schedule();});
-build();try{const response=await fetch('/assets/farm/config.json?farm-v2',{cache:'no-store'});if(!response.ok)throw Error('农场配置加载失败。');const config=await response.json();if(config.version!==1||!(config.apiBase===null||typeof config.apiBase==='string'))throw Error('农场配置不正确。');let storage=null;try{storage=window.localStorage;}catch{}client=createFarmClient({base:config.apiBase,storage});render();if(config.apiBase)await refresh();schedule();}catch(e){$('farm-sync').textContent=e.message+' 未连接共享服务。';$('farm-demo').disabled=true;$('farm-refresh').disabled=true;}
+build();
+const canvas=$('manor-canvas');if(typeof canvas.getContext==='function'){
+  manor=mountManorGame(canvas,{onSelect:chooseManor,onPlace:placeDraft,onHint:text=>{$('manor-hint').textContent=text;},now:()=>client?.get().now??Date.now()});
+  if(!manor){$('manor-hint').textContent='浏览器无法显示场景，仍可使用列表操作。';$('manor-targets').hidden=true;}
+}
+function loadDraft(){const typeValue=$('manor-build-type').value;$('manor-build-position').hidden=typeValue==='rehome';$('manor-build-size').hidden=typeValue!=='pasture';const s=client?.get().state;if(!s)return;const layout=validateLayout(s.layout),type=$('manor-build-type').value,zone=Number($('manor-build-zone').value)||0,p=type==='pasture'?layout.pastures[zone]:selected;
+  $('manor-build-x').value=String(Math.round(p.x/16));$('manor-build-y').value=String(Math.round(p.y/16));$('manor-build-w').value=String(Math.round((p.width??112)/16));$('manor-build-h').value=String(Math.round((p.height??144)/16));updateDraft();}
+function draftAction(){const snapshot=client.get(),type=$('manor-build-type').value,zone=Number($('manor-build-zone').value)||0;const action={id:crypto.randomUUID(),type,slot:type==='pasture'?zone:selected.slot,by:farmName($('farm-name').value),expectedRevision:snapshot.state.revision};
+  if(type==='rehome'){if(selected.group!=='animals')throw Error('先选择想换区的动物伙伴。');action.zone=zone;return action;}
+  for(const key of ['x','y'])action[key]=Number($('manor-build-'+key).value)*16;
+  if(type==='move'){if(!['plots','trees'].includes(selected.group))throw Error('先选择要移动的菜地或果树。');action.group=selected.group;}else{action.width=Number($('manor-build-w').value)*16;action.height=Number($('manor-build-h').value)*16;}return action;}
+function updateDraft(){if(!planning||!client?.get().state)return;let rect=null;try{const a=draftAction(),l=validateLayout(client.get().state.layout);if(a.type==='rehome'){l.animalZones[a.slot]=a.zone;validateLayout(l);manor?.setPreview(null);feedback(`准备让 ${a.slot+1} 号伙伴搬入 ${a.zone+1} 号散养区。`);return;}
+  rect={x:a.x,y:a.y,width:a.type==='pasture'?a.width:selected.width,height:a.type==='pasture'?a.height:selected.height,valid:false};if(a.type==='move')l[a.group][a.slot]={x:a.x,y:a.y};else l.pastures[a.slot]={x:a.x,y:a.y,width:a.width,height:a.height};validateLayout(l);rect.valid=true;feedback('浅金色是预览位置；点击「确认规划」才保存。');}catch(e){feedback(e.message);}manor?.setPreview(rect);}
+function placeDraft(p){if(!planning)return;$('manor-build-x').value=String(Math.round(p.x/16));$('manor-build-y').value=String(Math.round(p.y/16));updateDraft();}
+$('manor-plan').addEventListener('click',()=>{planning=!planning;$('manor-plan').setAttribute('aria-pressed',String(planning));$('manor-plan').textContent=planning?'结束规划':'规划庄园';$('manor-builder').hidden=!planning;manor?.setPlanning(planning);if(planning){$('manor-build-type').value=selected.group==='animals'?'rehome':'move';loadDraft();}else{manor?.setPreview(null);feedback('回到散步模式，未确认的预览不会保存。');}});
+for(const id of ['manor-build-type','manor-build-zone'])$(id).addEventListener('change',loadDraft);
+for(const id of ['manor-build-x','manor-build-y','manor-build-w','manor-build-h'])$(id).addEventListener('input',updateDraft);
+$('manor-build-apply').addEventListener('click',()=>{if($('manor-build-apply').disabled)return;try{void submit(draftAction());}catch(e){feedback(e.message);}});
+$('manor-effects').addEventListener('click',()=>{const enabled=$('manor-effects').getAttribute('aria-pressed')!=='true';$('manor-effects').setAttribute('aria-pressed',String(enabled));$('manor-effects').textContent=`场景动画：${enabled?'开':'关'}`;manor?.setEffects(enabled);});
+if(typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){$('manor-effects').setAttribute('aria-pressed','false');$('manor-effects').textContent='场景动画：关';}
+$('manor-dpad').addEventListener('click',event=>{const b=event.target.closest('button[data-manor-direction]');if(b)manor?.move(b.dataset.manorDirection);});
+const params=typeof window.location==='object'?new URLSearchParams(window.location.search):new URLSearchParams();
+if(params.get('embed')==='1')document.body.dataset.embed='true';
+try{const response=await fetch(new URL('./config.json?estate-v2',import.meta.url).href,{cache:'no-store'});if(!response.ok)throw Error('农场配置加载失败。');const config=await response.json();if(config.version!==1||!(config.apiBase===null||typeof config.apiBase==='string'))throw Error('农场配置不正确。');let storage=null;try{storage=window.localStorage;}catch{}client=createFarmClient({base:params.get('demo')==='1'?null:config.apiBase,storage});if(params.get('demo')==='1')client.demo();render();if(params.get('demo')!=='1'&&config.apiBase)await refresh();schedule();}catch(e){$('farm-sync').textContent=e.message+' 未连接共享服务。';$('farm-demo').disabled=true;$('farm-refresh').disabled=true;}

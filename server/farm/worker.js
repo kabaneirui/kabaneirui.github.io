@@ -1,3 +1,4 @@
+import {createWeatherProvider} from './weather.js';
 import {FarmError, createWorld, validateWorld, validateCommand, applyFarmAction, worldView} from '../../assets/farm/world.js';
 import {GitHubArchive} from './github.js';
 
@@ -82,6 +83,7 @@ export class SharedFarm {
     this.clock = dependencies.clock || Date.now;
     this.archive = dependencies.archive || null;
     this.env = env;
+    this.weather = createWeatherProvider(env, dependencies.weather || {});
     this.queue = Promise.resolve();
     this.ready = ctx.blockConcurrencyWhile(async () => {
       this.archive ||= new GitHubArchive(env);
@@ -134,20 +136,20 @@ export class SharedFarm {
   }
   payload(extra = {}) {
     const now = Math.max(this.clock(), this.state.updatedAt);
-    return {state: worldView(this.state, now), serverTime: now, backup: {
+    return {state: worldView(this.state, now, {realWeather:true}), serverTime: now, capabilities:{layout:1,realWeather:1}, backup: {
       status: this.backup.error ? 'error' : this.backup.revision === this.state.revision ? 'synced' : 'pending',
       revision: this.backup.revision, lastAt: this.backup.lastAt,
     }, ...extra};
   }
   async fetch(request) {
     try {
-      return await this.serial(async () => {
+      const response = await this.serial(async () => {
         const path = new URL(request.url).pathname, write = path === '/action';
         if (!['/world', '/action'].includes(path) || request.method !== (write ? 'POST' : 'GET')) throw new FarmError('没有这个农场接口。', 404);
         await this.throttle(request.headers.get('X-Farm-Client'), write);
         if (!write) return json(this.payload());
         const action = await commandBody(request);
-        const result = applyFarmAction(this.state, action, Math.max(this.clock(), this.state.updatedAt));
+        const result = applyFarmAction(this.state, action, Math.max(this.clock(), this.state.updatedAt), {realWeather:true});
         if (!result.replay) {
           // Install the alarm first: if persistence fails, it sees the old state and does no harm.
           // If acknowledgement is lost, the same command ID safely replays from durable storage.
@@ -157,6 +159,7 @@ export class SharedFarm {
         }
         return json(this.payload({message: result.message, replay: result.replay}));
       });
+      const data=await response.json();data.realWeather=await this.weather.get(Math.max(this.clock(),this.state.updatedAt));return json(data,response.status);
     } catch (e) { return errorResponse(e); }
   }
   alarm() {

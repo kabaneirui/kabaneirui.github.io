@@ -1,0 +1,51 @@
+"""Export the self-contained Web game, never the backend, credentials or private saves."""
+from pathlib import Path
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / 'dist' / 'march-rabbit-manor-web.zip'
+LAUNCHER = '''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>三月兔的小庄园 · Web 游戏包</title><link rel="icon" href="assets/arcade/retro-art/favicon.svg" type="image/svg+xml"><style>body{max-width:720px;margin:60px auto;padding:20px;background:#111020;color:#f4edf9;font:16px/1.9 system-ui}img{width:100%;image-rendering:auto}a{display:inline-block;color:#9bdc9c;padding:12px;border:1px solid #795a94;margin:8px}p{color:#c0b3cd}</style><h1>三月兔的小庄园</h1><img src="assets/farm/art/estate/cover-v2.png" alt="像素小庄园"><p>独立 Web 游戏包。请通过本机 HTTP 服务或 HTTPS 网站打开，不要直接双击 HTML。</p><a href="farm/?demo=1">本机试玩 · 不共享</a><a href="farm/">在线共享 · 需配置站点来源</a><p>本机试玩不访问共享后端。部署到新域名后，需要站长在共享后端添加精确的 ALLOWED_ORIGINS；不会自动绕过来源校验。</p></html>'''
+README = '''# 三月兔的小庄园：独立 Web 游戏包
+
+这是可移植的 HTML / Canvas 游戏，不是桌面安装包或微信小游戏成品。
+仅包含场景、规则、客户端、原创素材与字体、共享布局与天气显示；没有后端、密钥、Git 信息或公共世界快照。
+
+## 本机试玩
+解压后运行 `python3 -m http.server 4173 --bind 127.0.0.1`，在浏览器打开本机服务。
+首页选择「本机试玩」，或访问 `/farm/?demo=1`；明确使用独立浏览器样例存档，不上传 GitHub。
+
+## 部署与嵌入
+将本包部署到 HTTPS 站点，独立入口是 `/farm/`，嵌入入口是 `/farm/?embed=1`。
+在线共享 API 位于 `assets/farm/config.json`，这里只有公共地址，不能放凭证。
+新站点需要站长在后端的 ALLOWED_ORIGINS 添加精确 Origin；本包不授予新来源访问权限。
+如只做独立试玩，可把 apiBase 设置为 null，使用页面里的主动试种按钮。
+
+## 适配其他平台
+estate-map / estate-render / layout 是独立场景、布局与投影代码；manor-map 负责移动；manor-game 封装 Canvas 和浏览器输入。
+world 是纯农场规则；client 与 ui 对接共享状态和操作。
+共享规划需要新版后端；真实天气需要站长在后端指定固定地点。
+迁移时保留规则与画面，替换平台输入、图片载入、页面控件和网络适配。
+仍需遵守目标平台的账户、域名、审核和发布要求；本包不是一键通用安装包。
+'''
+
+def main():
+    files = [ROOT / 'farm' / 'index.html']
+    files += sorted(p for p in (ROOT / 'assets' / 'farm').rglob('*') if p.is_file())
+    files += [ROOT / 'assets' / 'arcade' / 'fonts' / 'fusion-pixel-12px-zh-hans.woff2',
+              ROOT / 'assets' / 'arcade' / 'retro-art' / 'favicon.svg']
+    for path in files:
+        if path.is_symlink() or not path.is_file():
+            raise RuntimeError(f'Unsupported or missing game file: {path.name}')
+        relative = path.relative_to(ROOT)
+        if any(part.startswith('.') or part in ('node_modules', 'server', 'world.json') for part in relative.parts):
+            raise RuntimeError('Refusing to package private or backend data')
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(OUTPUT, 'w', compression=zipfile.ZIP_DEFLATED) as bundle:
+        for path in files:
+            bundle.write(path, path.relative_to(ROOT).as_posix())
+        bundle.writestr('index.html', LAUNCHER)
+        bundle.writestr('README.md', README)
+    print(f'Packaged {len(files)} public game files: {OUTPUT}')
+
+if __name__ == '__main__':
+    main()

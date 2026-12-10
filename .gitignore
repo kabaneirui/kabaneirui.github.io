@@ -1,0 +1,7 @@
+# Generated portable game bundles (never commit binary exports).
+/dist/
+
+.DS_Store
+
+# Local Wrangler deployment cache (not public site assets).
+/.wrangler/

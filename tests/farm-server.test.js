@@ -137,3 +137,12 @@ test('GitHub write conflicts and ambiguous replies do not claim successful archi
   for(const status of [409,422,403,429,500]){const g=new GitHubArchive(ghEnv,async()=>new Response('{}',{status}));await assert.rejects(g.write(createWorld(start),null));}
   const g=new GitHubArchive(ghEnv,async()=>new Response('{}'));await assert.rejects(g.write(createWorld(start),null));assert.throws(()=>new GitHubArchive({...ghEnv,GITHUB_TOKEN:null}));
 });
+test('layout upgrades survive durable restart and GitHub archive without changing existing entities',async()=>{
+ const original=createDemoWorld(start),f=await fixture({state:original}),a={id:'server-layout-00000001',type:'move',group:'trees',slot:3,x:512,y:144,by:'兔',expectedRevision:0};
+ const response=await f.post(a),data=await response.json();assert.equal(response.status,200);assert.equal(data.capabilities.layout,1);assert.equal(data.realWeather.status,'unconfigured');assert.equal(data.state.layout.trees[3].x,512);assert.deepEqual(f.storage.data.get('farm').state.trees,original.trees);
+ const again=await fixture({storage:f.storage,archive:f.archive});const replay=await (await again.post(a)).json();assert.equal(replay.replay,true);assert.equal(replay.state.revision,1);assert.equal(replay.state.coins,original.coins);await again.farm.alarm();assert.equal(f.archive.writes[0].state.layout.trees[3].x,512);
+});
+test('simultaneous layout editors conflict rather than overwrite the same world version',async()=>{
+ const f=await fixture(),a={id:'server-layout-00000002',type:'move',group:'trees',slot:3,x:512,y:144,by:'兔',expectedRevision:0};
+ const rs=await Promise.all([f.post(a),f.post({...a,id:'server-layout-00000003',slot:2,x:400,y:152})]);assert.deepEqual(rs.map(r=>r.status),[200,409]);assert.equal(f.storage.data.get('farm').state.layout.trees[3].x,512);assert.equal(f.storage.data.get('farm').state.layout.trees[2].x,384);
+});
