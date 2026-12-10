@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {initCompanion} from '../assets/arcade/pet-companion.js';
+import {store} from '../assets/arcade/store.js';
+const config=JSON.parse(readFileSync(new URL('../assets/arcade/music/embeds.json',import.meta.url),'utf8'));
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+function fixture(t){
+  const keys=['document','window','Image','performance','setTimeout','clearTimeout','requestAnimationFrame','cancelAnimationFrame'];
+  const original=new Map(keys.map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+  t.after(()=>{for(const [key,descriptor] of original){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}});
+  let time=0,timerId=0;const timers=new Map();const setTimer=(fn,delay=0)=>{const key=++timerId;timers.set(key,{fn,at:time+delay});return key;},clearTimer=key=>timers.delete(key);
+  function advance(ms){const end=time+ms;let count=0;while(true){const entry=[...timers.entries()].filter(([,v])=>v.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!entry)break;assert.ok(++count<10000);const [key,v]=entry;time=v.at;timers.delete(key);v.fn();}time=end;}
+  class Events {
+    listeners=new Map();
+    addEventListener(name,fn){if(!this.listeners.has(name))this.listeners.set(name,new Set());this.listeners.get(name).add(fn);}
+    removeEventListener(name,fn){this.listeners.get(name)?.delete(fn);}
+    dispatchEvent(event){for(const fn of [...this.listeners.get(event.type)??[]])fn(event);return true;}
+    fire(name,detail={}){this.dispatchEvent({type:name,target:this,...detail});}
+  }
+  const nodes=new Map();let doc;
+  class Element extends Events {
+    constructor(tag='div'){super();this.tag=tag;this.children=[];this.hidden=false;this.disabled=false;this.style={};this.dataset={};this.attributes={};this.value='';this.textContent='';this.offsetWidth=156;this.offsetHeight=185;const classes=new Set();this.classList={add:(...s)=>s.forEach(x=>classes.add(x)),remove:(...s)=>s.forEach(x=>classes.delete(x)),contains:s=>classes.has(s),toggle:(s,value)=>{if(value??!classes.has(s))classes.add(s);else classes.delete(s);return classes.has(s);}};}
+    setAttribute(k,v){this.attributes[k]=v;}
+    getAttribute(k){return this.attributes[k]??null;}
+    removeAttribute(k){delete this.attributes[k];}
+    replaceChildren(...children){this.children=children;for(const c of children)c.parent=this;}
+    append(...children){this.replaceChildren(...this.children,...children);}
+    querySelector(tag){return this.children.find(c=>c.tag===tag)??this.children.map(c=>c.querySelector(tag)).find(Boolean)??null;}
+    querySelectorAll(){return [];}
+    remove(){if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this);}
+    contains(other){return this===other||this.children.some(c=>c.contains(other));}
+    matches(selector){return selector!==':focus-visible' && selector.split(',').some(s=>s.trim()===this.tag);}
+    focus(){doc.activeElement=this;doc.dispatchEvent({type:'focusin',target:this});}
+    getClientRects(){return [];}
+    getBoundingClientRect(){return {left:Number.parseFloat(this.style.left)||1032,top:Number.parseFloat(this.style.top)||603,width:this.offsetWidth,height:this.offsetHeight};}
+    hasPointerCapture(){return false;}
+    setPointerCapture(){}
+    releasePointerCapture(){}
+  }
+  const node=id=>{if(!nodes.has(id))nodes.set(id,new Element(id.includes('track')?'select':'div'));return nodes.get(id);};
+  class Audio extends Element {
+    constructor(){super('audio');this.currentTime=0;this.duration=0;this.paused=true;}
+    pause(){this.paused=true;this.fire('pause');}
+    load(){}
+    play(){this.paused=false;this.fire('play');return Promise.resolve();}
+    getAttribute(k){return k==='src'?this.src??null:super.getAttribute(k);}
+    removeAttribute(k){if(k==='src')this.src=null;super.removeAttribute(k);}
+  }
+  nodes.set('music-audio',new Audio());
+  for(const id of ['desktop-pet','pet-speech','desktop-pet-menu','pet-music-notes','music-panel','arcade-player'])node(id).hidden=true;
+  node('desktop-pet').replaceChildren(node('pet-touch'),node('desktop-pet-name'));
+  const media=new Events();media.matches=false;
+  const win=new Events();win.innerHeight=800;win.innerWidth=1200;win.matchMedia=()=>media;
+  doc=new Events();doc.getElementById=node;doc.createElement=tag=>new Element(tag);doc.documentElement={clientWidth:1200};doc.body=new Element('body');doc.activeElement=doc.body;doc.hasFocus=()=>true;doc.querySelector=()=>null;doc.querySelectorAll=()=>[];doc.hidden=false;
+  const scEvents=new Map(),calls={play:0,pause:0};const api=()=>({bind:(name,fn)=>scEvents.set(name,fn),unbind:name=>scEvents.delete(name),play:()=>calls.play++,pause:()=>calls.pause++,isPaused:fn=>fn(true)});
+  api.Events={READY:'ready',PLAY:'play',PAUSE:'pause',FINISH:'finish',ERROR:'error'};win.SC={Widget:api};
+  for(const [key,value] of Object.entries({document:doc,window:win,Image:class{},performance:{now:()=>time},setTimeout:setTimer,clearTimeout:clearTimer,requestAnimationFrame:fn=>setTimer(()=>fn(time),16),cancelAnimationFrame:clearTimer}))Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});
+  const oldFetch=globalThis.fetch;t.after(()=>globalThis.fetch=oldFetch);
+  globalThis.fetch=async url=>({ok:true,json:async()=>url.includes('embeds.json')?structuredClone(config):{version:1,tracks:[]}});
+  return {node,doc,win,media,scEvents,calls,advance,timers};
+}
+test('real music UI and companion share confirmed transport, preserve collapse, yield safely and never write a save',async t=>{
+  const s=fixture(t);const before=store.exportText();await import('../assets/arcade/music-ui.js?ui-test');await tick();await tick();
+  const frame=s.node('music-embed-host').querySelector('iframe');assert.ok(frame);assert.match(frame.src,/angrysausage/);assert.equal(s.node('music-strip-icon').dataset.playing,'false');assert.match(s.node('music-strip-state').textContent,/加载中/);
+  s.scEvents.get('ready')();assert.match(s.node('music-strip-state').textContent,/尝试播放/);s.scEvents.get('pause')();assert.match(s.node('music-strip-state').textContent,/点一下播放/);
+  // Playback can arrive before companion initialization; the DOM bootstrap snapshot must not lose it.
+  s.scEvents.get('play')();assert.equal(s.node('music-strip-icon').dataset.playing,'true');const companion=initCompanion({onCare:()=>{},onManage:()=>{}});
+  assert.equal(s.node('desktop-pet').dataset.listening,'true');assert.equal(s.node('pet-music-notes').hidden,false);assert.match(s.node('pet-speech').textContent,/好好听/);
+  s.scEvents.get('pause')();assert.equal(s.node('desktop-pet').dataset.listening,'false');assert.equal(s.node('pet-music-notes').hidden,true);assert.match(s.node('music-strip-state').textContent,/已暂停/);
+  s.node('music-mini-play').fire('click');assert.match(s.node('music-strip-state').textContent,/尝试播放/);assert.equal(s.node('desktop-pet').dataset.listening,'false');s.scEvents.get('play')();
+  const pauseCount=s.calls.pause;s.node('music-toggle').fire('click');s.node('music-close').fire('click');assert.equal(s.node('music-embed-host').querySelector('iframe'),frame);assert.equal(s.calls.pause,pauseCount);assert.match(s.node('music-strip-state').textContent,/播放中/);
+  // Background time does not catch up animations, and returning can resume a single gesture.
+  s.doc.hidden=true;s.doc.fire('visibilitychange');s.advance(30000);assert.equal(s.node('pet-music-notes').hidden,true);s.doc.hidden=false;s.doc.fire('visibilitychange');assert.equal(s.node('desktop-pet').dataset.listening,'true');
+  s.node('pet-touch').fire('pointerdown',{isPrimary:true,button:0,pointerId:1,clientX:1100,clientY:650,preventDefault(){}});assert.equal(s.node('pet-music-notes').hidden,true);
+  s.node('pet-touch').fire('pointerup',{pointerId:1});assert.equal(s.node('desktop-pet').classList.contains('is-dragging'),false);
+  const quiet=store.get();quiet.settings.companion.chatter=false;companion.render(quiet);assert.equal(s.node('pet-music-notes').hidden,true);assert.equal(s.node('pet-speech').hidden,true);companion.render(store.get());
+  s.media.matches=true;s.media.fire('change');assert.equal(s.node('pet-music-notes').hidden,true);s.media.matches=false;s.media.fire('change');
+  s.node('arcade-player').hidden=false;s.doc.fire('arcade:game-change',{detail:{game:'maze',view:'game'}});assert.equal(s.node('pet-music-notes').hidden,true);assert.equal(s.node('music-embed-host').querySelector('iframe'),frame);
+  const latePlay=s.scEvents.get('play');s.doc.fire('arcade:game-change',{detail:{game:'rhythm',view:'game'}});assert.equal(s.node('music-embed-host').children.length,0);assert.equal(s.node('music-strip-icon').dataset.playing,'false');assert.match(s.node('music-strip-state').textContent,/为游戏停止/);
+  latePlay();s.win.fire('pagehide');s.advance(60000);assert.equal(s.node('pet-music-notes').hidden,true);assert.equal(s.node('music-strip-icon').dataset.playing,'false');assert.equal(store.exportText(),before);
+});

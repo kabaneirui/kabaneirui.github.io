@@ -1,10 +1,10 @@
 import './retro-ui.js?retro-v1';
 import './theme-ui.js?retro-v1';
-import './music-ui.js?soundcloud-default-v1';
+import './music-ui.js?music-friend-v1';
 import { createMaze, solveMaze, movePlayer } from './maze.js';
 import { store } from './store.js';
 import { newRoundId, puzzleHash, rewardCompletion } from './save-data.js';
-import './pet-ui.js?persistent-v2';
+import './pet-ui.js?music-friend-v1';
 import './huarong-ui.js';
 import './breakout-ui.js';
 import './mining-ui.js';

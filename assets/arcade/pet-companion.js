@@ -3,6 +3,9 @@ import { GIFTS, MAX_AFFECTION, growthProgress } from './pet-growth.js';
 import { clampPetPoint, petPoint, petRatios, isPetDrag, menuPoint, petOverlaps, planPetWalk, shouldYieldPet } from './companion-geometry.js?lobby-v2';
 import { createDailyLife, dailyAllowed, dailyLine, WALK_FRAMES } from './companion-life.js';
 
+import { createPetMusic } from './pet-music.js?music-friend-v1';
+import { MUSIC_STATE_EVENT } from './music-feedback.js?music-friend-v1';
+
 import { PIXEL_PET_POSES as poses, pixelPetArt as art } from './pixel-pet-art.js';
 
 /** Viewport companion. Autonomous routines never change saved position or pet stats. */
@@ -29,6 +32,9 @@ export function initCompanion({ onCare, onManage }) {
   let walkFrame = null;
   let walking = null;
   let routine = null;
+  let musicCompanion = null;
+  let musicBubble = false;
+  let pageAway = false;
   let lastInteraction = performance.now();
   let busyUntil = 0;
   let gameHovered = false;
@@ -63,7 +69,7 @@ export function initCompanion({ onCare, onManage }) {
     const active = document.activeElement;
     return {
       ...preferences,
-      hidden: document.hidden || !windowFocused,
+      hidden: document.hidden || !windowFocused || pageAway,
       sleeping: pet.sleeping,
       reducedMotion: reducedMotion.matches,
       dragging: !!drag,
@@ -76,6 +82,10 @@ export function initCompanion({ onCare, onManage }) {
       careActive: performance.now() < careUntil,
       idleMs: performance.now() - lastInteraction,
       canWalk: !!walkPlan(),
+      gameView: !game.hidden,
+      yielding: root.classList.contains('is-yielding'),
+      dailyActive: !!routine?.activity(),
+      speechActive: !bubble.hidden && !musicBubble,
     };
   }
   function placeMenu() {
@@ -124,12 +134,14 @@ export function initCompanion({ onCare, onManage }) {
   }
   function interact(delay = 12000) {
     clearGiftEffect();
+    musicCompanion?.interrupt(delay);
     lastInteraction = performance.now();
     routine?.interrupt(delay);
   }
   function syncRoutine() {
     if (document.hidden || !windowFocused || preferences.minimized || pet.sleeping || reducedMotion.matches) routine?.pause();
     else routine?.start();
+    musicCompanion?.sync();
   }
   function layout() {
     queuedLayout = null;
@@ -168,28 +180,32 @@ export function initCompanion({ onCare, onManage }) {
     $('desktop-pet-name').setAttribute('aria-expanded', 'true');
     placeMenu();
     $('desktop-pet-close').focus({ preventScroll: true });
+    musicCompanion?.sync();
   }
   function patchPreferences(patch) {
     store.update((save) => { Object.assign(save.settings.companion, patch); }, 'pet-preferences');
   }
   function summon() { patchPreferences({ minimized: false }); openMenu(); }
-  function say(message, pose = null, { ambient = false } = {}) {
+  function say(message, pose = null, { ambient = false, music = false } = {}) {
     if (!ambient) interact();
     clearTimeout(bubbleTimer);
+    musicBubble = music;
     bubble.textContent = message;
     $('desktop-pet-message').textContent = message;
     bubble.hidden = opened || preferences.minimized || (ambient && !preferences.chatter);
     paintPoint(point);
-    bubbleTimer = setTimeout(() => { bubble.hidden = true; }, 6000);
+    bubbleTimer = setTimeout(() => { bubble.hidden = true; musicBubble = false; musicCompanion?.sync(); }, 6000);
     if (pose) {
       clearTimeout(poseTimer);
       const duration = pose === 'wash' || pose === 'feed' ? 3500 : 2200;
       careUntil = performance.now() + duration;
       setPose(pet.sleeping ? 'sleep' : pose);
+      musicCompanion?.sync();
       if (!pet.sleeping && pet.growth.equipped.reaction === 'hearts') giftEffect('is-gift-reacting');
       poseTimer = setTimeout(() => {
         poseTimer = null; careUntil = 0;
         if (!drag && !routine?.activity()) setPose(pet.sleeping ? 'sleep' : 'idle');
+        musicCompanion?.sync();
       }, duration);
     }
   }
@@ -281,6 +297,7 @@ export function initCompanion({ onCare, onManage }) {
       busy, opened, dragging: !!drag, minimized: preferences.minimized, controls,
       game: { left: rect.left - screen.offsetLeft, top: rect.top - screen.offsetTop, width: rect.width, height: rect.height },
     }));
+    musicCompanion?.sync();
     if (busyUntil > performance.now()) quietTimer = setTimeout(updateYield, busyUntil - performance.now() + 10);
   }
   function beginDaily(kind, { duration, speak }) {
@@ -307,7 +324,18 @@ export function initCompanion({ onCare, onManage }) {
     }
     walkFrame = requestAnimationFrame(step);
   }
-  routine = createDailyLife({ getContext: context, onAction: beginDaily, onStop: stopDaily });
+  routine = createDailyLife({ getContext: () => ({...context(), careActive: performance.now() < careUntil || musicCompanion?.active()}), onAction: beginDaily, onStop: stopDaily });
+  musicCompanion = createPetMusic({getContext:context, onStart({speak, duration}) {
+    routine.interrupt(duration + 7000);
+    root.dataset.listening = 'true';
+    $('pet-music-notes').hidden = false;
+    if (speak) say('这首好好听，陪你一起听一会儿。', null, {ambient:true, music:true});
+  }, onStop() {
+    root.dataset.listening = 'false';
+    $('pet-music-notes').hidden = true;
+    if (musicBubble) { clearTimeout(bubbleTimer); bubble.hidden = true; musicBubble = false; }
+  }});
+  document.addEventListener(MUSIC_STATE_EVENT, event => musicCompanion.setPlayback(event.detail));
 
   touch.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0) return;
@@ -388,7 +416,7 @@ export function initCompanion({ onCare, onManage }) {
   for (const button of menu.querySelectorAll('[data-care]')) button.addEventListener('click', () => onCare(button.dataset.care));
   for (const button of menu.querySelectorAll('[data-pet-manage]')) button.addEventListener('click', () => { closeMenu(); onManage(button.dataset.petManage); });
   root.addEventListener('pointerenter', () => { hovered = true; interact(); });
-  root.addEventListener('pointerleave', () => { hovered = false; });
+  root.addEventListener('pointerleave', () => { hovered = false; musicCompanion.sync(); });
   document.addEventListener('pointerdown', (event) => {
     if (opened && !root.contains(event.target) && !menu.contains(event.target)) closeMenu();
     if (root.contains(event.target) || menu.contains(event.target)) return;
@@ -424,8 +452,10 @@ export function initCompanion({ onCare, onManage }) {
   window.visualViewport?.addEventListener('scroll', queueLayout);
   window.addEventListener('blur', () => { windowFocused = false; heldPointer = null; gameHovered = false; routine.pause(); clearGiftEffect(); updateYield(); });
   window.addEventListener('focus', () => { windowFocused = true; syncRoutine(); });
-  window.addEventListener('pagehide', () => { routine.pause(); clearGiftEffect(); clearTimeout(quietTimer); });
-  window.addEventListener('pageshow', () => { windowFocused = document.hasFocus(); syncRoutine(); });
+  window.addEventListener('pagehide', () => { pageAway = true; musicCompanion.setPlayback(null); routine.pause(); clearGiftEffect(); clearTimeout(quietTimer); });
+  window.addEventListener('pageshow', () => { pageAway = false; windowFocused = document.hasFocus(); syncRoutine(); });
   render(store.get()); layout();
+  const initialMusic = $('music-strip-icon').dataset;
+  musicCompanion.setPlayback({source:initialMusic.musicSource, status:initialMusic.musicStatus, playing:initialMusic.playing === 'true'});
   return { render, say, summon, closeMenu, greet, celebrate, playGift, previewReaction };
 }

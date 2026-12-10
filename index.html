@@ -29,12 +29,13 @@
   <link rel="stylesheet" href="/assets/arcade/theme.css?theme-v1">
   <link rel="stylesheet" href="/assets/arcade/retro.css?retro-v1">
   <link rel="stylesheet" href="/assets/arcade/pixel-pet.css?pixel-pet-v1">
+  <link rel="stylesheet" href="/assets/arcade/pet-music.css?music-friend-v1">
   <link rel="stylesheet" href="/assets/arcade/music-embed.css?persistent-v2">
   <link rel="preload" href="/assets/arcade/fonts/fusion-pixel-12px-zh-hans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/assets/arcade/theme-boot.js?retro-v1"></script>
   <!-- Pin the shared save modules together; cached game modules still resolve one store instance. -->
   <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?music-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?music-v1","/assets/arcade/games.js":"/assets/arcade/games.js?music-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?music-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?music-v1","/assets/arcade/brawl.js":"/assets/arcade/brawl.js?practice-v1","/assets/arcade/theme.js":"/assets/arcade/theme.js?retro-v1","/assets/arcade/music.js":"/assets/arcade/music.js?soundcloud-v1","/assets/arcade/music-embeds.js":"/assets/arcade/music-embeds.js?soundcloud-v1"}}</script>
-  <script type="module" src="/assets/arcade/app.js?soundcloud-default-v1"></script>
+  <script type="module" src="/assets/arcade/app.js?music-friend-v1"></script>
   <title>三月兔的霓虹街机 · 给生活按一下暂停键</title>
 </head>
 <body>
@@ -345,7 +346,7 @@
 
       <div id="music-corner" class="music-shelf">
         <div class="music-strip">
-          <button type="button" id="music-toggle" class="music-toggle" aria-controls="music-panel" aria-expanded="false"><span id="music-strip-icon" class="music-strip-icon" aria-hidden="true">♫</span><span>背景音乐</span><small id="music-strip-state">未播放</small><span aria-hidden="true">⌄</span></button>
+          <button type="button" id="music-toggle" class="music-toggle" aria-controls="music-panel" aria-expanded="false"><span id="music-strip-icon" class="music-strip-icon" aria-hidden="true">♫</span><span>背景音乐</span><small id="music-strip-state" role="status" aria-live="polite" aria-atomic="true">未播放</small><span aria-hidden="true">⌄</span></button>
           <button id="music-open-default" type="button" hidden>打开站长歌单 ▷</button><button id="music-mini-play" type="button" hidden>播放歌单 ▷</button><button id="music-mini-stop" type="button" hidden>停止外部播放器 ■</button><span>♫ SOUNDTRACK FOR YOUR LITTLE BREAK</span>
         </div>
         <section id="music-panel" class="music-panel" aria-labelledby="music-title" hidden>
@@ -451,11 +452,12 @@
     <footer class="site-footer"><span>© <span id="year">2026</span> 三月兔 <span class="footer-dot">·</span> 留一点时间给无用的快乐。</span><div><a href="/blog/">旧笔记</a><span aria-hidden="true">/</span><a href="https://github.com/kabaneirui" target="_blank" rel="noopener noreferrer">GitHub <span class="sr-only">（新窗口）</span></a><a class="back-top" href="#" aria-label="回到顶部">↑</a></div></footer>
   </div>
 
-  <div id="desktop-pet" class="desktop-pet" hidden data-pose="idle" data-size="normal" aria-label="网页桌宠">
+  <div id="desktop-pet" class="desktop-pet" hidden data-listening="false" data-pose="idle" data-size="normal" aria-label="网页桌宠">
     <div id="desktop-pet-surface" class="desktop-pet-surface">
       <p id="pet-speech" class="desktop-pet-bubble" role="status" aria-live="polite" hidden></p>
       <button type="button" id="desktop-pet-minimize" class="desktop-pet-minimize" aria-label="暂时收起桌宠" title="暂时收起">−</button>
       <button type="button" id="pet-touch" class="desktop-pet-touch" aria-label="团团，点击打开照顾菜单，拖动可以换位置" aria-describedby="desktop-pet-instructions" aria-controls="desktop-pet-menu" aria-expanded="false">
+        <span id="pet-music-notes" class="desktop-pet-music-notes" aria-hidden="true" hidden><span>♪</span><span>♫</span></span>
         <span id="room-plant" class="desktop-pet-prop desktop-pet-plant" hidden aria-hidden="true">🌱</span>
         <img id="desktop-pet-image" class="desktop-pet-image" src="/assets/arcade/pixel-pet/idle.webp" width="256" height="256" draggable="false" alt="">
         <span id="pet-scarf" class="desktop-pet-scarf" aria-hidden="true" hidden></span>
