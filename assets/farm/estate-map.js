@@ -11,11 +11,4 @@ export function estateFacing(dx,dy,previous='front-right'){
   const view=Math.abs(y)>epsilon?(y<0?'back':'front'):fallback.split('-')[0];
   return `${view}-${side}`;
 }
-export function animalPose(layout,slot,now,effects=true){
-  const zone=layout.animalZones[slot],r=layout.pastures[zone],phase=effects?now/6500+slot*2.37:slot*2.37;
-  const velocity=p=>({x:(r.width-44)*.42*Math.cos(p),y:(r.height-44)*.42*.71*Math.cos(p*.71+slot)});
-  const v=velocity(phase),earlier=velocity(phase-.02),previous=estateFacing(earlier.x,earlier.y);
-  return {x:r.x+22+(r.width-44)*(.5+.42*Math.sin(phase)),y:r.y+22+(r.height-44)*(.5+.42*Math.sin(phase*.71+slot)),zone,
-    heading:effects?estateFacing(v.x,v.y,previous):'front-right',moving:effects};
-}
 export function targetAnchor(target){return estateProject(target.x+target.width/2,target.y+target.height/2);}

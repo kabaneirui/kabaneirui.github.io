@@ -1,5 +1,6 @@
-import {animalFrame,ANIMAL_FOOT_ANCHOR} from './animal-visual.js?animals-v3';
-import {ESTATE_VIEW,estateProject,animalPose} from './estate-map.js?animals-v3';
+import {animalFrame,ANIMAL_FOOT_ANCHOR} from './animal-visual.js?animal-life-v4';
+import {animalLifePose} from './animal-life.js?animal-life-v4';
+import {ESTATE_VIEW,estateProject} from './estate-map.js?animal-life-v4';
 import {validateLayout,targetsForLayout} from './layout.js';
 const palette={grass:'#a6cc69',grass2:'#afd474',grass3:'#a1c662',road:'#ead4a6',ink:'#466243'};
 function polygon(c,points,fill,stroke){c.beginPath();points.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.stroke();}}
@@ -7,8 +8,8 @@ function tile(c,x,y,w,h,color,line){polygon(c,[estateProject(x,y),estateProject(
 function oval(c,x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();}
 function sprite(c,img,p,width,height){if(img)c.drawImage(img,p.x-width/2,p.y-height,width,height);}
 /** Both views use the same foot anchor; turning cannot jump or move the shadow. */
-export function drawEstateAnimal(c,images,kind,p,size,heading){
-  const frame=animalFrame(kind,heading);if(!frame)return;
+export function drawEstateAnimal(c,images,kind,p,size,heading,action='idle'){
+  const frame=animalFrame(kind,heading,action);if(!frame)return;
   const image=images[frame.key]??images[`${kind}-front`];if(!image)return;
   c.save();c.translate(p.x,p.y);if(frame.flip)c.scale(-1,1);
   c.drawImage(image,-size/2,-size*ANIMAL_FOOT_ANCHOR,size,size);c.restore();
@@ -37,7 +38,15 @@ export function drawEstate(c,{world,walker,selected,images={},time=0,now=0,effec
     if(t.group==='plots'){tile(c,t.x,t.y,t.width,t.height,'#b38b61','#8f714f');tile(c,t.x+2,t.y+2,t.width-4,t.height-4,e?.watered?'#936e53':'#a7825c');for(let n=0;n<3;n++)tile(c,t.x+4,t.y+6+n*9,t.width-8,2,'#815f47');
       if(e)objects.push({depth:t.x+t.y+t.height,draw(){for(const dx of [12,32]){const pos=estateProject(t.x+dx,t.y+25);if(e.progress<.45){oval(c,pos.x-3,pos.y-5,5,3,'#93c766');oval(c,pos.x+3,pos.y-8,5,3,'#68a451');}else sprite(c,images[e.kind],pos,e.ready?27:21,e.ready?32:25);}}});
     }else if(t.group==='trees'){tile(c,t.x+8,t.y+24,t.width-16,t.height-28,'#8fb658');if(e)objects.push({depth:t.x+t.width/2+t.y+t.height,draw(){oval(c,p.x,p.y+5,33,11,'#5c793933');sprite(c,images['apple-tree'],{x:p.x,y:p.y+10},e.grown?84:54,e.grown?98:62);if(e.kind==='peach'){oval(c,p.x-18,p.y-39,5,5,'#f3aa95');oval(c,p.x+16,p.y-47,5,5,'#f3aa95');}}});else{oval(c,p.x,p.y,17,7,'#c6b28a');}}
-    else if(e){const pose=animalPose(layout,t.slot,now,effects),a=estateProject(pose.x,pose.y),size=e.grown?76:54;objects.push({depth:pose.x+pose.y,draw(){oval(c,a.x,a.y+2,e.grown?18:13,e.grown?7:5,'#546f3a28');const bob=pose.moving?Math.sin(time/210+t.slot)*1.2:0;drawEstateAnimal(c,images,e.kind,{x:a.x,y:a.y+bob},size,pose.heading);}});}
+    else if(e){
+      const pose=animalLifePose(layout,t.slot,now,{kind:e.kind,night:!!world?.weather?.night,effects}),a=estateProject(pose.x,pose.y),size=e.grown?76:54;
+      objects.push({depth:pose.x+pose.y,draw(){
+        oval(c,a.x,a.y+2,e.grown?18:13,e.grown?7:5,'#546f3a28');
+        let bob=0;if(effects){if(pose.moving)bob=Math.sin(time/210+t.slot)*1.2;else if(pose.action==='groom')bob=Math.sin(pose.phase*4)*.65;else if(pose.action==='peck')bob=Math.sin(pose.phase*6)*.75;}
+        drawEstateAnimal(c,images,e.kind,{x:a.x,y:a.y+bob},size,pose.heading,pose.action);
+        if(pose.action==='sleep'){c.fillStyle='#fff6d1';c.font='bold 11px system-ui';c.fillText('z',a.x+size*.2,a.y-size*.45-(effects?Math.sin(time/1400+t.slot)*2:0));}
+      }});
+    }
     if(!e&&t.group!=='plots'){c.fillStyle='#edf4d2';c.font='18px system-ui';c.fillText('+',p.x-5,p.y);}
     if(selected?.group===t.group&&selected.slot===t.slot){if(t.group!=='animals')tile(c,t.x-2,t.y-2,t.width+4,t.height+4,'#fff5c622','#fff1be');else oval(c,p.x,p.y,15,7,'#fff3c988');}
     if(e?.ready){c.fillStyle='#fff2b0';c.font='bold 17px system-ui';c.fillText('✦',p.x-7,p.y-28);}

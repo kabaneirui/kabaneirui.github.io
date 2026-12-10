@@ -121,3 +121,18 @@ test('shared animal list and selection use the same new storybook portraits for 
   }
   assert.deepEqual(world,before);assert.equal(f.saved.size,0);assert.equal(f.calls.filter(c=>c.url.endsWith('/action')).length,0);f.win.fire('pagehide');
 });
+
+test('demo-only night preview changes visuals and animal descriptions without saving or sending an action',async t=>{
+  const f=fixture(t,{search:'?demo=1'});await f.load();const before=f.saved.get(FARM_DEMO_KEY),calls=f.calls.length;
+  const button=f.node('manor-demo-night');assert.equal(button.hidden,false);assert.equal(f.doc.body.dataset.night,false);
+  button.fire('click');assert.equal(button.getAttribute('aria-pressed'),'true');assert.equal(button.textContent,'回到白天示例');assert.equal(f.doc.body.dataset.night,true);assert.match(f.node('farm-weather').textContent,/本机夜色预览（非真实天气）/);
+  f.select('animals',0);assert.match(f.node('manor-selected-by').textContent,/正安静休息；成长和礼物照常计时/);
+  assert.equal(f.saved.get(FARM_DEMO_KEY),before);assert.equal(f.calls.length,calls);
+  button.fire('click');assert.equal(button.getAttribute('aria-pressed'),'false');assert.equal(f.doc.body.dataset.night,false);assert.match(f.node('manor-selected-by').textContent,/坐下理毛/);assert.equal(f.saved.get(FARM_DEMO_KEY),before);f.win.fire('pagehide');
+});
+test('shared mode never exposes a night-preview override or substitutes local visual weather',async t=>{
+  const raw=createDemoWorld(start),current={source:'open-meteo',kind:'sunny',temperature:3,night:true,location:'北京',timeZone:'Asia/Shanghai',observedAt:start,fetchedAt:start};
+  const f=fixture(t,{base:'https://farm.example',api:async()=>new Response(JSON.stringify({state:raw,serverTime:start,realWeather:{status:'available',current}}))});await f.load();
+  assert.equal(f.node('manor-demo-night').hidden,true);assert.equal(f.doc.body.dataset.night,true);f.select('animals',0);assert.match(f.node('manor-selected-by').textContent,/安静休息/);
+  const calls=f.calls.length;f.node('manor-demo-night').fire('click');assert.equal(f.doc.body.dataset.night,true);assert.match(f.node('farm-weather').textContent,/北京/);assert.doesNotMatch(f.node('farm-weather').textContent,/预览/);assert.equal(f.calls.length,calls);assert.equal(f.saved.size,0);f.win.fire('pagehide');
+});

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {MANOR_ANIMALS,ANIMAL_FOOT_ANCHOR,animalArtPath,animalFrame} from '../assets/farm/animal-visual.js';
-import {estateFacing,animalPose} from '../assets/farm/estate-map.js';
+import {estateFacing} from '../assets/farm/estate-map.js';
+import {animalLifePose} from '../assets/farm/animal-life.js';
 import {createLayout} from '../assets/farm/layout.js';
 import {createManorWalker,advanceManorWalker} from '../assets/farm/manor-map.js';
 import {drawEstateAnimal,drawEstate} from '../assets/farm/estate-render.js';
@@ -37,11 +38,11 @@ test('free-roaming headings match actual projected motion and visit all four vie
   for(let slot=0;slot<4;slot++){
     const seen=new Set();
     for(let t=0;t<2000;t++){
-      const time=now+t*251,pose=animalPose(layout,slot,time),next=animalPose(layout,slot,time+10),previous=animalPose(layout,slot,time-10),zone=layout.pastures[pose.zone];
+      const time=now+t*251,pose=animalLifePose(layout,slot,time),next=animalLifePose(layout,slot,time+10),previous=animalLifePose(layout,slot,time-10),zone=layout.pastures[pose.zone];
       assert.ok(pose.x>zone.x&&pose.x<zone.x+zone.width&&pose.y>zone.y&&pose.y<zone.y+zone.height);
       const dx=next.x-previous.x,dy=next.y-previous.y,sx=dx-dy,sy=(dx+dy)/2;
-      if(Math.abs(sx)>.0001&&Math.abs(sy)>.0001)assert.equal(pose.heading,estateFacing(dx,dy,pose.heading));
-      seen.add(pose.heading);assert.equal(pose.moving,true);
+      if(pose.moving&&next.moving&&previous.moving&&Math.abs(sx)>.0001&&Math.abs(sy)>.0001)assert.equal(pose.heading,estateFacing(dx,dy,pose.heading));
+      if(pose.moving)seen.add(pose.heading);assert.equal(pose.moving,pose.action==='walk');
     }
     assert.deepEqual([...seen].sort(),[...headings].sort());
   }
@@ -50,8 +51,8 @@ test('free-roaming headings match actual projected motion and visit all four vie
 test('turning is presentation-only and disabling effects freezes autonomous animals at any clock time',()=>{
   const layout=createLayout(),before=structuredClone(layout);
   for(let slot=0;slot<4;slot++){
-    assert.deepEqual(animalPose(layout,slot,now,false),animalPose(layout,slot,now+1e10,false));
-    assert.equal(animalPose(layout,slot,now,false).moving,false);assert.equal(animalPose(layout,slot,now,false).heading,'front-right');
+    assert.deepEqual(animalLifePose(layout,slot,now,{effects:false}),animalLifePose(layout,slot,now+1e10,{effects:false}));
+    assert.equal(animalLifePose(layout,slot,now,{effects:false}).moving,false);assert.equal(animalLifePose(layout,slot,now,{effects:false}).heading,slot%2?'front-left':'front-right');
   }
   assert.deepEqual(layout,before);
 });
@@ -95,5 +96,5 @@ test('the controller loads all six views once and clears pending image callbacks
   const game=mountManorGame(canvas,{now:()=>now});const urls=loaded.map(i=>i.src);
   for(const kind of MANOR_ANIMALS)for(const view of ['front','back'])assert.equal(urls.filter(u=>u.endsWith(`${kind}-${view}-v3.png`)).length,1);
   assert.ok(!urls.some(u=>/\/(rabbit|sheep|chicken)(-v2\.png|\.svg)$/.test(u)));
-  game.update(worldView(createDemoWorld(now),now),null);assert.equal(loaded.length,16);const callback=loaded[0].onload;game.dispose();assert.ok(loaded.every(i=>i.onload===null));const count=c.calls.length;callback();assert.equal(c.calls.length,count);assert.equal(frames.size,0);
+  game.update(worldView(createDemoWorld(now),now),null);assert.equal(loaded.length,22);const callback=loaded[0].onload;game.dispose();assert.ok(loaded.every(i=>i.onload===null));const count=c.calls.length;callback();assert.equal(c.calls.length,count);assert.equal(frames.size,0);
 });

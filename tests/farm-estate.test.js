@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createLayout,validateLayout,targetsForLayout} from '../assets/farm/layout.js';
 import {createWorld,createDemoWorld,applyFarmAction,validateWorld,worldView,HOUR} from '../assets/farm/world.js';
-import {estateProject,estateUnproject,estatePointer,animalPose} from '../assets/farm/estate-map.js';
+import {estateProject,estateUnproject,estatePointer} from '../assets/farm/estate-map.js';
+import {animalLifePose} from '../assets/farm/animal-life.js';
 import {weatherKind,validateRealWeather} from '../assets/farm/weather.js';
 import {createWeatherProvider} from '../server/farm/weather.js';
 const now=Date.UTC(2026,11,10);let seq=0;const command=(type,patch={})=>({id:`estate-test-${String(++seq).padStart(16,'0')}`,type,slot:0,by:'小兔',expectedRevision:0,...patch});
@@ -32,7 +33,7 @@ test('isometric transform is reversible with scaled/scrolling viewport input',()
  assert.equal(estatePointer(0,0,{width:0,height:10}),null);
 });
 test('free-roaming animation remains inside the assigned zone even after a long absence',()=>{
- const l=createLayout();l.animalZones=[1,0,0,1];for(let t=0;t<1000;t++)for(let slot=0;slot<4;slot++){const p=animalPose(l,slot,now+t*345678),r=l.pastures[l.animalZones[slot]];assert.ok(p.x>r.x&&p.x<r.x+r.width&&p.y>r.y&&p.y<r.y+r.height);assert.equal(p.zone,l.animalZones[slot]);}
+ const l=createLayout();l.animalZones=[1,0,0,1];for(let t=0;t<1000;t++)for(let slot=0;slot<4;slot++){const p=animalLifePose(l,slot,now+t*345678),r=l.pastures[l.animalZones[slot]];assert.ok(p.x>r.x&&p.x<r.x+r.width&&p.y>r.y&&p.y<r.y+r.height);assert.equal(p.zone,l.animalZones[slot]);}
 });
 test('real-weather mode never grants simulated rain bonuses or changes real growth duration',()=>{
  const s=createWorld(now);s.plots[0]={id:'estate-carrot-00000001',kind:'carrot',by:'兔',startedAt:now,wateredAt:null};

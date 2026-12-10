@@ -1,4 +1,4 @@
-import {estateFacing} from './estate-map.js?animals-v3';
+import {estateFacing} from './estate-map.js?animal-life-v4';
 /** Presentation-only map. Nothing here can change coins, growth or the shared save. */
 export const MANOR = Object.freeze({width:768,height:512,step:16,speed:112});
 export const MANOR_SPAWN = Object.freeze({x:376,y:472});
