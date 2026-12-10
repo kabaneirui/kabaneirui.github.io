@@ -1,13 +1,19 @@
 {
   "schema": 1,
   "createdAt": 1796902004384,
-  "updatedAt": 1796902004384,
-  "revision": 0,
+  "updatedAt": 1796902221932,
+  "revision": 1,
   "weatherSeed": 271828,
-  "coins": 120,
+  "coins": 118,
   "harvests": 0,
   "plots": [
-    null,
+    {
+      "id": "89659cdc-58fd-4308-9d0a-c53871db94cd",
+      "kind": "carrot",
+      "startedAt": 1796902221932,
+      "by": "小站园丁",
+      "wateredAt": null
+    },
     null,
     null,
     null,
@@ -32,6 +38,18 @@
     null,
     null
   ],
-  "journal": [],
-  "receipts": []
+  "journal": [
+    {
+      "at": 1796902221932,
+      "by": "小站园丁",
+      "text": "在 1 号地种下胡萝卜"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "89659cdc-58fd-4308-9d0a-c53871db94cd",
+      "key": "[\"plant\",0,\"carrot\",\"小站园丁\"]",
+      "revision": 1
+    }
+  ]
 }
