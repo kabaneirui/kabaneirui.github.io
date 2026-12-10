@@ -1,3 +1,4 @@
+import { captureJournal } from './journal.js';
 import { createSave, validateSave, parseBackup } from './save-data.js';
 export const STORAGE_KEY = 'march-rabbit:save:v1';
 
@@ -45,8 +46,11 @@ export function createStore(storage = null, initialNow = Date.now()) {
       if (restoring) return;
       const next = structuredClone(state);
       mutator(next);
-      next.updatedAt = Math.max(Date.now(), next.createdAt);
-      state = validateSave(next);
+      const now = Math.max(Date.now(), next.createdAt);
+      next.updatedAt = Math.max(now, state.updatedAt);
+      const validated = validateSave(next);
+      validated.journal = captureJournal(state, validated, now);
+      state = validateSave(validated);
       dirty = true;
       publish(reason);
       clearTimeout(timer);
@@ -56,7 +60,7 @@ export function createStore(storage = null, initialNow = Date.now()) {
     exportText() { flush(); return JSON.stringify(state, null, 2); },
     replace(raw) {
       const next = validateSave(raw);
-      next.updatedAt = Math.max(Date.now(), next.createdAt);
+      next.updatedAt = Math.max(Date.now(), next.createdAt, next.updatedAt);
       // Commit to disk before replacing the live state. A failed import is atomic.
       try { write(next); } catch { throw new Error('浏览器无法写入存档，导入未生效，当前进度没有改变。'); }
       clearTimeout(timer);

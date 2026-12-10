@@ -57,3 +57,10 @@ export function planPetWalk(point, viewport, pet, obstacles = [], direction = -1
   }
   return null;
 }
+
+/** New lobby controls must also work on the first tap, before any game has focus. */
+export function shouldYieldPet(point, pet, { busy = false, game = null, controls = [], opened = false, dragging = false, minimized = false } = {}) {
+  if (opened || dragging || minimized) return false;
+  const valid = rect => rect && rect.width > 0 && rect.height > 0;
+  return controls.some(rect => valid(rect) && petOverlaps(point, pet, rect)) || Boolean(busy && valid(game) && petOverlaps(point, pet, game));
+}

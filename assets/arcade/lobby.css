@@ -1,0 +1,55 @@
+/* A postcard entrance, not another game: every card opens the existing saved cabinet. */
+[hidden] { display:none!important; }
+.hero.is-lobby { display:block; padding:42px 0 34px; }
+.hero.is-lobby .hero-copy { display:none; }
+.arcade-lobby { min-width:0; }
+.hero:not(.is-lobby) > .arcade-lobby { display:none; }
+.lobby-intro { display:grid; grid-template-columns:1fr 340px; align-items:center; gap:40px; padding:0 20px 42px; }
+.lobby-intro .open-label { margin-bottom:22px; letter-spacing:1.5px; }
+.lobby-intro h1 { font-size:clamp(42px,5vw,62px); line-height:1.27; margin:0 0 20px; }
+.lobby-intro h1 .title-pause { text-decoration:underline; text-decoration-thickness:4px; text-underline-offset:8px; }
+.lobby-intro p { color:#687d6d; font-size:13px; line-height:1.9; margin:0; }
+.lobby-intro-links { display:flex; flex-wrap:wrap; gap:22px; margin-top:20px; font-size:12px; color:#708364; }
+.lobby-intro-links a { padding:9px 0; text-decoration:underline; text-underline-offset:5px; }
+.lobby-postcard { position:relative; background:#e8ecdd; border:1px solid #c4cfb6; border-radius:16px; padding:32px 28px 18px; transform:rotate(3deg); box-shadow:7px 7px 0 #dfd8e5; min-height:275px; }
+.lobby-postcard img { display:block; width:185px; height:185px; object-fit:contain; margin:auto; }
+.postcard-stamp { position:absolute; top:20px; left:23px; font:9px var(--mono); color:#829172; letter-spacing:1px; }
+.postcard-note { position:absolute; right:18px; bottom:21px; font-size:10px; line-height:1.7; color:#6c8066; transform:rotate(-5deg); }
+.postcard-star { position:absolute; top:42px; right:26px; font-size:35px; color:#b8a1c0; }
+.lobby-continue { display:flex; align-items:center; justify-content:space-between; gap:18px; margin:8px 0 30px; padding:18px 23px; border:1px dashed #aaba96; background:#edf0e4; border-radius:11px; }
+.lobby-continue span { font-size:10px; color:#7f8c72; }
+.lobby-continue h2 { font-size:19px; margin:6px 0; }
+.lobby-continue p { font-size:11px; color:#6d7d62; margin:0; line-height:1.7; }
+.lobby-continue button { flex-shrink:0; border:1px solid #214c3d; border-radius:7px; background:#214c3d; color:#fffaf0; padding:13px 18px; min-height:44px; font-size:12px; }
+.lobby-continue button span { color:inherit; font-size:15px; margin-left:9px; }
+.lobby-shelf-heading { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:20px; }
+.lobby-shelf-heading h2 { font-size:25px; margin:8px 0 0; letter-spacing:-.6px; }
+.lobby-shelf-heading button { background:#faf7ee; border:1px solid #c7cdbb; border-radius:8px; min-height:44px; padding:10px 14px; font-size:11px; }
+.lobby-shelf-heading button span { margin-left:8px; }
+.lobby-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+.lobby-card { border:1px solid #c8cfbb; border-radius:13px; padding:9px; background:#fffdf5; min-width:0; box-shadow:3px 4px 0 #e4e5d9; }
+.lobby-cover { position:relative; }
+.lobby-cover img { display:block; width:100%; height:auto; aspect-ratio:7 / 4; border-radius:8px; }
+.lobby-number { position:absolute; top:9px; left:10px; font:9px var(--mono); background:#fffdf1d9; padding:4px 6px; border-radius:4px; color:#77856c; }
+.lobby-completed { position:absolute; bottom:8px; right:8px; font-size:9px; padding:4px 6px; background:#fffdf0ed; border-radius:5px; color:#738369; }
+.lobby-card-copy { padding:13px 7px 5px; }
+.lobby-tags { display:flex; flex-wrap:wrap; gap:5px; font-size:9px; color:#73826b; }
+.lobby-tags span { padding:3px 6px; background:#eef0e5; border-radius:4px; }
+.lobby-card h3 { font-size:20px; letter-spacing:-.5px; margin:11px 0 7px; }
+.lobby-description { font-size:11px; line-height:1.8; margin:0 0 14px; color:#7c8974; min-height:20px; }
+.lobby-progress { color:#627758; background:#f1f2e8; padding:7px 8px; border-radius:5px; font-size:10px; line-height:1.6; min-height:31px; margin:0 0 7px; }
+.has-progress .lobby-progress { background:#e8efdc; }
+.lobby-record { font-size:10px; color:#8b947e; margin:0 0 12px; line-height:1.7; }
+.lobby-card button { border:1px solid #c8d0bb; border-radius:6px; padding:11px 12px; background:#e8eddd; font-size:11px; min-height:44px; width:100%; text-align:left; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.lobby-card button:hover { background:#dce6d0; }
+.lobby-lavender button { background:#e9e2f0; }.lobby-peach button,.lobby-sand button { background:#efe3cf; }.lobby-pink button { background:#eee1e8; }
+.lobby-note { font-size:10px; color:#88947e; line-height:1.8; margin:19px 0 0; }
+.player-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:11px; }
+.player-toolbar button { min-height:44px; padding:8px 11px; border:1px solid #c6cfbb; border-radius:6px; background:#f7f5ea; font-size:10px; }
+.player-toolbar > span { font-size:9px; color:#859276; }
+.player-toolbar #player-focus { border:0; font-size:9px; }
+@media(min-width:801px) { .hero.player-wide { grid-template-columns:1fr; } .player-wide .hero-copy { display:none; } .hero.player-wide .arcade-wrap { max-width:760px; } }
+@media(max-width:1050px) { .lobby-intro { grid-template-columns:1fr 265px; gap:25px; padding-left:0; padding-right:8px; }.lobby-postcard { min-height:250px; }.lobby-postcard img { width:170px; height:170px; }.lobby-cards { gap:15px; }.lobby-card h3 { font-size:18px; }.lobby-description { min-height:39px; } }
+@media(max-width:800px) { .nav-journal { display:none; }.hero.is-lobby { padding-top:28px; }.lobby-intro { grid-template-columns:1fr 185px; gap:15px; padding-bottom:30px; }.lobby-intro h1 { font-size:43px; }.lobby-intro .open-label { font-size:9px; letter-spacing:1px; }.lobby-postcard { min-height:210px; padding:28px 10px 18px; }.lobby-postcard img { width:140px; height:140px; }.postcard-stamp { font-size:6px; left:13px; }.postcard-note { font-size:8px; bottom:11px; }.postcard-star { font-size:27px; top:28px; }.lobby-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }.lobby-shelf-heading h2 { font-size:22px; }.player-toolbar #player-focus { display:none; } }
+@media(max-width:550px) { .lobby-intro { grid-template-columns:1fr; padding-bottom:23px; }.lobby-postcard { display:none; }.lobby-intro .open-label { margin-bottom:17px; }.lobby-intro h1 { font-size:44px; }.lobby-intro p { font-size:12px; }.lobby-intro-links { margin-top:10px; gap:20px; font-size:11px; }.lobby-continue { align-items:stretch; flex-direction:column; padding:15px; gap:12px; margin-bottom:24px; }.lobby-continue button { align-self:flex-start; }.lobby-shelf-heading { align-items:flex-start; flex-direction:column; gap:12px; }.lobby-shelf-heading h2 { font-size:23px; }.lobby-card { padding:6px; }.lobby-cards { gap:11px; }.lobby-card-copy { padding:10px 3px 3px; }.lobby-card h3 { font-size:16px; }.lobby-tags { font-size:8px; gap:3px; }.lobby-tags span { padding:3px 4px; }.lobby-description { font-size:10px; line-height:1.7; min-height:34px; margin-bottom:10px; }.lobby-progress { font-size:9px; padding:6px; min-height:41px; }.lobby-record { font-size:9px; min-height:30px; margin-bottom:8px; }.lobby-card button { font-size:10px; padding:10px 8px; }.lobby-completed { font-size:8px; bottom:5px; right:5px; }.lobby-number { top:5px; left:5px; font-size:8px; }.lobby-note { font-size:9px; } }
+@media(max-width:360px) { .lobby-intro h1 { font-size:38px; letter-spacing:-2px; }.lobby-card h3 { font-size:14px; }.lobby-card button { font-size:9px; padding:9px 6px; }.lobby-progress { min-height:51px; }.lobby-tags span { font-size:7px; }.lobby-completed { font-size:7px; } }

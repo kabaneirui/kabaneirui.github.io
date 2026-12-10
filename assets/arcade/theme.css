@@ -1,0 +1,155 @@
+/* Shared day/night controls. No image or canvas inversion: game colors keep their meaning. */
+.site-header { display:grid; grid-template-columns:auto 1fr auto; gap:24px; }
+.site-header nav { justify-self:end; gap:24px; }
+.theme-control { display:flex; align-items:center; gap:5px; padding-left:8px; border:1px solid var(--line); border-radius:9px; background:var(--white); color:var(--ink); }
+#theme-icon { font-size:20px; width:20px; text-align:center; line-height:1; }
+#theme-preference { width:104px; min-height:44px; padding:8px 5px; border:0; border-radius:9px; background:transparent; color:inherit; font-size:11px; cursor:pointer; }
+#theme-preference option { background:var(--white); color:var(--ink); }
+.theme-control:focus-within { outline:3px solid #965b39; outline-offset:3px; }
+#theme-preference:focus-visible { outline:none; }
+@media(max-width:1050px) {
+  .site-header { grid-template-columns:1fr auto; height:auto; min-height:100px; padding:17px 0 11px; gap:7px 12px; }
+  .site-header nav { grid-row:2; grid-column:1 / -1; justify-self:start; flex-wrap:wrap; gap:8px 24px; }
+  .site-header nav a { min-height:44px; padding:8px 0; line-height:28px; }
+  .theme-control { grid-column:2; grid-row:1; }
+}
+@media(max-width:420px) {
+  .site-header { gap:5px 7px; padding-top:13px; }
+  .site-header nav { gap:5px 18px; }
+  .theme-control { padding-left:5px; gap:2px; }
+  #theme-preference { width:87px; font-size:10px; padding-left:2px; }
+  #theme-icon { width:17px; font-size:18px; }
+}
+
+html[data-theme="night"] {
+  --paper:#18251f; --ink:#e8eee2; --muted:#b1bfad; --white:#223329;
+  --green:#334a38; --lavender:#363544; --line:#50624f; --orange:#efb78f;
+  --night-raised:#2b3e31; --night-hover:#3b5140;
+  --night-lilac:#443b51; --night-sand:#483e30;
+  --night-accent:#c4dbb3; --night-plum:#d8c2e4; --night-warm:#edc69e;
+  --night-action:#b8d5a1; --night-action-ink:#18251f;
+  color-scheme:dark;
+}
+html[data-theme="night"] ::selection { background:#b8d5a1; color:#18251f; }
+html[data-theme="night"] :is(a,button,select,input,textarea,summary,canvas):focus-visible { outline-color:#ffd699; }
+html[data-theme="night"] .theme-control:focus-within { outline-color:#ffd699; }
+html[data-theme="night"] :is(.site-header a:hover,.text-link:hover,.title-pause,.tiny-star,.pet-hero-link,.lobby-intro-links) { color:var(--night-accent); }
+html[data-theme="night"] :is(.hero-description,.hero-footnote,.scribble,.section-eyebrow,.how-number,.how-item p,.about-copy p,.site-footer,.archive-note-top,.archive-note p,.lobby-intro p,.postcard-stamp,.postcard-note,.lobby-continue span,.lobby-continue p,.lobby-tags,.lobby-description,.lobby-record,.lobby-note,.player-toolbar > span) { color:var(--muted); }
+html[data-theme="night"] .status-dot { background:var(--night-accent); }
+html[data-theme="night"] :is(.archive-note,.lobby-postcard) { background:var(--night-raised); border-color:var(--line); box-shadow:5px 6px 0 #101b16; }
+html[data-theme="night"] .archive-note a { border-color:var(--line); }
+html[data-theme="night"] .note-corner { background:linear-gradient(45deg,var(--line) 50%,var(--paper) 50%); }
+html[data-theme="night"] .postcard-star { color:var(--night-plum); }
+html[data-theme="night"] .lobby-continue { background:var(--white); border-color:#849875; }
+html[data-theme="night"] .lobby-card { background:var(--white); border-color:var(--line); box-shadow:3px 4px 0 #101b16; }
+html[data-theme="night"] :is(.lobby-number,.lobby-completed) { background:#223329f2; color:var(--ink); }
+html[data-theme="night"] :is(.lobby-tags span,.lobby-progress) { background:var(--night-raised); color:var(--muted); }
+html[data-theme="night"] .has-progress .lobby-progress { background:var(--green); color:var(--night-accent); }
+
+/* Reusable surfaces and primary/secondary actions, including modal and pet controls. */
+html[data-theme="night"] :is(.lobby-card button,.lobby-shelf-heading button,.player-toolbar button,.shuffle-button,.dpad button,.huarong-controls button,.breakout-controls button,.mining-fire,.linkup-tools button,.linkup-overlay button,.coop-overlay button,.coop-pad button,.journal-filters button,.journal-pagination button,.journal-postcard-button,#postcard-retry,#postcard-close,.pet-name-form button,.pet-care-buttons button,.pet-shop button,.backup-buttons button,.backup-text-buttons button,.save-dialog-buttons button,.companion-summon,.companion-preferences button,.companion-daily-settings > button,.desktop-pet-actions button,.desktop-daily-controls button,.desktop-pet-menu-heading > button,.collection-card button,.collection-play-actions button,.desktop-pet-play-gift) {
+  background:var(--night-raised); color:var(--ink); border-color:var(--line);
+}
+html[data-theme="night"] :is(.lobby-lavender button,.lobby-pink button,.collection-play-actions button,.desktop-pet-play-gift,.desktop-daily-controls button[aria-pressed="false"]) { background:var(--night-lilac); color:var(--night-plum); }
+html[data-theme="night"] :is(.lobby-peach button,.lobby-sand button,.mining-fire) { background:var(--night-sand); color:var(--night-warm); }
+html[data-theme="night"] :is(.lobby-card button,.lobby-shelf-heading button,.player-toolbar button,.shuffle-button,.dpad button,.huarong-controls button,.breakout-controls button,.mining-fire,.linkup-tools button,.linkup-overlay button,.coop-overlay button,.coop-pad button,.journal-filters button,.journal-pagination button,.journal-postcard-button,#postcard-retry,#postcard-close,.pet-name-form button,.pet-care-buttons button,.pet-shop button,.backup-text-buttons button,.save-dialog-buttons button,.companion-summon,.companion-preferences button,.companion-daily-settings > button,.desktop-pet-actions button,.desktop-daily-controls button,.collection-card button,.collection-play-actions button,.desktop-pet-play-gift):is(:hover,:active):not(:disabled) { background:var(--night-hover); color:var(--ink); border-color:#95ad88; }
+html[data-theme="night"] :is(.primary-link,.start-button,.lobby-continue button,.postcard-download,#save-import-confirm,.backup-buttons button:first-child,.game-choice.is-active,#choose-linkup.is-active,#choose-coop.is-active) { background:var(--night-action); color:var(--night-action-ink); border-color:var(--night-action); }
+html[data-theme="night"] :is(.primary-link,.start-button,.lobby-continue button,.postcard-download,#save-import-confirm,.backup-buttons button:first-child):hover:not(:disabled) { background:#d0e4bf; color:var(--night-action-ink); }
+html[data-theme="night"] .lobby-continue button span { color:inherit; }
+html[data-theme="night"] :is(.pet-name-form input,.backup-text-details textarea,.companion-preferences select,.companion-daily-settings select,.huarong-level-row select,.linkup-level-row select,.coop-level-row select,.cabinet-bottom select) { background:var(--white); color:var(--ink); border-color:var(--line); }
+html[data-theme="night"] input { accent-color:var(--night-accent); }
+
+/* Cabinets: dim frames/overlays; the three illustrated canvas scenes keep their original palette. */
+html[data-theme="night"] .cabinet { background:var(--lavender); border-color:var(--line); box-shadow:5px 6px 0 #101b16; }
+html[data-theme="night"] :is(.huarong-cabinet,.coop-cabinet) { background:#2d4031; }
+html[data-theme="night"] .mining-cabinet { background:var(--night-sand); }
+html[data-theme="night"] .linkup-cabinet { background:#423644; }
+html[data-theme="night"] .game-choice { border-color:var(--line); }
+html[data-theme="night"] .game-tabs { background:#292835; }
+html[data-theme="night"] .mode-button { color:var(--muted); }
+html[data-theme="night"] .mode-button.is-active { background:var(--night-raised); color:var(--ink); }
+html[data-theme="night"] :is(.screen-bezel,.breakout-screen,.mining-screen,.linkup-screen,.coop-screen) { background:var(--paper); border-color:var(--line); }
+html[data-theme="night"] :is(.screen-toolbar,.screen-bottom,.game-stats,.game-status,.cabinet-bottom,.dpad span,.huarong-exit,.breakout-scoreboard,.mining-scoreboard,.linkup-scoreboard,.coop-scoreboard,.linkup-level-row,.coop-level-row,.coop-help,#coop-expand,.linkup-tools button span) { color:var(--muted); }
+html[data-theme="night"] :is(.breakout-scoreboard strong,.mining-scoreboard strong,.linkup-scoreboard strong,.coop-scoreboard strong,.linkup-cabinet .game-heading h2) { color:var(--ink); }
+html[data-theme="night"] .game-status.success { color:var(--night-accent); }
+html[data-theme="night"] :is(.game-status.error,.backup-message.is-error,.save-warning,.journal-postcard-status) { color:#ffbe9c; }
+html[data-theme="night"] :is(.breakout-heading-ball,.linkup-heading-pair) { color:var(--night-plum); }
+html[data-theme="night"] .huarong-heading-seal { color:var(--night-warm); border-color:var(--night-warm); }
+html[data-theme="night"] :is(.breakout-stage,.mining-stage,.linkup-stage,.coop-stage) { border-color:var(--line); background:var(--white); }
+html[data-theme="night"] :is(.breakout-overlay,.mining-overlay,.linkup-overlay,.coop-overlay) { background:#18251ff2; border-color:var(--line); box-shadow:0 4px 20px #0003; }
+html[data-theme="night"] :is(.breakout-overlay h3,.mining-overlay h3,.linkup-overlay h3,.coop-overlay h3) { color:var(--ink); }
+html[data-theme="night"] :is(.breakout-overlay > span,.mining-overlay > span,.linkup-overlay > span,.coop-overlay > span,.breakout-overlay p,.mining-overlay p,.linkup-overlay p,.coop-overlay p) { color:var(--muted); }
+html[data-theme="night"] .mining-timer { background:#665a43; }
+html[data-theme="night"] .mining-timer-fill { background:var(--night-accent); }
+html[data-theme="night"] .mining-timer.is-low .mining-timer-fill { background:#efb78f; }
+html[data-theme="night"] :is(.coop-moon,.coop-heading-duo) { color:#b4d7ef; }
+html[data-theme="night"] .coop-star { color:#efc891; }
+html[data-theme="night"] .coop-heading-duo > span { color:var(--night-accent); }
+html[data-theme="night"] .coop-pad { background:var(--white); border-color:var(--line); }
+html[data-theme="night"] .coop-moon button { background:#2f414b; color:#b4d7ef; }
+html[data-theme="night"] .coop-star button { background:var(--night-sand); color:#efc891; }
+html[data-theme="night"] .coop-moon button.is-held { background:#50697c; color:#fff; border-color:#b4d7ef; }
+html[data-theme="night"] .coop-star button.is-held { background:#725737; color:#fff; border-color:#efc891; }
+html[data-theme="night"] .maze-board,html[data-theme="night"] .maze-cell { background:#233529; }
+html[data-theme="night"] :is(.maze-cell.wall,.legend-wall) { background:#719578; }
+html[data-theme="night"] .maze-cell:not(.wall):hover { background:#405b42; }
+html[data-theme="night"] .maze-cell.visited:not(.wall) { background:#304a35; }
+html[data-theme="night"] :is(.maze-cell.trail:not(.wall),.legend-path) { background:#4a6441; }
+html[data-theme="night"] .maze-cell.trail:not(.wall)::after { background:var(--night-accent); }
+html[data-theme="night"] .maze-cell.player { background:#536b44; }
+html[data-theme="night"] .maze-cell.goal { background:#6b5136; }
+html[data-theme="night"] .huarong-board { background:#18281e; border-color:var(--line); }
+html[data-theme="night"] .huarong-piece { background:#40593f; color:var(--ink); border-color:#819478; }
+html[data-theme="night"] .piece-cao { background:#72533e; }
+html[data-theme="night"] .piece-soldier { background:#3e4944; }
+html[data-theme="night"] .huarong-piece.is-selected { border-color:var(--night-accent); box-shadow:inset 0 0 0 1px #18251f; }
+html[data-theme="night"] .huarong-piece.is-hint::after { background:var(--night-action); color:var(--night-action-ink); }
+html[data-theme="night"] .huarong-exit { border-color:var(--line); }
+html[data-theme="night"] .linkup-tile { background:#344a3c; border-color:#7f9073; box-shadow:0 2px 0 #18251f; }
+html[data-theme="night"] .linkup-tile:not(:disabled):hover { background:#4a5752; border-color:var(--night-plum); }
+html[data-theme="night"] .linkup-tile.is-selected { background:#594b63; border-color:var(--night-plum); box-shadow:0 0 0 2px var(--night-plum); }
+html[data-theme="night"] .linkup-tile.is-hint { background:#4a6441; border-color:var(--night-accent); box-shadow:0 0 0 2px var(--night-accent); }
+html[data-theme="night"] .linkup-line polyline { stroke:var(--night-accent); filter:none; }
+
+/* Notebook and postcard chrome. Exported artwork deliberately remains a cream-colored keepsake. */
+html[data-theme="night"] .travel-journal { background:#2d3026; border-color:#66664f; box-shadow:5px 6px 0 #101b16; }
+html[data-theme="night"] .journal-entry { background:repeating-linear-gradient(#242e25 0px,#242e25 28px,#364132 29px,#242e25 30px); border-color:#50624f; }
+html[data-theme="night"] :is(.journal-heading p,.journal-binding,#journal-count,.journal-date,.journal-entry p,.journal-pagination p,.journal-privacy,.postcard-caption,.postcard-status,.postcard-actions > span,.postcard-privacy) { color:var(--muted); }
+html[data-theme="night"] .journal-entry-tag { background:var(--green); color:var(--night-accent); }
+html[data-theme="night"] .journal-collection .journal-entry-tag { background:var(--night-lilac); color:var(--night-plum); }
+html[data-theme="night"] .journal-company .journal-entry-tag { background:var(--night-sand); color:var(--night-warm); }
+html[data-theme="night"] .journal-filters button[aria-pressed="true"] { background:var(--green); color:var(--night-accent); border-color:#95ad88; box-shadow:inset 0 -2px 0 #95ad88; }
+html[data-theme="night"] .journal-empty { color:var(--muted); background:var(--white); border-color:var(--line); }
+html[data-theme="night"] :is(.postcard-dialog,.save-dialog) { background:var(--paper); color:var(--ink); border-color:var(--line); }
+html[data-theme="night"] :is(.postcard-dialog,.save-dialog)::backdrop { background:#080f0bcc; }
+html[data-theme="night"] .postcard-preview-frame { background:var(--white); border-color:var(--line); }
+
+/* Pet handbook, pocket menu, collectibles and safe backup forms. Original rabbit assets are untouched. */
+html[data-theme="night"] .companion-guide { background:linear-gradient(140deg,#2b3e31,#26332b); border-color:var(--line); }
+html[data-theme="night"] :is(.pet-section-heading p,.pet-wallet,.pet-tabs button,.pet-name-form label,.pet-meters label,.pet-small-note,.pet-shop small,.backup-text-details,.passport-heading > span,.pet-best-records,.save-dialog > p,.companion-guide-top,.companion-identity p,.companion-guide > p,.companion-guide-tips,.companion-guide-tips span,.companion-preferences,.companion-daily-settings legend,.companion-daily-settings > label,.companion-daily-settings p,.affection-summary > div,.affection-summary p,.collection-card p,.collection-rules,.collection-rules summary,.desktop-pet-menu-heading .section-eyebrow,.desktop-pet-menu-meta,.desktop-pet-meters label,.desktop-pet-message,.desktop-pet-menu-note) { color:var(--muted); }
+html[data-theme="night"] :is(.passport-heading strong,.pet-best-records strong,.desktop-pet-menu-meta strong,.pet-tabs button[aria-selected="true"]) { color:var(--ink); }
+html[data-theme="night"] .pet-tabs button[aria-selected="true"] { border-color:var(--night-accent); }
+html[data-theme="night"] :is(.pet-wallet,.save-state,.save-import-preview,.affection-summary,.desktop-pet-meters) { background:var(--night-raised); border-color:var(--line); }
+html[data-theme="night"] .save-warning { background:var(--night-sand); border-color:var(--night-warm); }
+html[data-theme="night"] #save-fresh { background:var(--night-sand); color:#ffbe9c; border-color:var(--night-warm); }
+html[data-theme="night"] .backup-message { color:var(--night-accent); }
+html[data-theme="night"] :is(.companion-daily-settings,.desktop-pet-menu-links,.pet-badge) { border-color:var(--line); }
+html[data-theme="night"] .pet-badge { color:var(--muted); }
+html[data-theme="night"] :is(.pet-badge.is-unlocked,.pet-shop button.is-equipped,.collection-card.is-equipped) { background:var(--green); border-color:#95ad88; color:var(--night-accent); }
+html[data-theme="night"] :is(.affection-summary strong,#pet-growth-stage,.collection-heading > span,.collection-card small,.collection-message,.desktop-pet-affection) { color:var(--night-plum); }
+html[data-theme="night"] :is(.collection-heading > span,.desktop-pet-affection) { background:var(--night-lilac); }
+html[data-theme="night"] .collection-card { background:var(--white); border-color:var(--line); }
+html[data-theme="night"] .collection-card.is-equipped { background:var(--green); border-color:#95ad88; }
+html[data-theme="night"] .collection-card.is-equipped button { background:var(--night-hover); border-color:#95ad88; }
+html[data-theme="night"] .collection-card > img { background:var(--night-raised); }
+html[data-theme="night"] .collection-card button:disabled { background:var(--white); color:var(--muted); border-color:var(--line); }
+html[data-theme="night"] :is(.desktop-pet-name,.desktop-pet-bubble,.desktop-pet-launcher,.desktop-pet-minimize) { background:#223329f5; color:var(--ink); border-color:var(--line); }
+html[data-theme="night"] .desktop-pet-menu { background:#223329fa; color:var(--ink); border-color:var(--line); box-shadow:0 12px 42px #0005; }
+html[data-theme="night"] .desktop-pet-menu-links button { color:var(--night-accent); }
+html[data-theme="night"] :is(.pet-meters meter,.affection-summary progress) { background:var(--paper); }
+html[data-theme="night"] :is(.pet-meters meter,.desktop-pet-meters meter)::-webkit-meter-bar { background:var(--paper); }
+html[data-theme="night"] :is(.pet-meters meter,.desktop-pet-meters meter)::-webkit-meter-optimum-value { background:var(--night-accent); }
+html[data-theme="night"] :is(.pet-meters meter,.desktop-pet-meters meter)::-moz-meter-bar { background:var(--night-accent); }
+html[data-theme="night"] .affection-summary progress::-webkit-progress-bar { background:var(--paper); }
+html[data-theme="night"] .affection-summary progress::-webkit-progress-value { background:var(--night-plum); }
+html[data-theme="night"] .affection-summary progress::-moz-progress-bar { background:var(--night-plum); }

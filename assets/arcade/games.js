@@ -1,7 +1,9 @@
 import { store } from './store.js';
-const choices = { maze: document.getElementById('choose-maze'), huarong: document.getElementById('choose-huarong'), breakout: document.getElementById('choose-breakout'), mining: document.getElementById('choose-mining'), linkup: document.getElementById('choose-linkup'), coop: document.getElementById('choose-coop') };
-const panels = { maze: document.getElementById('maze-game'), huarong: document.getElementById('huarong-game'), breakout: document.getElementById('breakout-game'), mining: document.getElementById('mining-game'), linkup: document.getElementById('linkup-game'), coop: document.getElementById('coop-game') };
+const choices = { maze: document.getElementById('choose-maze'), huarong: document.getElementById('choose-huarong'), breakout: document.getElementById('choose-breakout'), mining: document.getElementById('choose-mining'), linkup: document.getElementById('choose-linkup'), coop: document.getElementById('choose-coop'), bubble: document.getElementById('choose-bubble'), brawl: document.getElementById('choose-brawl') };
+const panels = { maze: document.getElementById('maze-game'), huarong: document.getElementById('huarong-game'), breakout: document.getElementById('breakout-game'), mining: document.getElementById('mining-game'), linkup: document.getElementById('linkup-game'), coop: document.getElementById('coop-game'), bubble: document.getElementById('bubble-game'), brawl: document.getElementById('brawl-game') };
 const descriptions = {
+  brawl: { title: '小拳套，大大的快乐', scribble: '今天去森林里，闹一点无伤大雅的小热闹', items: [['先移动，再找准一拳', '方向键 / WASD 在小路上上下左右移动。<br>J 轻拳、K 重拳，面对同一条路上的对手才打得到。'], ['轻轻两拳，接一个重拳', '轻拳可以连续三段；两拳后接重拳，变成更远的击飞收尾。<br>L 闪避、空格跳跃，看到对手蓄力就换一条路。'], ['纸箱里，也有小惊喜', '打碎纸箱，靠近后 E 捡起胡萝卜抱枕，再按 E 投出去。<br>清场后走到右边进入下一段；体力耗尽免费重试本段。']] },
+  bubble: { title: '一串小泡泡，一点小巧思', scribble: '借一点反弹，把快乐轻轻放下', items: [['慢慢瞄准，发射一颗', '鼠标点画面，手机拖动后松手。<br>方向键瞄准，空格发射；虚线会显示墙壁反弹与落点。'], ['同色三颗，一起消除', '至少三颗同色相连就消除，每颗 10 分。<br>失去顶部支撑的泡泡会掉落，每颗 20 分。'], ['下一颗先看看，不急着出发', 'X 免费换球，U 免费悔上一球。<br>没有倒计时或生命数；离开会暂停，回来手动继续。']] },
   coop: { title: '两只小兔，一起走出森林', scribble: '你守机关，我去开门', items: [['一人一只，也能轮流控制', '月兔用 A / D 移动、W 跳跃；星兔用 ← / →、↑。<br>S / ↓ 可以穿过木平台降落，触屏有两套按钮。'], ['颜色不同，路线也不同', '蓝色月光池只对月兔安全，橙色星光池只对星兔安全。<br>跳过不适合自己的池子，收集各自颜色的星星。'], ['你踩机关，我去开门', '踏板要踩住，拉杆踩到就会永久开门。<br>收齐四颗星，两只兔子同时到各自出口才算过关。']] },
   linkup: { title: '两块小图案，一条相遇的线', scribble: '把小菜园里的快乐连起来', items: [['一样的图案，点两下', '连接两个相同图案，最多转两次弯。<br>不能穿过别的图案，可以绕到棋盘外圈。'], ['卡住也没关系', '提示帮你找一对，洗牌让图案换位置。<br>全部免费；没有可连的一对时会自动重排。'], ['没有倒计时的小菜园', '萌芽、小菜园、大丰收，选一块慢慢收。<br>离开就暂停，下次接着连，只和自己比用时。']] },
   mining: { title: '一只小兔，一片藏宝地', scribble: '地下也藏着一点小确幸', items: [['看准方向，放下钩爪', '虚线是钩爪朝向，白圈标出会抓到的宝物。<br>点画布、按空格或 ↓，钩爪就会出发。'], ['宝石轻，石头有点重', '胡萝卜、宝石、宝箱和福袋都能挖。<br>越重拉得越慢，收回宝物才计分。'], ['三片藏宝地，慢慢挖', '每关 60 秒，达到目标分数就过关。<br>随时暂停，下次接着挖，不补算离线时间。']] },
@@ -9,27 +11,62 @@ const descriptions = {
   maze: { title: '一只兔子，一点小挑战', scribble: '给兔子找一条回家的路', items: [['地图由你决定', '点点格子、画几堵墙。<br>想复杂一点，还是留条近路？'], ['换个方式找路', '看兔子自己走，或者接过方向键。<br>胡萝卜就在那头，慢慢来。'], ['再来一局也行', '每张新地图，都有一条通路。<br>没有排行榜，只有你的节奏。']] },
   huarong: { title: '十块棋子，一条解围的路', scribble: '给曹操腾一条出路', items: [['选一块，挪一挪', '拖动棋子，或选中后按方向键。<br>只能上下左右，每移一格记一步。'], ['曹操要去哪里？', '把最大的曹操棋子移到下方正中。<br>不能旋转，也不能跨过其他棋子。'], ['卡住了，慢慢想', '悔一步、看看提示，或换个布局。<br>从入门试起，再挑战横刀立马。']] },
 };
-let active = 'maze';
-function choose(game, persist = true) {
-  if (game === active) return;
-  active = game;
+let active = store.get().settings.activeGame;
+let lobby = true;
+const hero = document.querySelector('.hero');
+const player = document.getElementById('arcade-player');
+const lobbyPanel = document.getElementById('arcade-lobby');
+const howTo = document.querySelector('.how-to');
+function display() {
+  hero.classList.toggle('is-lobby', lobby);
+  hero.setAttribute('aria-labelledby', lobby ? 'lobby-title' : 'hero-title');
+  player.hidden = lobby; lobbyPanel.hidden = !lobby; howTo.hidden = lobby;
   for (const [name, button] of Object.entries(choices)) {
-    const chosen = name === game;
+    const chosen = name === active;
     button.classList.toggle('is-active', chosen);
     button.setAttribute('aria-pressed', String(chosen));
-    panels[name].hidden = !chosen;
+    panels[name].hidden = lobby || !chosen;
   }
-  const copy = descriptions[game];
+  const copy = descriptions[active];
   document.getElementById('how-title').textContent = copy.title;
   document.querySelector('.scribble span').textContent = copy.scribble;
   document.querySelectorAll('.how-item').forEach((item, i) => {
     item.querySelector('h3').textContent = copy.items[i][0];
     item.querySelector('p').innerHTML = copy.items[i][1];
   });
-  if (persist) store.update((save) => { save.settings.activeGame = game; }, 'game-choice');
-  document.dispatchEvent(new CustomEvent('arcade:game-change', { detail: { game } }));
+  document.getElementById('player-title').textContent = choices[active].textContent.replace(/一起收个小菜园/, '').trim();
 }
-for (const [game, button] of Object.entries(choices)) button.addEventListener('click', () => choose(game));
-
-store.subscribe((save, event) => { if (event.reason === 'restore') choose(save.settings.activeGame, false); });
-choose(store.get().settings.activeGame, false);
+function notify() { document.dispatchEvent(new CustomEvent('arcade:game-change', { detail: { game: active, view: lobby ? 'lobby' : 'game' } })); }
+export function openGame(game, focus = true) {
+  if (!Object.hasOwn(choices, game)) return;
+  const changed = active !== game;
+  active = game; lobby = false; display();
+  if (changed) store.update(save => { save.settings.activeGame = game; }, 'game-choice');
+  notify();
+  if (focus) {
+    player.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const title = panels[game].querySelector('h2'); title.tabIndex = -1; title.focus({ preventScroll: true });
+  }
+}
+export function showLobby(focus = true) {
+  lobby = true; hero.classList.remove('player-wide');
+  document.getElementById('player-focus').setAttribute('aria-pressed', 'false');
+  document.getElementById('player-focus').textContent = '专注模式 ↗';
+  display(); notify();
+  // Capture the newly paused game before painting its "continue" card.
+  document.dispatchEvent(new CustomEvent('arcade:before-export')); store.flush();
+  if (focus) {
+    lobbyPanel.scrollIntoView({ block: 'start', behavior: 'instant' });
+    document.getElementById(`lobby-open-${active}`).focus({ preventScroll: true });
+  }
+}
+for (const [game, button] of Object.entries(choices)) button.addEventListener('click', () => openGame(game));
+document.getElementById('arcade-back').addEventListener('click', () => showLobby());
+document.querySelectorAll('a[href="#arcade"]').forEach(link => link.addEventListener('click', () => showLobby(false)));
+document.getElementById('player-focus').addEventListener('click', () => {
+  const wide = !hero.classList.contains('player-wide'); hero.classList.toggle('player-wide', wide);
+  document.getElementById('player-focus').setAttribute('aria-pressed', String(wide));
+  document.getElementById('player-focus').textContent = wide ? '收回专注模式 ↙' : '专注模式 ↗';
+});
+store.subscribe((save, event) => { if (event.reason === 'restore') { active = save.settings.activeGame; display(); notify(); } });
+display();

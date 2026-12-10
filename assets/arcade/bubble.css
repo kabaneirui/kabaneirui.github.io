@@ -1,0 +1,35 @@
+/* A seventh little garden. No external fonts, textures or game assets. */
+.bubble-cabinet { --bubble-paper:#faf8ee; --bubble-ink:#667f5f; --bubble-line:#becdb3; --bubble-soft:#e8efde; background:#e7eddc; box-shadow:7px 8px 0 #d7cddf; }
+#choose-bubble.is-active { background:#e7eddc; border-color:#afc29c; color:#637d59; }
+.bubble-heading { font-size:28px; color:#9c85b4; white-space:nowrap; }
+.bubble-level-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; color:var(--bubble-ink); font-size:11px; }
+.bubble-level-row select { min-width:0; max-width:70%; min-height:44px; border:1px solid var(--bubble-line); border-radius:7px; padding:8px; font-size:11px; color:var(--bubble-ink); background:var(--bubble-paper); }
+.bubble-scoreboard { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:12px; font-size:10px; color:var(--bubble-ink); }
+.bubble-scoreboard strong { font:500 12px var(--mono); }
+.bubble-cabinet .bubble-screen { background:var(--bubble-paper); }
+.bubble-stage { position:relative; overflow:hidden; border:1px solid var(--bubble-line); border-radius:6px; background:var(--bubble-paper); }
+#bubble-board { display:block; width:100%; height:auto; aspect-ratio:360 / 500; touch-action:none; outline-offset:-5px; }
+#bubble-board:focus-visible { outline:2px dashed var(--bubble-ink); }
+.bubble-overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; padding:15px; text-align:center; background:var(--bubble-paper); opacity:.96; color:var(--bubble-ink); }
+.bubble-overlay > span { font:8px var(--mono); letter-spacing:2px; }
+.bubble-overlay h3 { margin:12px 0 8px; font-size:20px; line-height:1.5; }
+.bubble-overlay p { margin:0; font-size:11px; line-height:1.8; white-space:pre-line; }
+.bubble-cabinet .bubble-overlay button { margin-top:16px; min-height:44px; padding:8px 18px; font-size:12px; border:1px solid var(--bubble-line); border-radius:7px; background:var(--bubble-soft); color:var(--bubble-ink); }
+.bubble-ammo { display:flex; flex-wrap:wrap; gap:6px 12px; justify-content:space-between; color:var(--bubble-ink); margin:12px 0; font-size:10px; }
+.bubble-ammo strong { font-weight:500; }
+.bubble-aim-label { display:flex; justify-content:space-between; font-size:10px; color:var(--bubble-ink); }
+.bubble-aim { display:block; width:100%; min-height:44px; margin:0; accent-color:var(--bubble-ink); cursor:ew-resize; }
+.bubble-controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.bubble-controls button, .bubble-next-level { min-width:0; min-height:44px; border:1px solid var(--bubble-line); border-radius:7px; background:var(--bubble-paper); color:var(--bubble-ink); font-size:11px; padding:8px 4px; }
+.bubble-controls small { display:block; font:8px var(--mono); opacity:.8; margin-top:3px; }
+.bubble-controls button:disabled, .bubble-aim:disabled { opacity:.5; cursor:not-allowed; }
+.bubble-cabinet .game-status { min-height:38px; margin:12px 0; font-size:11px; line-height:1.7; }
+.bubble-help { margin:0 0 12px; color:var(--bubble-ink); font-size:10px; line-height:1.9; }
+.bubble-help summary { cursor:pointer; min-height:44px; display:flex; align-items:center; text-decoration:underline; text-underline-offset:3px; }
+.bubble-help p { margin:8px 0; }
+.bubble-cabinet .game-actions button { min-height:44px; }
+.bubble-next-level { width:100%; margin-top:10px; }
+.bubble-cabinet .cabinet-bottom { flex-wrap:wrap; gap:6px; line-height:1.8; font-size:8px; }
+html[data-theme="night"] .cabinet.bubble-cabinet { --bubble-paper:#203027; --bubble-ink:#c4d7b8; --bubble-line:#61755a; --bubble-soft:#344b38; background:#2d3d31; }
+@media(min-width:801px) { .player-wide .bubble-stage { max-width:400px; margin:auto; } }
+@media(max-width:360px) { .bubble-level-row { font-size:10px; } .bubble-level-row select { font-size:10px; padding:6px; } .bubble-controls { gap:4px; } .bubble-controls button { font-size:10px; } .bubble-overlay h3 { font-size:17px; } .bubble-scoreboard { font-size:9px; gap:5px; } }

@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="day">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f6ef">
-  <meta name="description" content="三月兔的街机角。画一个兔子迷宫，挑战经典华容道，玩一局打砖块，陪小兔挖宝，收一片胡萝卜连连看，或双人合作走出森林。这里有一点游戏、一点好奇心，还有一些旧笔记。">
+  <meta name="description" content="三月兔的街机角。画一个兔子迷宫，挑战经典华容道，玩一局打砖块，陪小兔挖宝，收一片胡萝卜连连看，双人合作走出森林，发射一串兔子泡泡，或戴上拳套去森林闹一闹。这里有一点游戏、一点好奇心，还有一些旧笔记。">
   <meta property="og:type" content="website">
   <meta property="og:title" content="三月兔的街机角 · 进来玩一会儿">
-  <meta property="og:description" content="不赶进度，不刷排名。玩玩兔子迷宫、华容道、打砖块、兔子挖宝、胡萝卜连连看和森林同行，给生活按一下暂停键。">
+  <meta property="og:description" content="不赶进度，不刷排名。玩玩兔子迷宫、华容道、打砖块、兔子挖宝、胡萝卜连连看、森林同行、兔子泡泡龙和兔兔大乱斗，给生活按一下暂停键。">
   <meta property="og:url" content="https://kabaneirui.github.io/">
   <meta property="og:locale" content="zh_CN">
   <link rel="canonical" href="https://kabaneirui.github.io/">
@@ -19,7 +19,15 @@
   <link rel="stylesheet" href="/assets/arcade/mining.css">
   <link rel="stylesheet" href="/assets/arcade/linkup.css">
   <link rel="stylesheet" href="/assets/arcade/coop.css">
-  <script type="module" src="/assets/arcade/app.js"></script>
+  <link rel="stylesheet" href="/assets/arcade/bubble.css?bubble-v1">
+  <link rel="stylesheet" href="/assets/arcade/brawl.css?brawl-v1">
+  <link rel="stylesheet" href="/assets/arcade/lobby.css">
+  <link rel="stylesheet" href="/assets/arcade/journal.css?postcard-v2">
+  <link rel="stylesheet" href="/assets/arcade/theme.css?theme-v1">
+  <script src="/assets/arcade/theme-boot.js?theme-v1"></script>
+  <!-- Pin the shared save modules together; cached game modules still resolve one store instance. -->
+  <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?brawl-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?brawl-v1","/assets/arcade/games.js":"/assets/arcade/games.js?brawl-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?brawl-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?brawl-v1"}}</script>
+  <script type="module" src="/assets/arcade/app.js?brawl-v1"></script>
   <title>三月兔的街机角 · 进来玩一会儿</title>
 </head>
 <body>
@@ -80,13 +88,18 @@
       </a>
       <nav aria-label="主导航">
         <a class="nav-play" href="#arcade">去玩一局 <span aria-hidden="true">↗</span></a>
-        <a href="#pet-home">我的桌宠</a><a class="nav-about" href="#about">关于这里</a>
+        <a href="#pet-home">我的桌宠</a><a class="nav-journal" href="#travel-journal">旅行手帐</a><a class="nav-about" href="#about">关于这里</a>
         <a class="nav-github" href="https://github.com/kabaneirui" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="sr-only">（新窗口）</span></a>
       </nav>
+      <label class="theme-control" for="theme-preference" title="显示主题会随本地存档保存">
+        <span id="theme-icon" aria-hidden="true">☼</span><span class="sr-only">显示主题</span>
+        <select id="theme-preference"><option value="day">白天</option><option value="night">夜晚</option><option value="system">跟随系统</option></select>
+      </label>
     </header>
+    <p id="theme-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 
     <main>
-      <section class="hero" aria-labelledby="hero-title">
+      <section class="hero is-lobby" aria-labelledby="lobby-title">
         <div class="hero-copy">
           <div class="open-label"><span class="status-dot"></span> 小小街机角 · 随时营业</div>
           <h1 id="hero-title">给生活<br>按一下<span class="title-pause">暂停键<svg aria-hidden="true" viewBox="0 0 290 16"><path d="M4 11C65 2 198 0 284 8" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg></span><span class="title-period">。</span></h1>
@@ -96,7 +109,27 @@
           <div class="scribble" aria-hidden="true"><span>给兔子找一条回家的路</span><svg viewBox="0 0 110 60"><path d="M4 8c35 39 57 36 95 7m-19 0 21-3-7 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         </div>
 
-        <div class="arcade-wrap" id="arcade">
+        <div class="arcade-lobby" id="arcade" aria-labelledby="lobby-title">
+          <div id="arcade-lobby">
+            <div class="lobby-intro"><div><div class="open-label"><span class="status-dot"></span> 三月兔的街机角 · 随时营业</div><h1 id="lobby-title">给生活<br>按一下<span class="title-pause">暂停键</span>。</h1><p>你好，我是三月兔。这里不用赶进度，<br>挑一台小游戏，或者只是来看看小兔。</p><div class="lobby-intro-links"><a class="lobby-summon" href="#pet-home">叫小兔出来 ↗</a><a href="#travel-journal">翻翻旅行手帐 ↗</a></div></div><div class="lobby-postcard" aria-hidden="true"><span class="postcard-stamp">HELLO, LITTLE FRIEND</span><img src="/assets/arcade/pet-art/idle.webp" width="220" height="220" alt=""><span class="postcard-note">这里留一点时间<br>给无用的快乐。</span><span class="postcard-star">✧</span></div></div>
+            <div id="lobby-continue" class="lobby-continue" hidden><div><span>上次的冒险，还好好留着</span><h2 id="lobby-continue-title">接着上次玩</h2><p id="lobby-continue-progress"></p></div><button id="lobby-continue-button" type="button">继续上次进度 <span aria-hidden="true">→</span></button></div>
+            <div class="lobby-shelf-heading"><div><span class="section-eyebrow">EIGHT LITTLE WORLDS</span><h2>今天想玩哪一台？</h2></div><button id="lobby-random" type="button">帮我随机挑一台 <span aria-hidden="true">✧</span></button></div>
+            <div class="lobby-cards">
+            <article class="lobby-card lobby-mint" data-lobby-game="maze"><div class="lobby-cover"><img src="/assets/arcade/game-covers/maze.svg" width="280" height="160" alt=""><span class="lobby-number">01</span><span class="lobby-completed" data-card-badge hidden>初次完成 ✓</span></div><div class="lobby-card-copy"><div class="lobby-tags"><span>单人</span><span>画画 / 益智</span></div><h3>兔子迷宫</h3><p class="lobby-description">画一条路，或陪小兔慢慢走。</p><p class="lobby-progress" data-card-progress>随时可以出发</p><p class="lobby-record" data-card-record>第一段冒险，等你来</p><button id="lobby-open-maze" type="button" data-open-game="maze">进去玩一会儿 <span aria-hidden="true">↗</span></button></div></article>
+            <article class="lobby-card lobby-lavender" data-lobby-game="huarong"><div class="lobby-cover"><img src="/assets/arcade/game-covers/huarong.svg" width="280" height="160" alt=""><span class="lobby-number">02</span><span class="lobby-completed" data-card-badge hidden>初次完成 ✓</span></div><div class="lobby-card-copy"><div class="lobby-tags"><span>单人</span><span>经典益智</span></div><h3>华容道</h3><p class="lobby-description">十块棋子，腾一条解围的路。</p><p class="lobby-progress" data-card-progress>随时可以出发</p><p class="lobby-record" data-card-record>第一段冒险，等你来</p><button id="lobby-open-huarong" type="button" data-open-game="huarong">进去玩一会儿 <span aria-hidden="true">↗</span></button></div></article>
+            <article class="lobby-card lobby-peach" data-lobby-game="breakout"><div class="lobby-cover"><img src="/assets/arcade/game-covers/breakout.svg" width="280" height="160" alt=""><span class="lobby-number">03</span><span class="lobby-completed" data-card-badge hidden>初次完成 ✓</span></div><div class="lobby-card-copy"><div class="lobby-tags"><span>单人</span><span>反应 / 动作</span></div><h3>打砖块</h3><p class="lobby-description">接住小兔球，碰一碰彩色砖块。</p><p class="lobby-progress" data-card-progress>随时可以出发</p><p class="lobby-record" data-card-record>第一段冒险，等你来</p><button id="lobby-open-breakout" type="button" data-open-game="breakout">进去玩一会儿 <span aria-hidden="true">↗</span></button></div></article>
+            <article class="lobby-card lobby-sand" data-lobby-game="mining"><div class="lobby-cover"><img src="/assets/arcade/game-covers/mining.svg" width="280" height="160" alt=""><span class="lobby-number">04</span><span class="lobby-completed" data-card-badge hidden>初次完成 ✓</span></div><div class="lobby-card-copy"><div class="lobby-tags"><span>单人</span><span>瞄准 / 动作</span></div><h3>兔子挖宝</h3><p class="lobby-description">摇一摇钩爪，地下藏着小惊喜。</p><p class="lobby-progress" data-card-progress>随时可以出发</p><p class="lobby-record" data-card-record>第一段冒险，等你来</p><button id="lobby-open-mining" type="button" data-open-game="mining">进去玩一会儿 <span aria-hidden="true">↗</span></button></div></article>
+            <article class="lobby-card lobby-pink" data-lobby-game="linkup"><div class="lobby-cover"><img src="/assets/arcade/game-covers/linkup.svg" width="280" height="160" alt=""><span class="lobby-number">05</span><span class="lobby-completed" data-card-badge hidden>初次完成 ✓</span></div><div class="lobby-card-copy"><div class="lobby-tags"><span>单人</span><span>连线 / 益智</span></div><h3>胡萝卜连连看</h3><p class="lobby-description">两块小图案，一条相遇的线。</p><p class="lobby-progress" data-card-progress>随时可以出发</p><p class="lobby-record" data-card-record>第一段冒险，等你来</p><button id="lobby-open-linkup" type="button" data-open-game="linkup">进去玩一会儿 <span aria-hidden="true">↗</span></button></div></article>
+            <article class="lobby-card lobby-forest" data-lobby-game="coop"><div class="lobby-cover"><img src="/assets/arcade/game-covers/coop.svg" width="280" height="160" alt=""><span class="lobby-number">06</span><span class="lobby-completed" data-card-badge hidden>初次完成 ✓</span></div><div class="lobby-card-copy"><div class="lobby-tags"><span>本机双人</span><span>合作 / 动作</span></div><h3>森林同行</h3><p class="lobby-description">你守机关，我去开门，一起回家。</p><p class="lobby-progress" data-card-progress>随时可以出发</p><p class="lobby-record" data-card-record>第一段冒险，等你来</p><button id="lobby-open-coop" type="button" data-open-game="coop">进去玩一会儿 <span aria-hidden="true">↗</span></button></div></article>
+            <article class="lobby-card lobby-mint" data-lobby-game="bubble"><div class="lobby-cover"><img src="/assets/arcade/game-covers/bubble.svg" width="280" height="160" alt=""><span class="lobby-number">07</span><span class="lobby-completed" data-card-badge hidden>初次完成 ✓</span></div><div class="lobby-card-copy"><div class="lobby-tags"><span>单人</span><span>瞄准 / 消除</span></div><h3>兔子泡泡龙</h3><p class="lobby-description">借一点反弹，让小泡泡轻轻落下。</p><p class="lobby-progress" data-card-progress>随时可以出发</p><p class="lobby-record" data-card-record>第一段冒险，等你来</p><button id="lobby-open-bubble" type="button" data-open-game="bubble">进去玩一会儿 <span aria-hidden="true">↗</span></button></div></article>
+            <article class="lobby-card lobby-peach" data-lobby-game="brawl"><div class="lobby-cover"><img src="/assets/arcade/game-covers/brawl.svg" width="280" height="160" alt=""><span class="lobby-number">08</span><span class="lobby-completed" data-card-badge hidden>初次完成 ✓</span></div><div class="lobby-card-copy"><div class="lobby-tags"><span>单人</span><span>动作 / 连招</span></div><h3>兔兔大乱斗</h3><p class="lobby-description">戴上小拳套，去森林里闹一闹。</p><p class="lobby-progress" data-card-progress>随时可以出发</p><p class="lobby-record" data-card-record>第一段冒险，等你来</p><button id="lobby-open-brawl" type="button" data-open-game="brawl">进去玩一会儿 <span aria-hidden="true">↗</span></button></div></article>
+            </div>
+            <p id="lobby-status" class="lobby-note" role="status" aria-live="polite">选游戏不会清空进度。动作游戏进入后，准备好再点开始或继续。</p>
+            <noscript><p class="noscript-note">小游戏和手帐需要 JavaScript。你仍然可以阅读<a href="/blog/">旧笔记</a>。</p></noscript>
+          </div>
+        </div>
+        <div class="arcade-wrap" id="arcade-player" hidden>
+          <div class="player-toolbar"><button id="arcade-back" type="button">← 返回街机大厅</button><span id="player-title">01 兔子迷宫</span><button id="player-focus" type="button" aria-pressed="false">专注模式 ↗</button></div>
           <div class="game-switcher" role="group" aria-label="选择小游戏">
             <button id="choose-maze" class="game-choice is-active" type="button" aria-pressed="true" aria-controls="maze-game"><span>01</span> 兔子迷宫</button>
             <button id="choose-huarong" class="game-choice" type="button" aria-pressed="false" aria-controls="huarong-game"><span>02</span> 华容道</button>
@@ -104,8 +137,10 @@
             <button id="choose-mining" class="game-choice" type="button" aria-pressed="false" aria-controls="mining-game"><span>04</span> 兔子挖宝</button>
             <button id="choose-linkup" class="game-choice" type="button" aria-pressed="false" aria-controls="linkup-game"><span>05</span> 胡萝卜连连看 <small>一起收个小菜园</small></button>
             <button id="choose-coop" class="game-choice" type="button" aria-pressed="false" aria-controls="coop-game"><span>06</span> 森林同行</button>
+            <button id="choose-bubble" class="game-choice" type="button" aria-pressed="false" aria-controls="bubble-game"><span>07</span> 兔子泡泡龙</button>
+            <button id="choose-brawl" class="game-choice" type="button" aria-pressed="false" aria-controls="brawl-game"><span>08</span> 兔兔大乱斗</button>
           </div>
-          <div class="cabinet" id="maze-game">
+          <div class="cabinet" id="maze-game" hidden>
             <div class="cabinet-top"><span class="game-number">GAME / 01</span><span class="cabinet-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="game-tag">益智 · 随便玩</span></div>
             <div class="game-heading"><h2>兔子迷宫<span>RABBIT MAZE</span></h2><svg class="heading-carrot" aria-hidden="true"><use href="#carrot"/></svg></div>
             <div class="game-tabs" role="group" aria-label="游戏玩法">
@@ -206,12 +241,45 @@
             <div class="game-actions"><button class="start-button" id="coop-play" type="button">一起出发</button><button class="shuffle-button" id="coop-retry" type="button">本关重来 <span aria-hidden="true">↶</span></button></div>
             <div class="cabinet-bottom" id="coop-instructions"><span>A D / W / S · ← → / ↑ / ↓ · P 暂停 · Escape 暂停</span><span class="no-coins">本机同屏 · 不需要联网</span></div>
           </div>
+          <div class="cabinet bubble-cabinet" id="bubble-game" hidden>
+            <div class="cabinet-top"><span class="game-number">GAME / 07</span><span class="cabinet-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="game-tag">瞄准 · 轻轻消除</span></div>
+            <div class="game-heading"><h2>兔子泡泡龙<span>BUBBLES IN THE GARDEN</span></h2><span class="bubble-heading" aria-hidden="true">◌ ✧</span></div>
+            <div class="bubble-level-row"><label for="bubble-level">今天的小花园</label><select id="bubble-level"><option value="meadow">晨露花园 · 三色</option><option value="cloud">薄荷云朵 · 四色</option><option value="stars">星星庭院 · 五色</option></select></div>
+            <div class="bubble-scoreboard" aria-label="泡泡龙本局统计"><span>分数 <strong id="bubble-score">0</strong></span><span>最高 <strong id="bubble-best">—</strong></span><span>剩余 <strong id="bubble-left">42</strong> 颗</span><span>发射 <strong id="bubble-shots">0</strong> 次</span></div>
+            <div class="screen-bezel bubble-screen">
+              <div class="screen-toolbar"><span>三颗同色相连，就一起消除</span><span class="screen-light" aria-hidden="true"></span></div>
+              <div class="bubble-stage"><canvas id="bubble-board" width="360" height="500" tabindex="0" aria-label="兔子泡泡龙" aria-describedby="bubble-instructions bubble-status">这个浏览器不支持画布。可以试试兔子迷宫、华容道或连连看。</canvas><div id="bubble-overlay" class="bubble-overlay" hidden><span>A LITTLE PAUSE</span><h3 id="bubble-overlay-title">泡泡会等你。</h3><p id="bubble-overlay-note"></p><button id="bubble-overlay-play" type="button">继续这一关</button></div></div>
+              <div class="screen-bottom"><span>同色消除 +10 / 颗</span><span>悬空掉落 +20 / 颗</span></div>
+            </div>
+            <div class="bubble-ammo"><span>现在：<strong id="bubble-current">薄荷叶</strong></span><span>下一颗：<strong id="bubble-next">奶油星星</strong></span></div>
+            <label class="bubble-aim-label" for="bubble-aim"><span>瞄准方向</span><output id="bubble-angle" for="bubble-aim">0°</output></label><input id="bubble-aim" class="bubble-aim" type="range" min="-72" max="72" step="1" value="0" aria-label="瞄准角度，负数向左，正数向右">
+            <div class="bubble-controls"><button id="bubble-fire" type="button" disabled>发射 <small>空格</small></button><button id="bubble-swap" type="button">换下一颗 <small>X</small></button><button id="bubble-undo" type="button" disabled>悔上一球 <small>U</small></button></div>
+            <p id="bubble-status" class="game-status" role="status" aria-live="polite" aria-atomic="true">没有倒计时，慢慢瞄准就好。</p>
+            <details class="bubble-help"><summary>怎么瞄准？卡住了怎么办？</summary><p id="bubble-instructions">先点开始。鼠标移动瞄准，点画面发射；手机在画面上拖动，松手发射，也可用下方角度滑杆与按钮。虚线会显示墙壁反弹与落点；颜色之外，每种泡泡也有不同的小图案。</p><p>聚焦画面后，← / → 或 A / D 瞄准，空格发射，X 换球，U 免费悔上一球，P 开始／暂停，Escape 暂停。没有倒计时或生命数；碰到小花边也能悔球或重开，不扣币。</p><p>离开游戏会暂停。刷新后，棋盘、发射中的泡泡和下一颗都留在原处，准备好再手动继续。首次清空三关分别获得 3 / 4 / 5 胡萝卜币与 8 亲密度，重玩只更新纪录。</p></details>
+            <div class="game-actions"><button class="start-button" id="bubble-play" type="button">开始这一关</button><button class="shuffle-button" id="bubble-reset" type="button">重新布置 <span aria-hidden="true">↻</span></button></div>
+            <button id="bubble-next-level" class="bubble-next-level" type="button" hidden>去下一片小花园 →</button>
+            <div class="cabinet-bottom"><span>三片独立小花园 · 不用一口气玩完</span><span class="no-coins">NO COINS NEEDED</span></div>
+          </div>
+          <div class="cabinet brawl-cabinet" id="brawl-game" hidden>
+            <div class="cabinet-top"><span class="game-number">GAME / 08</span><span class="cabinet-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="game-tag">动作 · 友好乱斗</span></div>
+            <div class="game-heading"><h2>兔兔大乱斗<span>PILLOW FIGHT IN THE WOODS</span></h2><span class="brawl-heading" aria-hidden="true">✧ ♡</span></div>
+            <div class="brawl-stage-row"><strong id="brawl-stage-name">01 / 03 · 林间热身</strong><span>一条小路 · 三段冒险</span></div>
+            <div class="brawl-scoreboard" aria-label="大乱斗统计"><label for="brawl-health">小兔体力 <strong id="brawl-health-value">100</strong><meter id="brawl-health" min="0" max="100" value="100">100</meter></label><span>分数 <strong id="brawl-score">0</strong></span><span>个人最高 <strong id="brawl-best">0</strong></span><span>连击 <strong id="brawl-combo">0</strong></span><span>对手 <strong id="brawl-left">3</strong></span></div>
+            <div class="screen-bezel brawl-screen"><div class="screen-toolbar"><span>轻拳 J · 重拳 K · 闪避 L · 跳跃 空格</span><span class="screen-light" aria-hidden="true"></span></div><div class="brawl-stage"><canvas id="brawl-board" width="640" height="360" tabindex="0" aria-label="兔兔大乱斗" aria-describedby="brawl-instructions brawl-status">这个浏览器不支持画布，可试试迷宫、华容道或连连看。</canvas><div id="brawl-overlay" class="brawl-overlay"><span>A LITTLE PLAYGROUND</span><h3 id="brawl-overlay-title">戴上小拳套吧。</h3><p id="brawl-overlay-note"></p><button id="brawl-overlay-play" type="button">开始这一段</button></div></div><div class="screen-bottom"><span>方向键 / WASD 移动</span><span>两次轻拳 + 重拳 = 击飞收尾</span></div></div>
+            <p id="brawl-stage-note" class="brawl-stage-note">先对付蘑菇，看到蓄力时换条路。</p><p id="brawl-holding" class="brawl-holding">靠近打开的纸箱 · E 捡抱枕</p>
+            <div class="brawl-touch" aria-label="大乱斗触屏控制"><div class="brawl-pad" role="group" aria-label="小兔移动"><button type="button" data-brawl-move="up" aria-label="小兔向上移动">↑</button><button type="button" data-brawl-move="left" aria-label="小兔向左移动">←</button><button type="button" data-brawl-move="down" aria-label="小兔向下移动">↓</button><button type="button" data-brawl-move="right" aria-label="小兔向右移动">→</button></div><div class="brawl-action-pad" role="group" aria-label="小兔动作"><button type="button" data-brawl-action="light">轻拳 <small>J</small></button><button type="button" data-brawl-action="heavy">重拳 <small>K</small></button><button type="button" data-brawl-action="dash">闪避 <small>L</small></button><button type="button" data-brawl-action="jump">跳跃 <small>空格</small></button><button type="button" data-brawl-action="throw">捡起 / 投掷 <small>E</small></button></div></div>
+            <p id="brawl-status" class="game-status" role="status" aria-live="polite" aria-atomic="true">森林玩偶的友好乱斗，准备好再开始。</p>
+            <details class="brawl-help"><summary>连招、敌人和检查点怎么玩？</summary><p id="brawl-instructions">方向键 / WASD 在小路上上下左右移动；面向对手，且处在同一条路上才打得到。J 轻拳可连三段，J → J → K 是击飞收尾。出拳中稍晚按下一拳可以衔接，不需要狂按。</p><p>L 闪避有短暂冷却；空格跳跃能躲开贴地攻击。看到蘑菇和队长头上的「!」，就换路、跳开或闪避。松果投手会先显示瞄准线；纸箱盾卫正面挡轻拳，重拳可以破防，也可以绕到身后。</p><p>打碎纸箱，靠近胡萝卜抱枕按 E 拾取，再按 E 投出去。清场后走到右边木牌，或点下一段；新的路段会补充 25 点体力并保存检查点，手动开始。体力耗尽免费重试当前段，已清过的路不丢。</p><p>P 开始／暂停／继续，Escape 暂停。离开游戏会松开所有按键和触点；刷新后角色、动作、对手和投掷物停在原处，手动继续。没有倒计时或金币惩罚，首次完成整条小路获得 6 币和 8 亲密度，重玩只更新纪录。</p></details>
+            <div class="brawl-feedback"><label><input id="brawl-sound" type="checkbox"> 轻量打击音 <span>默认静音</span></label><label><input id="brawl-shake" type="checkbox"> 小幅画面震动 <span>默认关闭</span></label></div>
+            <div class="game-actions"><button class="start-button" id="brawl-play" type="button">戴上拳套，出发</button><button class="shuffle-button" id="brawl-retry" type="button">免费重试本段 ↶</button></div><div class="brawl-bottom-actions"><button id="brawl-next" type="button" hidden>去下一段小路 →</button><button id="brawl-reset" type="button">整场重新开始 ↻</button></div>
+            <div class="cabinet-bottom"><span>原创玩偶对手 · 单人 · 本地保存</span><span class="no-coins">NO COINS NEEDED</span></div>
+          </div>
           <span class="cabinet-sticker" aria-hidden="true">JUST<br>ONE MORE<br>ROUND <svg><use href="#spark"/></svg></span>
           <noscript><p class="noscript-note">游戏需要 JavaScript。请启用后刷新；你仍然可以阅读<a href="/blog/">旧笔记</a>。</p></noscript>
         </div>
       </section>
 
-      <section class="how-to" aria-labelledby="how-title">
+      <section class="how-to" aria-labelledby="how-title" hidden>
         <div class="section-eyebrow" id="how-title">一只兔子，一点小挑战</div>
         <div class="how-items">
           <div class="how-item"><span class="how-number">01</span><div><h3>地图由你决定</h3><p>点点格子、画几堵墙。<br>想复杂一点，还是留条近路？</p></div></div>
@@ -219,6 +287,25 @@
           <div class="how-item"><span class="how-number">03</span><div><h3>再来一局也行</h3><p>每张新地图，都有一条通路。<br>没有排行榜，只有你的节奏。</p></div></div>
         </div>
       </section>
+
+      <section class="travel-journal" id="travel-journal" aria-labelledby="journal-title">
+        <div class="journal-heading"><div><span class="section-eyebrow">LITTLE PAWS, LITTLE MEMORIES</span><h2 id="journal-title">小兔旅行手帐</h2><p>不需要你写文章。把玩过的小冒险、收到的小礼物，好好留在这里。</p></div><span class="journal-binding" aria-hidden="true">☾<br>✧<br>♡</span></div>
+        <div class="journal-toolbar"><div class="journal-filters" role="group" aria-label="手帐分类"><button type="button" data-journal-filter="all" aria-pressed="true">所有足迹</button><button type="button" data-journal-filter="game" aria-pressed="false">游戏冒险</button><button type="button" data-journal-filter="company" aria-pressed="false">日常陪伴</button><button type="button" data-journal-filter="collection" aria-pressed="false">收到的礼物</button></div><span id="journal-count">手帐正在打开</span></div>
+        <div id="journal-pages" class="journal-pages" aria-label="旅行手帐内容"></div>
+        <p id="journal-empty" class="journal-empty" hidden>这一页还留着空白。随意玩玩、照顾小兔，新的足迹会自然留下，不用完成任务。</p>
+        <div class="journal-pagination"><button type="button" id="journal-prev">← 前一页</button><p id="journal-page" role="status" aria-live="polite">第 1 页</p><button type="button" id="journal-next">后一页 →</button></div>
+        <p id="journal-postcard-status" class="journal-postcard-status" role="status" aria-live="polite"></p>
+        <p class="journal-privacy">只记录首次小里程碑，不记录每一次点击。旧足迹没有日期就标成“日期未记录”，不会编造时间。手帐仅保存在当前浏览器，随 JSON 存档一起备份。</p>
+      </section>
+
+      <dialog id="postcard-dialog" class="postcard-dialog" aria-labelledby="postcard-title" aria-describedby="postcard-caption">
+        <div class="postcard-dialog-heading"><div><span class="section-eyebrow">A LITTLE MEMORY TO KEEP</span><h2 id="postcard-title">小兔的纪念明信片</h2></div><button type="button" id="postcard-close" aria-label="关闭明信片预览">×</button></div>
+        <p id="postcard-caption" class="postcard-caption"></p>
+        <div class="postcard-preview-frame"><img id="postcard-preview" width="1200" height="900" alt="小兔纪念明信片预览" hidden></div>
+        <p id="postcard-status" class="postcard-status" role="status" aria-live="polite"></p>
+        <div class="postcard-actions"><a id="postcard-download" class="postcard-download" download hidden>保存 PNG 明信片 ↓</a><button type="button" id="postcard-retry" hidden>再试一次</button><span>1200 × 900 · 不上传数据</span></div>
+        <p class="postcard-privacy">明信片会包含小兔的小名、这一段纪念和记录日期，不包含金币、完整存档或其他游戏进度。是否分享，由你决定。</p>
+      </dialog>
 
       <section class="pet-home" id="pet-home" aria-labelledby="pet-title">
         <div class="pet-section-heading"><div><div class="section-eyebrow">A LITTLE HOME, A LITTLE COMPANY</div><h2 id="pet-title">把一只小兔，挂在网页上。</h2><p>它会陪你玩游戏、翻笔记。想挪个位置？拎起小兔，放到喜欢的角落。</p></div><span class="pet-wallet"><svg aria-hidden="true"><use href="#carrot"/></svg><strong id="pet-coins">20</strong> 胡萝卜币</span></div>
@@ -242,10 +329,10 @@
               <fieldset class="companion-daily-settings"><legend>陪伴方式</legend><label for="pet-activity-select">活动范围</label><select id="pet-activity-select"><option value="free">自由活动</option><option value="stay">原地陪伴</option></select><label class="companion-chatter"><input id="pet-chatter" type="checkbox" checked> 偶尔说句悄悄话</label><p>自由活动时，底部有空位才散步；拖动、玩游戏或输入文字时，会安静等你。原地陪伴不移动位置。</p><button type="button" id="pet-preview-daily">看看小动作 <span aria-hidden="true">✧</span></button></fieldset>
               <p class="pet-small-note">点击网页上的小兔，就能照顾它。照顾免费，离线不会掉状态。外观、位置与收起状态都会随存档保存。</p>
             </div>
-            <div id="pet-decor-panel" role="tabpanel" aria-labelledby="pet-tab-decor" tabindex="0" hidden><h3>给小兔添点喜欢的东西。</h3><p class="pet-small-note">初次见面送你 20 币。首次完成迷宫、华容道布局、三关打砖块／挖宝或连连看／森林同行关卡，也会获得胡萝卜币。</p><div class="pet-shop"><button type="button" data-furniture="plant"><span class="shop-symbol" aria-hidden="true">♧</span><span><strong>小盆栽</strong><small data-shop-label="plant">6 胡萝卜币</small></span><span class="shop-state" data-shop-state="plant">添置</span></button><button type="button" data-furniture="scarf"><span class="shop-symbol scarf-symbol" aria-hidden="true">≈</span><span><strong>暖暖围巾</strong><small data-shop-label="scarf">8 胡萝卜币</small></span><span class="shop-state" data-shop-state="scarf">添置</span></button><button type="button" data-furniture="lamp"><span class="shop-symbol" aria-hidden="true">⌂</span><span><strong>阅读小灯</strong><small data-shop-label="lamp">10 胡萝卜币</small></span><span class="shop-state" data-shop-state="lamp">添置</span></button></div><p class="pet-small-note">解锁后可以随时收起、再摆出来，不会重复扣币。</p></div>
+            <div id="pet-decor-panel" role="tabpanel" aria-labelledby="pet-tab-decor" tabindex="0" hidden><h3>给小兔添点喜欢的东西。</h3><p class="pet-small-note">初次见面送你 20 币。首次完成迷宫、华容道布局、三关打砖块／挖宝或连连看／森林同行／泡泡龙关卡，或完成兔兔大乱斗全程，也会获得胡萝卜币。</p><div class="pet-shop"><button type="button" data-furniture="plant"><span class="shop-symbol" aria-hidden="true">♧</span><span><strong>小盆栽</strong><small data-shop-label="plant">6 胡萝卜币</small></span><span class="shop-state" data-shop-state="plant">添置</span></button><button type="button" data-furniture="scarf"><span class="shop-symbol scarf-symbol" aria-hidden="true">≈</span><span><strong>暖暖围巾</strong><small data-shop-label="scarf">8 胡萝卜币</small></span><span class="shop-state" data-shop-state="scarf">添置</span></button><button type="button" data-furniture="lamp"><span class="shop-symbol" aria-hidden="true">⌂</span><span><strong>阅读小灯</strong><small data-shop-label="lamp">10 胡萝卜币</small></span><span class="shop-state" data-shop-state="lamp">添置</span></button></div><p class="pet-small-note">解锁后可以随时收起、再摆出来，不会重复扣币。</p></div>
             <div id="pet-collection-panel" role="tabpanel" aria-labelledby="pet-tab-collection" tabindex="0" hidden>
               <div class="collection-heading"><div><span class="section-eyebrow">LITTLE GIFTS, BIG FEELINGS</span><h3>小礼物，慢慢攒。</h3></div><span id="collection-count">0 / 5 收藏</span></div>
-              <p class="pet-small-note">认真照顾一次 +2 亲密度，首次完成新地图／玩法、华容道／连连看布局、森林同行关卡、打砖块或兔子挖宝三关 +8。不扣币，不需要签到；离开多久都不会变少。</p>
+              <p class="pet-small-note">认真照顾一次 +2 亲密度，首次完成新地图／玩法、华容道／连连看布局、森林同行／泡泡龙关卡、兔兔大乱斗全程、打砖块或兔子挖宝三关 +8。不扣币，不需要签到；离开多久都不会变少。</p>
               <div id="pet-collection" class="pet-collection" aria-label="小兔收藏"></div>
               <div class="collection-play-actions"><button type="button" id="collection-play" disabled>先摆出一件小玩具</button><button type="button" id="collection-reaction" hidden>看看爱心回应 ♡</button></div>
               <p id="collection-message" class="collection-message" role="status" aria-live="polite">第一份礼物，只差一次温柔的摸摸。</p>
@@ -254,7 +341,7 @@
             <div id="pet-save-panel" role="tabpanel" aria-labelledby="pet-tab-save" tabindex="0" hidden><h3>关掉网页，下次接着玩。</h3><p class="pet-small-note">自动保存在当前浏览器。换设备、清除网站数据或使用无痕模式前，记得导出备份。本站不会上传存档。</p><p class="save-state" id="save-state" role="status" aria-live="polite">存档准备中…</p><p class="save-warning" id="save-warning" hidden></p><div class="backup-buttons"><button type="button" id="save-export">导出备份</button><button type="button" id="save-import-file">导入备份</button></div><input id="save-file-input" type="file" accept=".json,application/json" hidden><details class="backup-text-details"><summary>查看或粘贴 JSON 存档</summary><textarea id="backup-json" rows="5" spellcheck="false" aria-label="JSON 存档内容" placeholder="在这里粘贴以前导出的存档…"></textarea><div class="backup-text-buttons"><button type="button" id="save-show-json">查看当前存档</button><button type="button" id="save-import-text">验证并恢复</button></div></details><p id="backup-message" class="backup-message" role="status" aria-live="polite"></p><button id="save-fresh" type="button" hidden>放弃损坏存档，使用当前新存档</button></div>
           </div>
         </div>
-        <div class="pet-passport"><div class="passport-heading"><h3>一起留下的小足迹</h3><span>迷宫通关 <strong id="record-maze">0</strong> 次 <span aria-hidden="true">/</span> 华容道通关 <strong id="record-huarong">0</strong> 次</span></div><p class="pet-best-records">打砖块：通关 <strong id="record-breakout">0</strong> 次 · 个人最高 <strong id="record-breakout-best">0</strong> 分</p><p class="pet-best-records">兔子挖宝：通关 <strong id="record-mining">0</strong> 次 · 个人最高 <strong id="record-mining-best">0</strong> 分</p><p class="pet-best-records">胡萝卜连连看：通关 <strong id="record-linkup">0</strong> 次 · 个人最快 <span>萌芽 <strong id="linkup-best-sprout">—</strong></span><span>小菜园 <strong id="linkup-best-patch">—</strong></span><span>大丰收 <strong id="linkup-best-garden">—</strong></span></p><p class="pet-best-records">森林同行：过关 <strong id="record-coop">0</strong> 次 · 个人最快 <span>溪谷 <strong id="coop-best-brook">—</strong></span><span>工坊 <strong id="coop-best-workshop">—</strong></span><span>树屋 <strong id="coop-best-canopy">—</strong></span></p><div id="pet-achievements" class="pet-achievements"></div><p class="pet-best-records">华容道个人最佳：<span>入门 <strong id="best-practice">—</strong></span><span>进阶 <strong id="best-winding">—</strong></span><span>经典 <strong id="best-classic">—</strong></span><span class="record-units">步 · 每移一格计一步</span></p></div>
+        <div class="pet-passport"><div class="passport-heading"><h3>一起留下的小足迹</h3><span>迷宫通关 <strong id="record-maze">0</strong> 次 <span aria-hidden="true">/</span> 华容道通关 <strong id="record-huarong">0</strong> 次</span></div><p class="pet-best-records">打砖块：通关 <strong id="record-breakout">0</strong> 次 · 个人最高 <strong id="record-breakout-best">0</strong> 分</p><p class="pet-best-records">兔子挖宝：通关 <strong id="record-mining">0</strong> 次 · 个人最高 <strong id="record-mining-best">0</strong> 分</p><p class="pet-best-records">胡萝卜连连看：通关 <strong id="record-linkup">0</strong> 次 · 个人最快 <span>萌芽 <strong id="linkup-best-sprout">—</strong></span><span>小菜园 <strong id="linkup-best-patch">—</strong></span><span>大丰收 <strong id="linkup-best-garden">—</strong></span></p><p class="pet-best-records">森林同行：过关 <strong id="record-coop">0</strong> 次 · 个人最快 <span>溪谷 <strong id="coop-best-brook">—</strong></span><span>工坊 <strong id="coop-best-workshop">—</strong></span><span>树屋 <strong id="coop-best-canopy">—</strong></span></p><p class="pet-best-records">兔子泡泡龙：清空 <strong id="record-bubble">0</strong> 次 · 个人最高 <span>晨露 <strong id="bubble-best-meadow">—</strong></span><span>云朵 <strong id="bubble-best-cloud">—</strong></span><span>庭院 <strong id="bubble-best-stars">—</strong></span> 分</p><p class="pet-best-records">兔兔大乱斗：通关 <strong id="record-brawl">0</strong> 次 · 个人最高 <strong id="record-brawl-best">0</strong> 分 · 最佳 <strong id="record-brawl-combo">0</strong> 连击</p><div id="pet-achievements" class="pet-achievements"></div><p class="pet-best-records">华容道个人最佳：<span>入门 <strong id="best-practice">—</strong></span><span>进阶 <strong id="best-winding">—</strong></span><span>经典 <strong id="best-classic">—</strong></span><span class="record-units">步 · 每移一格计一步</span></p></div>
         <dialog id="save-import-dialog" class="save-dialog" aria-labelledby="save-dialog-title"><h3 id="save-dialog-title">恢复这份存档？</h3><p>确认后会替换当前宠物、游戏进度和纪录。建议先导出当前备份。</p><div id="save-import-preview" class="save-import-preview"></div><div class="save-dialog-buttons"><button type="button" id="save-import-cancel" autofocus>暂不恢复</button><button type="button" id="save-import-confirm">确认替换存档</button></div></dialog>
       </section>
 

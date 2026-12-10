@@ -1,6 +1,6 @@
 import { store } from './store.js';
 import { GIFTS, MAX_AFFECTION, growthProgress } from './pet-growth.js';
-import { clampPetPoint, petPoint, petRatios, isPetDrag, menuPoint, petOverlaps, planPetWalk } from './companion-geometry.js';
+import { clampPetPoint, petPoint, petRatios, isPetDrag, menuPoint, petOverlaps, planPetWalk, shouldYieldPet } from './companion-geometry.js?lobby-v2';
 import { createDailyLife, dailyAllowed, dailyLine, WALK_FRAMES } from './companion-life.js';
 
 const poses = ['idle', 'happy', 'feed', 'sleep', 'wash', 'drag', 'blink', 'look', 'stretch', 'doze', ...WALK_FRAMES];
@@ -38,7 +38,9 @@ export function initCompanion({ onCare, onManage }) {
   let hovered = false;
   let nextCelebrationAt = 0;
   let windowFocused = document.hasFocus();
-  const game = $('arcade');
+  const game = $('arcade-player');
+  const lobby = $('arcade');
+  const inArcade = target => game.contains(target) || lobby.contains(target);
   for (const pose of poses) { const image = new Image(); image.src = art(pose); }
 
   function viewport() {
@@ -52,8 +54,8 @@ export function initCompanion({ onCare, onManage }) {
   function dimensions() { return { width: root.offsetWidth, height: root.offsetHeight }; }
   function obstacles() {
     const screen = viewport();
-    return [...document.querySelectorAll('#arcade, .site-header, main button, main a, main input, main select, main textarea, .site-footer a')]
-      .filter((el) => (el === game || !game.contains(el)) && el.getClientRects().length)
+    return [...document.querySelectorAll('#arcade, #arcade-player, .site-header, main button, main a, main input, main select, main textarea, .site-footer a')]
+      .filter((el) => (el === game || el === lobby || !inArcade(el)) && el.getClientRects().length)
       .map((el) => { const r = el.getBoundingClientRect(); return { left: r.left - screen.offsetLeft, top: r.top - screen.offsetTop, width: r.width, height: r.height }; })
       .filter((r) => r.top < screen.height && r.top + r.height > 0);
   }
@@ -67,7 +69,7 @@ export function initCompanion({ onCare, onManage }) {
       reducedMotion: reducedMotion.matches,
       dragging: !!drag,
       menuOpen: opened || !!document.querySelector('dialog[open]'),
-      gameBusy: gameHovered || heldPointer !== null || performance.now() < busyUntil || (game.contains(active) && active.matches(':focus-visible')),
+      gameBusy: gameHovered || heldPointer !== null || performance.now() < busyUntil || (inArcade(active) && active.matches(':focus-visible')),
       typing: active?.matches('input, textarea, select, [contenteditable="true"]'),
       hovered,
       focused: root.contains(active) && active.matches(':focus-visible'),
@@ -152,6 +154,7 @@ export function initCompanion({ onCare, onManage }) {
     touch.setAttribute('aria-expanded', 'false');
     $('desktop-pet-name').setAttribute('aria-expanded', 'false');
     if (returnFocus && !preferences.minimized) touch.focus({ preventScroll: true });
+    updateYield();
   }
   function openMenu() {
     if (preferences.minimized) return;
@@ -262,10 +265,17 @@ export function initCompanion({ onCare, onManage }) {
   }
   function updateYield() {
     clearTimeout(quietTimer);
-    const busy = gameHovered || heldPointer !== null || performance.now() < busyUntil || (game.contains(document.activeElement) && document.activeElement.matches(':focus-visible'));
+    const busy = gameHovered || heldPointer !== null || performance.now() < busyUntil || (inArcade(document.activeElement) && document.activeElement.matches(':focus-visible'));
     const screen = viewport();
     const rect = game.getBoundingClientRect();
-    root.classList.toggle('is-yielding', busy && !opened && !drag && !preferences.minimized && petOverlaps(point, dimensions(), { left: rect.left - screen.offsetLeft, top: rect.top - screen.offsetTop, width: rect.width, height: rect.height }));
+    const controls = [...document.querySelectorAll('#arcade button, #travel-journal button, .player-toolbar button')]
+      .filter(el => el.getClientRects().length)
+      .map(el => { const r = el.getBoundingClientRect(); return { left: r.left - screen.offsetLeft, top: r.top - screen.offsetTop, width: r.width, height: r.height }; });
+    const petRect = root.getBoundingClientRect();
+    root.classList.toggle('is-yielding', shouldYieldPet({ left: petRect.left - screen.offsetLeft, top: petRect.top - screen.offsetTop }, dimensions(), {
+      busy, opened, dragging: !!drag, minimized: preferences.minimized, controls,
+      game: { left: rect.left - screen.offsetLeft, top: rect.top - screen.offsetTop, width: rect.width, height: rect.height },
+    }));
     if (busyUntil > performance.now()) quietTimer = setTimeout(updateYield, busyUntil - performance.now() + 10);
   }
   function beginDaily(kind, { duration, speak }) {
@@ -348,7 +358,7 @@ export function initCompanion({ onCare, onManage }) {
   $('desktop-pet-minimize').addEventListener('click', () => { patchPreferences({ minimized: true }); $('desktop-pet-launcher').focus({ preventScroll: true }); });
   $('desktop-pet-launcher').addEventListener('click', summon);
   $('pet-show-companion').addEventListener('click', summon);
-  document.querySelector('.pet-hero-link')?.addEventListener('click', summon);
+  document.querySelectorAll('.pet-hero-link, .lobby-summon').forEach(link => link.addEventListener('click', summon));
   $('pet-reset-position').addEventListener('click', () => { closeMenu(); patchPreferences({ x: 1, y: 1, minimized: false }); });
   $('pet-size-select').addEventListener('change', (event) => patchPreferences({ size: event.target.value }));
   $('pet-activity-select').addEventListener('change', (event) => patchPreferences({ activity: event.target.value }));
@@ -378,11 +388,11 @@ export function initCompanion({ onCare, onManage }) {
     if (opened && !root.contains(event.target) && !menu.contains(event.target)) closeMenu();
     if (root.contains(event.target) || menu.contains(event.target)) return;
     interact();
-    if (game.contains(event.target)) { heldPointer = event.pointerId; busyUntil = performance.now() + 8000; }
+    if (inArcade(event.target)) { heldPointer = event.pointerId; busyUntil = performance.now() + 8000; }
     updateYield();
   }, true);
   document.addEventListener('pointermove', (event) => {
-    const overGame = game.contains(event.target);
+    const overGame = inArcade(event.target);
     if (overGame === gameHovered) return;
     gameHovered = overGame;
     if (overGame) { interact(); busyUntil = performance.now() + 8000; }
@@ -395,11 +405,12 @@ export function initCompanion({ onCare, onManage }) {
   document.addEventListener('focusout', () => { queueMicrotask(updateYield); });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && opened) { event.preventDefault(); closeMenu(true); }
-    if (game.contains(event.target)) { interact(); busyUntil = performance.now() + 8000; updateYield(); }
+    if (inArcade(event.target)) { interact(); busyUntil = performance.now() + 8000; updateYield(); }
     else if (event.target.matches('input, textarea, [contenteditable="true"]')) interact();
   });
   document.addEventListener('scroll', () => { routine.interrupt(12000); updateYield(); }, { passive: true });
   document.addEventListener('arcade:game-change', () => { interact(); updateYield(); });
+  document.addEventListener('arcade:journal-change', () => { routine.interrupt(12000); updateYield(); });
   document.addEventListener('visibilitychange', () => { clearGiftEffect(); gameHovered = false; heldPointer = null; syncRoutine(); updateYield(); });
   reducedMotion.addEventListener('change', () => { clearGiftEffect(); syncRoutine(); });
   window.addEventListener('resize', queueLayout);

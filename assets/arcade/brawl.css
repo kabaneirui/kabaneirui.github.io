@@ -1,0 +1,47 @@
+/* A roomy original forest playground. Controls remain usable in narrow viewports. */
+.brawl-cabinet { --brawl-paper:#faf7ee; --brawl-ink:#786857; --brawl-line:#c8b69d; --brawl-soft:#eee4d2; background:#eee3d4; box-shadow:7px 8px 0 #d7cddf; }
+#choose-brawl.is-active { background:#f0dfd1; color:#8a715c; border-color:#d1b49e; }
+.brawl-heading { white-space:nowrap; font-size:28px; color:#b59bbd; }
+.brawl-stage-row { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; color:var(--brawl-ink); font-size:11px; }
+.brawl-stage-row strong { font-weight:500; }.brawl-stage-row > span { font-size:9px; }
+.brawl-scoreboard { display:flex; gap:9px 16px; flex-wrap:wrap; align-items:center; margin-bottom:12px; color:var(--brawl-ink); font-size:10px; }
+.brawl-scoreboard strong { font:500 12px var(--mono); }
+.brawl-scoreboard label { display:flex; gap:7px; align-items:center; }
+#brawl-health { width:65px; height:10px; accent-color:#7f9d74; }
+.brawl-cabinet .brawl-screen { background:var(--brawl-paper); }
+.brawl-stage { position:relative; border:1px solid var(--brawl-line); border-radius:7px; overflow:hidden; background:var(--brawl-paper); }
+#brawl-board { display:block; width:100%; height:auto; aspect-ratio:16 / 9; touch-action:none; outline-offset:-5px; }
+#brawl-board:focus-visible { outline:2px dashed var(--brawl-ink); }
+.brawl-overlay { position:absolute; inset:0; background:var(--brawl-paper); opacity:.96; display:flex; align-items:center; justify-content:center; flex-direction:column; padding:10px; color:var(--brawl-ink); text-align:center; }
+.brawl-overlay > span { font:8px var(--mono); letter-spacing:2px; }
+.brawl-overlay h3 { font-size:21px; margin:10px 0 7px; line-height:1.5; }
+.brawl-overlay p { margin:0; font-size:11px; line-height:1.8; white-space:pre-line; }
+.brawl-cabinet .brawl-overlay button { margin-top:12px; min-height:44px; border:1px solid var(--brawl-line); border-radius:7px; padding:8px 17px; background:var(--brawl-soft); color:var(--brawl-ink); font-size:12px; }
+.brawl-stage-note,.brawl-holding { font-size:11px; line-height:1.7; margin:10px 0; color:var(--brawl-ink); }
+.brawl-holding { font-size:10px; }
+.brawl-touch { display:grid; grid-template-columns:minmax(130px, .8fr) minmax(170px,1.2fr); gap:12px; }
+.brawl-pad { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; align-content:center; }
+.brawl-pad button[data-brawl-move="up"] { grid-column:2; }
+.brawl-pad button[data-brawl-move="left"] { grid-column:1; }
+.brawl-action-pad { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.brawl-touch button,.brawl-bottom-actions button { min-width:0; min-height:44px; padding:6px 4px; border:1px solid var(--brawl-line); border-radius:7px; font-size:11px; background:var(--brawl-paper); color:var(--brawl-ink); touch-action:none; user-select:none; -webkit-user-select:none; }
+.brawl-touch small { display:block; margin-top:3px; font:8px var(--mono); }
+.brawl-action-pad button[data-brawl-action="throw"] { grid-column:2 / 4; }
+.brawl-touch button.is-held { background:var(--brawl-soft); border-color:#a18a74; }
+.brawl-touch button:disabled { opacity:.5; }
+.brawl-cabinet .game-status { margin:12px 0; min-height:38px; font-size:11px; line-height:1.7; }
+.brawl-help { font-size:10px; line-height:1.8; color:var(--brawl-ink); margin-bottom:12px; }
+.brawl-help summary { cursor:pointer; min-height:44px; display:flex; align-items:center; text-decoration:underline; text-underline-offset:3px; }
+.brawl-help p { margin:8px 0; }
+.brawl-feedback { display:flex; flex-wrap:wrap; gap:4px 18px; margin:8px 0 12px; color:var(--brawl-ink); font-size:10px; }
+.brawl-feedback label { min-height:44px; display:flex; align-items:center; gap:6px; cursor:pointer; }
+.brawl-feedback input { width:17px; height:17px; accent-color:#9a846b; }
+.brawl-feedback span { font-size:8px; }
+.brawl-cabinet .game-actions button { min-height:44px; }
+.brawl-bottom-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:9px; }
+.brawl-bottom-actions button { flex:1; font-size:10px; touch-action:auto; }
+.brawl-cabinet .cabinet-bottom { font-size:9px; line-height:1.7; gap:7px; flex-wrap:wrap; }
+html[data-theme="night"] .cabinet.brawl-cabinet { --brawl-paper:#25362b; --brawl-ink:#e2d4bc; --brawl-line:#756d5a; --brawl-soft:#4d4938; background:#3c3c2f; }
+@media(min-width:801px) { .hero.brawl-wide { grid-template-columns:1fr; }.brawl-wide .hero-copy { display:none; }.brawl-wide .arcade-wrap { max-width:850px; width:100%; }.brawl-wide .brawl-cabinet { padding:22px 26px; }.brawl-wide .brawl-stage-row { font-size:14px; }.brawl-wide .brawl-scoreboard { font-size:12px; }.brawl-wide .brawl-scoreboard strong { font-size:14px; }.brawl-wide .brawl-stage-note { font-size:12px; }.brawl-wide .brawl-touch { max-width:600px; margin:auto; } }
+@media(max-width:460px) { .brawl-touch { grid-template-columns:1fr; gap:9px; }.brawl-pad { width:160px; margin:auto; }.brawl-overlay > span { display:none; }.brawl-overlay h3 { font-size:17px; margin:4px 0; }.brawl-overlay p { font-size:9px; }.brawl-cabinet .brawl-overlay button { margin-top:8px; font-size:10px; }.brawl-stage-row > span { display:none; }.brawl-cabinet .screen-toolbar { font-size:8px; }.brawl-cabinet .screen-bottom { gap:5px; flex-wrap:wrap; font-size:8px; } }
+@media(max-width:360px) { .brawl-overlay h3 { font-size:14px; }.brawl-overlay p { font-size:8px; line-height:1.5; }.brawl-cabinet .brawl-overlay button { margin-top:4px; }.brawl-cabinet .game-actions { flex-wrap:wrap; }.brawl-cabinet .game-actions button { flex:1; white-space:nowrap; font-size:10px; }.brawl-scoreboard { font-size:9px; gap:6px 9px; } }
