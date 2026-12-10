@@ -1,0 +1,19 @@
+name = "march-rabbit-shared-farm"
+main = "worker.js"
+compatibility_date = "2026-04-01"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://kabaneirui.github.io"
+GITHUB_OWNER = "kabaneirui"
+GITHUB_REPO = "kabaneirui.github.io"
+GITHUB_BRANCH = "farm-save"
+GITHUB_PATH = "world.json"
+
+[[durable_objects.bindings]]
+name = "FARM"
+class_name = "SharedFarm"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SharedFarm"]
