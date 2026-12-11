@@ -1,0 +1,20 @@
+name = "march-rabbit-mailbox"
+main = "worker.js"
+compatibility_date = "2026-12-11"
+workers_dev = true
+
+[vars]
+ALLOWED_ORIGINS = "https://kabaneirui.github.io"
+
+# Secrets are deliberately absent: MAILBOX_ADMIN_TOKEN and MAILBOX_RATE_SALT.
+# Both must be independent cryptographically random 32-byte hexadecimal values.
+[observability]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "MAILBOX"
+class_name = "RabbitMailbox"
+
+[[migrations]]
+tag = "mailbox-v1"
+new_sqlite_classes = ["RabbitMailbox"]

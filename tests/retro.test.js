@@ -13,7 +13,7 @@ test('retro skin loads after existing themes and all game/storage imports remain
   const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);
   for(const module of ['store','save-data','games'])assert.equal(map.imports[`/assets/arcade/${module}.js`],`/assets/arcade/${module}.js?minesweeper-v1`);
   assert.equal(map.imports['/assets/arcade/theme.js'],'/assets/arcade/theme.js?retro-v1');
-  assert.match(html,/app.js\?doodle-fix-v1/);
+  assert.match(html,/app.js\?mailbox-v1/);
 });
 test('new hero uses original local art, accessible game shelf and real navigation',()=>{
   assert.match(html,/id="game-shelf"/);assert.match(html,/class="retro-start" href="#game-shelf"/);

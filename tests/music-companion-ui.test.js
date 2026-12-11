@@ -125,3 +125,9 @@ test('companion yields to arrangement stickers and dock, but locked stickers do 
  s.doc.querySelectorAll=selector=>editing&&selector.includes('#sticker-layer[data-editing="true"] .pixel-sticker')?[sticker]:[];initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');assert.equal(root.classList.contains('is-yielding'),true);
  editing=false;s.doc.fire('arcade:doodle-layout');assert.equal(root.classList.contains('is-yielding'),false);assert.equal(store.exportText(),before);s.win.fire('pagehide');
 });
+
+test('open mailbox protects letters and private input from overlapping pet without touching saves',t=>{
+ const s=fixture(t),before=store.exportText(),panel=s.node('mail-panel');let visible=true;panel.getClientRects=()=>visible?[{}]:[];panel.getBoundingClientRect=()=>s.node('desktop-pet').getBoundingClientRect();
+ s.doc.querySelectorAll=selector=>selector.includes('#rabbit-mailbox #mail-panel')?[panel]:[];initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');assert.equal(root.classList.contains('is-yielding'),true);
+ visible=false;s.doc.fire('arcade:doodle-layout');assert.equal(root.classList.contains('is-yielding'),false);assert.equal(store.exportText(),before);s.win.fire('pagehide');
+});

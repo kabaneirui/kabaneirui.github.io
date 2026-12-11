@@ -1,0 +1,11 @@
+import worker,{RabbitMailbox} from '../../server/mailbox/worker.js';
+import {memoryStorage} from '../../server/mailbox/dev-memory.js';
+export const ADMIN='a'.repeat(64),SALT='b'.repeat(64),ORIGIN='https://kabaneirui.github.io';
+export const guest=(id='guest-letter-0000001',text='公开的小纸条')=>({version:1,id,kind:'guestbook',nickname:'测试兔友',avatar:'rabbit',text});
+export const tree=(id='tree-letter-00000001',text='只有站长知道的秘密')=>({version:1,id,kind:'treehole',text});
+export const action=(letterId,revision=1,what='approve',id='admin-action-0000001')=>({version:1,id,letterId,revision,action:what});
+export function backendFixture({configured=true,meta}={}){let time=1796954400000;const storage=memoryStorage(),accesses=[],writes=[],get=storage.get.bind(storage),put=storage.put.bind(storage);storage.get=async k=>{accesses.push(k);return get(k);};storage.put=async(k,v)=>{writes.push(k);return put(k,v);};let failTransaction=false;const tx=storage.transaction.bind(storage);storage.transaction=async fn=>tx(async adapter=>{const result=await fn(adapter);if(failTransaction)throw Error('simulated disk failure');return result;});
+ const ctx={storage,blockConcurrencyWhile:fn=>Promise.resolve().then(async()=>{if(meta!==undefined)await storage.put('meta',meta);return fn();})},env={ALLOWED_ORIGINS:ORIGIN,MAILBOX_ADMIN_TOKEN:configured?ADMIN:'',MAILBOX_RATE_SALT:configured?SALT:''};let mailbox=new RabbitMailbox(ctx,env,{clock:()=>time});const forwarded=[];env.MAILBOX={idFromName:n=>n,get:id=>({fetch:request=>{forwarded.push({id,url:request.url,headers:Object.fromEntries(request.headers)});return mailbox.fetch(request);}})};
+ async function request(path,{method='GET',body,origin=ORIGIN,token,ip='10.0.0.1',headers={}}={}){return worker.fetch(new Request('https://example.workers.dev'+path,{method,headers:{...(origin!==null?{Origin:origin}:{}),...(ip!==null?{'CF-Connecting-IP':ip}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{}),...headers},...(body!==undefined?{body:typeof body==='string'?body:JSON.stringify(body)}:{})}),env);}
+ return {request,env,storage,accesses,writes,forwarded,get mailbox(){return mailbox;},advance:ms=>time+=ms,restart:()=>{mailbox=new RabbitMailbox(ctx,env,{clock:()=>time});},fail:v=>failTransaction=v};
+}

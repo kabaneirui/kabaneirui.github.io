@@ -37,13 +37,15 @@
   <link rel="stylesheet" href="/assets/farm/home.css?estate-v2">
   <link rel="stylesheet" href="/assets/arcade/pixel-doodle.css?album-v1">
   <link rel="stylesheet" href="/assets/arcade/pixel-stickers.css?stickers-v1">
+  <link rel="stylesheet" href="/assets/mailbox/mailbox.css?mailbox-v1">
   <link rel="preload" href="/assets/arcade/fonts/fusion-pixel-12px-zh-hans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/assets/arcade/theme-boot.js?retro-v1"></script>
   <!-- Pin the shared save modules together; cached game modules still resolve one store instance. -->
   <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?minesweeper-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?minesweeper-v1","/assets/arcade/games.js":"/assets/arcade/games.js?minesweeper-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?minesweeper-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?minesweeper-v1","/assets/arcade/brawl.js":"/assets/arcade/brawl.js?practice-v1","/assets/arcade/theme.js":"/assets/arcade/theme.js?retro-v1","/assets/arcade/music.js":"/assets/arcade/music.js?soundcloud-v1","/assets/arcade/music-embeds.js":"/assets/arcade/music-embeds.js?soundcloud-v1"}}</script>
-  <script type="module" src="/assets/arcade/app.js?doodle-fix-v1"></script>
+  <script type="module" src="/assets/arcade/app.js?mailbox-v1"></script>
   <script type="module" src="/assets/farm/home.js?estate-v2"></script>
   <script type="module" src="/assets/arcade/pixel-doodle-ui.js?album-v1"></script>
+  <script type="module" src="/assets/mailbox/ui.js?mailbox-v1"></script>
   <title>三月兔的霓虹街机 · 给生活按一下暂停键</title>
 </head>
 <body>
@@ -118,7 +120,7 @@
     </header>
     <p id="theme-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 
-    <div class="retro-toolbar"><div class="retro-connection"><span class="pixel-led" aria-hidden="true"></span> PERSONAL SPACE <span class="retro-toolbar-divider">/</span> <span>欢迎回来，PLAYER 01</span></div><div class="retro-visual-controls"><a class="sticker-toolbar-link" href="#pixel-stickers">▧ 主页贴纸</a><button id="pointer-effects-toggle" type="button" aria-pressed="true" aria-label="像素鼠标尾迹"><span>像素尾迹</span> <span id="pointer-effects-state">ON</span></button><button id="crt-toggle" type="button" aria-pressed="true" aria-label="CRT 扫描线效果">CRT <span id="crt-toggle-state">ON</span></button></div></div>
+    <div class="retro-toolbar"><div class="retro-connection"><span class="pixel-led" aria-hidden="true"></span> PERSONAL SPACE <span class="retro-toolbar-divider">/</span> <span>欢迎回来，PLAYER 01</span></div><div class="retro-visual-controls"><a class="sticker-toolbar-link" href="#pixel-stickers">▧ 主页贴纸</a><a class="sticker-toolbar-link" href="#rabbit-mailbox">✉ 兔兔信箱</a><button id="pointer-effects-toggle" type="button" aria-pressed="true" aria-label="像素鼠标尾迹"><span>像素尾迹</span> <span id="pointer-effects-state">ON</span></button><button id="crt-toggle" type="button" aria-pressed="true" aria-label="CRT 扫描线效果">CRT <span id="crt-toggle-state">ON</span></button></div></div>
     <p id="pointer-effects-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 
     <main>
@@ -477,6 +479,20 @@
         <div class="home-manor-bar"><span>march_rabbit_manor.exe</span><span>REAL TIME / SHARED WORLD</span></div>
         <div class="home-manor-cover" id="home-manor-cover"><img src="/assets/farm/art/estate/cover-v2.png" width="384" height="224" alt="童话小庄园：红屋顶小屋、菜园、果树、池塘和动物散养草地" loading="lazy"><div class="home-manor-copy"><span class="section-eyebrow">给小兔一片真正的庄园</span><h2 id="home-manor-title">把喜欢的生活，种在这里。</h2><p>所有路过的人，一起照顾同一片庄园。<br>自定义菜园和果园，小动物在花间散步。<br>不用离开主页，就能进去散个步。</p><div class="home-manor-actions"><button id="home-manor-open" type="button">在这里打开庄园 ▶</button><a href="/farm/">独立窗口 / 大地图 ↗</a></div></div></div>
         <div id="home-manor-host"></div><div class="home-manor-tools" id="home-manor-tools" hidden><span>关闭窗口不影响共享存档，庄园仍按真实时间成长。</span><button id="home-manor-close" type="button">收起庄园</button></div>
+      </section>
+
+      <section class="rabbit-mailbox" id="rabbit-mailbox" aria-labelledby="mail-title">
+        <div class="mailbox-window-bar"><span>RABBIT_MAIL.EXE / 给路过的人留一张纸条</span><span>PUBLIC HELLO / PRIVATE THOUGHTS</span></div>
+        <div id="mail-cover" class="mailbox-cover"><div class="mailbox-cover-art"><img src="/assets/mailbox/icons/tree.svg" width="128" height="128" alt="像素大树的树洞里藏着一封粉色小信"></div><div><span class="mailbox-eyebrow">A LITTLE LETTER, A LITTLE LESS ALONE</span><h2 id="mail-title">打个招呼，或者放下心事。</h2><p>留言板留给想说给大家听的话。<br>树洞留给只想悄悄放下的心事，没有点赞，也不用等待回复。</p><button id="mail-open" type="button">打开兔兔信箱 ✉</button><p class="mailbox-help">无需账号 · 公开留言先审核 · 树洞仅站长可读</p></div></div>
+        <div id="mail-panel" class="mailbox-panel" hidden>
+          <div class="mailbox-tabs" role="tablist" aria-label="选择信箱类型"><button id="mail-guest-tab" type="button" role="tab" aria-selected="true" aria-controls="mail-guest-form">✉ 公开留言板</button><button id="mail-tree-tab" type="button" role="tab" aria-selected="false" aria-controls="mail-tree-form" tabindex="-1">♧ 私密树洞</button><button id="mail-close" type="button">收起信箱</button></div>
+          <p id="mail-demo" class="mailbox-warning" hidden>本机演示：只连接本机内存信箱，服务器重启会清空演示信；不共享、不写生产环境。</p>
+          <form id="mail-guest-form" class="mailbox-compose" role="tabpanel" aria-labelledby="mail-guest-tab"><fieldset id="mail-guest-fields"><h3>给路过的兔友，留一句话。</h3><div class="mailbox-name-row"><label for="mail-guest-name">昵称（最多 12 个字，可留空）<input id="mail-guest-name" type="text" maxlength="24" autocomplete="off" placeholder="路过的兔友"></label><label for="mail-guest-avatar">像素邮票<select id="mail-guest-avatar"><option value="rabbit">小兔</option><option value="carrot">胡萝卜</option><option value="star">星星</option><option value="moon">月亮</option></select></label></div><label for="mail-guest-text">公开留言<textarea id="mail-guest-text" rows="5" maxlength="480" aria-describedby="mail-guest-help mail-guest-count" placeholder="你好呀，今天也来玩了一会儿。"></textarea></label><div id="mail-guest-count" class="mailbox-counter">0 / 240 字</div><p id="mail-guest-help" class="mailbox-help">审核通过后，昵称、文字、邮票和投递日期会公开显示。请不要填写联系方式或他人的私人信息。草稿只在本页，不自动保存。</p><label class="mailbox-consent" for="mail-guest-consent"><input id="mail-guest-consent" type="checkbox">我了解：这张留言审核通过后会公开。</label></fieldset><button id="mail-guest-send" type="submit" disabled>投递公开留言 →</button></form>
+          <form id="mail-tree-form" class="mailbox-compose" role="tabpanel" aria-labelledby="mail-tree-tab" hidden><fieldset id="mail-tree-fields"><h3>这里不问名字，只接住一封小信。</h3><label for="mail-tree-text">想放下的心事<textarea id="mail-tree-text" rows="6" maxlength="480" aria-describedby="mail-tree-help mail-tree-count" placeholder="写给树洞，不需要写得很好。"></textarea></label><div id="mail-tree-count" class="mailbox-counter">0 / 240 字</div><div class="mailbox-warning"><p id="mail-tree-help">内容仅站长管理端可读，不会公开，也不会收到自动回复。不收集昵称，不承诺绝对匿名；服务提供方会处理请求，防刷与重试会保存加盐访客标记（不保存明文 IP）。请勿填写真实姓名、联系方式、账号密码等敏感信息。草稿不存浏览器；离开页面后需要重新写。</p></div><label class="mailbox-consent" for="mail-tree-consent"><input id="mail-tree-consent" type="checkbox">我了解：仅站长可读、不承诺绝对匿名，也不保证回复。</label></fieldset><button id="mail-tree-send" type="submit" disabled>把心事放进树洞 →</button></form>
+          <div id="mail-receipt" class="mailbox-receipt" hidden><span aria-hidden="true">✉</span><p id="mail-receipt-text"></p></div>
+          <section id="mail-list-section" class="mailbox-list-section" aria-labelledby="mail-list-title"><div class="mailbox-list-heading"><div><h3 id="mail-list-title">路过的人，留下的问候。</h3><p id="mail-list-count">打开信箱后读取已审核留言</p></div><button id="mail-refresh" type="button" disabled>刷新留言墙 ↻</button></div><p id="mail-empty" class="mailbox-empty">这面墙还留着空白，等第一张审核通过的小纸条。</p><div id="mail-list" class="mailbox-list" aria-label="最近的已审核公开留言"></div></section>
+          <div class="mailbox-bottom"><p id="mail-status" role="status" aria-live="polite">信箱尚未连接，不会提前发送草稿。</p><div class="mailbox-actions"><button id="mail-connect" type="button">重新连接信箱</button><a href="/mailbox-admin/">站长管理 ↗</a></div><p>留言与树洞使用独立后端，不进入游戏、相册或农场存档，也不把私密内容归档到公开 GitHub 仓库。</p></div>
+        </div><noscript><p>兔兔信箱需要 JavaScript；不会自动投递任何内容。</p></noscript>
       </section>
 
       <section class="travel-journal" id="travel-journal" aria-labelledby="journal-title">
