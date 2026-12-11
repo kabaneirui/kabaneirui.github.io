@@ -228,5 +228,5 @@ test('music, active games and existing speech take precedence over ambient gestu
 });
 test('new gestures are decorative and clean up on interaction without granting toys or saving progress',()=>{
   const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');const ui=read('assets/arcade/pet-companion.js'),css=read('assets/arcade/pet-life.css'),html=read('index.html');
-  assert.match(ui,/poseSequence.cancel/);assert.match(ui,/toy: pet.growth.equipped.toy/);assert.match(ui,/poseSequence.play\(kind\)/);assert.match(html,/id="pet-play-sparkles"[^>]*aria-hidden="true" hidden/);assert.match(css,/pointer-events:none/);assert.match(css,/prefers-reduced-motion:reduce/);assert.doesNotMatch(css,/infinite|https?:|position:fixed/);assert.match(html,/pet-life.css\?pet-life-v2/);
+  assert.match(ui,/poseSequence.cancel/);assert.match(ui,/toy: pet.growth.equipped.toy/);assert.match(ui,/poseSequence.play\(kind\)/);assert.match(html,/id="pet-play-sparkles"[^>]*aria-hidden="true" hidden/);assert.match(css,/pointer-events:none/);assert.match(css,/prefers-reduced-motion:reduce/);assert.doesNotMatch(css,/infinite|https?:|position:fixed/);assert.match(html,/pet-life.css\?town-season-v1/);
 });

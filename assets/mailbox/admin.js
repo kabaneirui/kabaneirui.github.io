@@ -1,6 +1,6 @@
 import {loadMailboxAPI,createMailboxClient} from './client.js?mailbox-community-v1';
 import {replyText,LETTER_LIMIT} from './schema.js?mailbox-community-v1';
-import {stamp,replyNote} from './ui.js?mailbox-community-v1';
+import {stamp,replyNote} from './ui.js?mail-feedback-v1';
 
 /** Credentials, reply drafts and uncertain commands live only in this page. */
 export function mountMailboxAdmin(root,{hostWindow=window,getAPI=()=>loadMailboxAPI(),clientFactory=createMailboxClient,newId=()=>hostWindow.crypto.randomUUID()}={}){

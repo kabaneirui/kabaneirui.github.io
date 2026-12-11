@@ -21,3 +21,17 @@ html[data-theme] .desktop-pet[data-behavior="toy"] .pet-gift-toy[data-gift="carr
 @keyframes pet-toy-hug{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translate(-9px,-8px) rotate(5deg)}}
 @keyframes pet-idle-spark{0%,100%{opacity:.4;transform:translateY(0)}50%{opacity:.9;transform:translateY(-4px)}}
 @media(prefers-reduced-motion:reduce){html[data-theme] .desktop-pet:is([data-behavior],[data-listening="true"]) .desktop-pet-image,html[data-theme] .desktop-pet .pet-gift-toy,.desktop-pet-play-sparkles span{animation:none!important;transform:none!important}.desktop-pet-play-sparkles{visibility:hidden}}
+
+/* In-place courier gesture; no movement of the companion's hitbox or saved point. */
+.desktop-pet-mail-envelope{position:absolute;left:calc(50% - 23px);top:56%;width:46px;height:auto;image-rendering:pixelated;pointer-events:none;z-index:3}
+.desktop-pet-mail-envelope[hidden]{display:none}
+html[data-theme] .desktop-pet[data-mail-delivery="true"] .desktop-pet-image{animation:pet-mail-bob 3s steps(6,end) 1;transform-origin:50% 90%}
+html[data-theme] .desktop-pet[data-mail-delivery="true"] .desktop-pet-mail-envelope{animation:pet-mail-send 3s steps(8,end) 1}
+@keyframes pet-mail-bob{0%,100%{transform:translateY(0)}30%,55%{transform:translateY(-3px) rotate(-2deg)}75%{transform:rotate(2deg)}}
+@keyframes pet-mail-send{0%{opacity:0;transform:translateY(4px)}15%,60%{opacity:1;transform:translateY(0)}85%{opacity:1;transform:translate(9px,-9px) rotate(5deg)}100%{opacity:0;transform:translate(14px,-15px)}}
+@media(prefers-reduced-motion:reduce){html[data-theme] .desktop-pet[data-mail-delivery="true"] .desktop-pet-image{animation:none!important;transform:none!important}.desktop-pet-mail-envelope{animation:none!important;display:none!important}}
+
+/* A tiny winter courier sparkle; equipment and the original pet sprite stay untouched. */
+body:has(#site-map[data-season="winter"]) .desktop-pet[data-mail-delivery="true"] .desktop-pet-mail-envelope{filter:drop-shadow(0 0 3px #c5e7f4)}
+body:has(#site-map[data-season="winter"]) .desktop-pet[data-mail-delivery="true"] .desktop-pet-touch::after{content:"";position:absolute;left:68%;top:44%;width:3px;height:3px;background:#e5f7fb;box-shadow:-6px 0 #e5f7fb,6px 0 #e5f7fb,0 -6px #e5f7fb,0 6px #e5f7fb,-3px -3px #bedfe9,3px 3px #bedfe9,-3px 3px #bedfe9,3px -3px #bedfe9;pointer-events:none;z-index:3}
+@media(prefers-reduced-motion:reduce){body:has(#site-map[data-season="winter"]) .desktop-pet[data-mail-delivery="true"] .desktop-pet-touch::after{display:none}}

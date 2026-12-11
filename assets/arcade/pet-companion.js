@@ -1,3 +1,4 @@
+import {MAIL_DELIVERY_EVENT, MAIL_DELIVERY_TIMING, createMailDelivery} from '../mailbox/feedback.js?mail-delivery-v1';
 import { store } from './store.js';
 import { GIFTS, MAX_AFFECTION, growthProgress } from './pet-growth.js';
 import { clampPetPoint, petPoint, petRatios, isPetDrag, menuPoint, petOverlaps, planPetWalk, shouldYieldPet } from './companion-geometry.js?lobby-v2';
@@ -32,6 +33,10 @@ export function initCompanion({ onCare, onManage }) {
   let walkFrame = null;
   let walking = null;
   let routine = null;
+  let deliveryCue = null;
+  let deliveryUntil = 0;
+  const mailEnvelope = $('pet-mail-envelope');
+  if (mailEnvelope) mailEnvelope.hidden = true;
   let musicCompanion = null;
   let musicBubble = false;
   let pageAway = false;
@@ -140,12 +145,14 @@ export function initCompanion({ onCare, onManage }) {
     giftTimer = setTimeout(clearGiftEffect, 2200);
   }
   function interact(delay = 6000) {
+    deliveryCue?.cancel();
     clearGiftEffect();
     musicCompanion?.interrupt(Math.min(delay, 4000));
     lastInteraction = performance.now();
     routine?.interrupt(delay);
   }
   function syncRoutine() {
+    deliveryCue?.sync();
     if (document.hidden || !windowFocused || preferences.minimized || pet.sleeping || reducedMotion.matches || !game.hidden || pageAway) routine?.pause();
     else routine?.start();
     musicCompanion?.sync();
@@ -307,6 +314,7 @@ export function initCompanion({ onCare, onManage }) {
     // Layout notifications are observations, not user input. Only interrupt an
     // active gesture if the new layout actually makes it unsafe to continue.
     if (routine?.activity() && !dailyAllowed(context())) routine.interrupt();
+    deliveryCue?.sync();
     musicCompanion?.sync();
     if (busyUntil > performance.now()) quietTimer = setTimeout(updateYield, busyUntil - performance.now() + 10);
   }
@@ -347,6 +355,35 @@ export function initCompanion({ onCare, onManage }) {
     $('pet-music-notes').hidden = true;
     if (musicBubble) { clearTimeout(bubbleTimer); bubble.hidden = true; musicBubble = false; }
   }});
+  deliveryCue = createMailDelivery({
+    now:()=>performance.now(),
+    getState:()=>{
+      const state=context();
+      return {
+        discard:state.hidden || state.minimized || state.sleeping || state.reducedMotion || state.gameView,
+        // A courier's own short pose must not cancel itself. Real care still wins.
+        allowed:dailyAllowed({...state,careActive:performance.now()<careUntil && careUntil!==deliveryUntil}),
+      };
+    },
+    onStart(){
+      routine.interrupt(MAIL_DELIVERY_TIMING.duration+4500);
+      musicCompanion.interrupt(MAIL_DELIVERY_TIMING.duration+1000);
+      deliveryUntil=performance.now()+MAIL_DELIVERY_TIMING.duration;
+      careUntil=deliveryUntil;
+      root.dataset.mailDelivery='true';
+      if(mailEnvelope)mailEnvelope.hidden=false;
+      poseSequence.play('peek');
+    },
+    onStop(){
+      if(careUntil===deliveryUntil)careUntil=0;
+      deliveryUntil=0;poseSequence.cancel();
+      delete root.dataset.mailDelivery;
+      if(mailEnvelope)mailEnvelope.hidden=true;
+      if(!drag && performance.now()>=careUntil)setPose(pet.sleeping?'sleep':'idle');
+      musicCompanion?.sync();
+    },
+  });
+  document.addEventListener(MAIL_DELIVERY_EVENT,()=>{updateYield();deliveryCue.signal();});
   document.addEventListener(MUSIC_STATE_EVENT, event => musicCompanion.setPlayback(event.detail));
 
   touch.addEventListener('pointerdown', (event) => {
@@ -466,9 +503,9 @@ export function initCompanion({ onCare, onManage }) {
   window.addEventListener('resize', queueLayout);
   window.visualViewport?.addEventListener('resize', queueLayout);
   window.visualViewport?.addEventListener('scroll', queueLayout);
-  window.addEventListener('blur', () => { windowFocused = false; heldPointer = null; gameHovered = false; routine.pause(); clearGiftEffect(); updateYield(); });
+  window.addEventListener('blur', () => { windowFocused = false; deliveryCue.cancel(); heldPointer = null; gameHovered = false; routine.pause(); clearGiftEffect(); updateYield(); });
   window.addEventListener('focus', () => { windowFocused = true; syncRoutine(); });
-  window.addEventListener('pagehide', () => { pageAway = true; musicCompanion.setPlayback(null); routine.pause(); clearGiftEffect(); clearTimeout(quietTimer); });
+  window.addEventListener('pagehide', () => { pageAway = true; deliveryCue.cancel(); musicCompanion.setPlayback(null); routine.pause(); clearGiftEffect(); clearTimeout(quietTimer); });
   window.addEventListener('pageshow', () => { pageAway = false; windowFocused = document.hasFocus(); syncRoutine(); });
   render(store.get()); layout();
   const initialMusic = $('music-strip-icon').dataset;

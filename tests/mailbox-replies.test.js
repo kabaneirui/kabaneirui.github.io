@@ -131,7 +131,11 @@ test('replaying old publish after withdrawal or deletion never resurrects a repl
 });
 test('concurrent reply edits serialize, allowing only one command for a selected revision',async()=>{
   const {f,entry}=await seed();const responses=await Promise.all([manage(f,replyCommand(entry,'第一封','concurrent-reply-00001')),manage(f,replyCommand(entry,'第二封','concurrent-reply-00002'))]);
-  assert.deepEqual(responses.map(r=>r.status),[200,409]);assert.equal((await publicList(f)).letters[0].reply.text,'第一封');assert.equal((await f.storage.get('meta')).revision,4);
+  // Authentication/digest work may finish in either order; only one selected revision can commit.
+  assert.deepEqual(responses.map(r=>r.status).sort((a,b)=>a-b),[200,409]);
+  const winner=responses.findIndex(r=>r.status===200);
+  assert.equal((await publicList(f)).letters[0].reply.text,['第一封','第二封'][winner]);
+  assert.equal((await f.storage.get('meta')).revision,4);
 });
 test('transaction failure rolls back reply, index and receipt and retry commits exactly once',async()=>{
   for(const kind of ['reply','withdraw-reply','delete']){
@@ -253,7 +257,7 @@ test('legacy admin backend hides reply controls but pending moderation remains a
   const f=adminFixture({supportsReplies:false,entries:[approved,{...approved,id:'legacy-pending-letter01',status:'pending'}]});await f.login();assert.deepEqual(f.choices(),['delete']);assert.equal(f.node('admin-replies-unavailable').hidden,false);assert.deepEqual(f.node('admin-list').children[1].children[2].children.map(n=>n.dataset.mailAction),['approve','delete']);await f.controller.refresh('treehole');assert.equal(f.node('admin-replies-unavailable').hidden,true);assert.deepEqual(f.choices(),['delete']);f.controller.dispose();
 });
 test('reply assets are local, versioned, private-data-free and introduce no persistence or hotkeys',()=>{
-  const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8'),html=read('mailbox-admin/index.html'),code=read('assets/mailbox/admin.js');assert.match(html,/admin-reply-editor/);assert.match(html,/mailbox-community-v1/);assert.match(read('index.html'),/mailbox\/ui.js\?mailbox-community-v1/);assert.doesNotMatch(code,/innerHTML|localStorage|sessionStorage|indexedDB|console\.|keydown/);assert.match(read('assets/mailbox/mailbox.css'),/\.mailbox-reply/);
+  const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8'),html=read('mailbox-admin/index.html'),code=read('assets/mailbox/admin.js');assert.match(html,/admin-reply-editor/);assert.match(html,/mail-feedback-v1/);assert.match(read('index.html'),/mailbox\/ui.js\?mail-feedback-v1/);assert.doesNotMatch(code,/innerHTML|localStorage|sessionStorage|indexedDB|console\.|keydown/);assert.match(read('assets/mailbox/mailbox.css'),/\.mailbox-reply/);
 });
 
 test('local demo keeps its flag on the management link, never overrides production or ordinary local links',()=>{

@@ -17,7 +17,7 @@ export function resolveTownTime(instant = Date.now()) {
 /** One minute-aligned timeout, only while the map is visible and foregrounded.
  * Preference is page-local. No persistence, network, game or music dependency.
  */
-export function createTownLighting(root, { hostWindow, now = () => Date.now() } = {}) {
+export function createTownLighting(root, { hostWindow, now = () => Date.now(), onTime = () => {} } = {}) {
   const select = root?.querySelector('#town-lighting'), label = root?.querySelector('#town-time');
   if (!select || !label || !hostWindow) return null;
   let mode = 'auto', active = false, disposed = false, timer = null, revision = 0;
@@ -29,8 +29,11 @@ export function createTownLighting(root, { hostWindow, now = () => Date.now() } 
   function refresh() {
     if (disposed) return;
     stop();
-    let time = null;
-    try { time = resolveTownTime(now()); } catch { /* Static fallback until the next lifecycle or user event. */ }
+    const refreshRevision = revision;
+    let time = null, instant = null;
+    try { instant = now(); time = resolveTownTime(instant); } catch { /* Static fallback until the next lifecycle or user event. */ }
+    onTime(time ? instant : null);
+    if (disposed || revision !== refreshRevision) return;
     const period = mode === 'auto' ? time?.period ?? 'day' : mode;
     root.dataset.period = period;
     select.value = mode;

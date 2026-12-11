@@ -72,7 +72,8 @@
   .town-heading{align-items:start;gap:14px;padding:16px 12px;flex-wrap:wrap}.town-heading h2{font-size:24px}.town-heading p{font-size:11px}
   .town-controls{flex:1 1 100%;max-width:100%}.town-controls button{padding:8px 10px;font-size:10px}
   .town-scene{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,164px);min-height:0;gap:18px 8px;padding:14px 10px 52px}
-  .town-terrain{background-size:auto 100%}.town-lamps{inset:0 auto 0 50%;width:auto;height:100%;aspect-ratio:960/460;max-width:none;transform:translateX(-50%)}
+  /* Explicit terrain geometry matches the lamp overlay: SVG preserveAspectRatio=none has no dependable intrinsic ratio. */
+  .town-terrain{inset:0 auto 0 50%;width:auto;height:100%;aspect-ratio:960/460;max-width:none;transform:translateX(-50%);background-size:100% 100%}.town-lamps{inset:0 auto 0 50%;width:auto;height:100%;aspect-ratio:960/460;max-width:none;transform:translateX(-50%)}
   .town-place{min-height:160px;max-width:160px}.town-house{width:104px;height:90px}.town-sign{font-size:12px;gap:6px;padding:5px 8px}.town-place small{font-size:8px}
   .town-bunny{top:auto;bottom:10px;left:30%}.town-footer{padding:12px}.town-footer p{flex-basis:100%}.town-note{padding:0 12px 14px}
 }
@@ -81,3 +82,70 @@
   .pixel-town :is(.town-scene,.town-terrain,.town-lamps,.town-house,.town-building,.town-window-light),.town-ground::after{transition:none}
   .town-place:is(:hover,:focus-visible) .town-house{transform:none}
 }
+
+/* One confirmed public letter, one short light: never a badge or unread counter. */
+.town-mail-envelope{position:absolute;left:calc(50% - 16px);top:34px;width:32px;height:24px;z-index:2;image-rendering:pixelated;pointer-events:none}
+.town-mail-envelope[hidden]{display:none}
+.pixel-town[data-mail-delivery="true"] .town-post .town-window-light{opacity:1;filter:drop-shadow(0 0 5px #ffdb9690);transition:none}
+.pixel-town[data-mail-delivery="true"] .town-post .town-sign{border-color:#ffe0a3;color:#fff0cf}
+.pixel-town[data-mail-delivery="true"] .town-post .town-sign i{background:#ffe0a3;box-shadow:0 0 7px #ffe0a370}
+.pixel-town[data-mail-delivery="true"] .town-mail-envelope{animation:town-mail-rise 3s steps(8,end) 1}
+@keyframes town-mail-rise{0%{opacity:0;transform:translateY(14px)}20%{opacity:1;transform:translateY(0)}75%{opacity:1;transform:translateY(-12px)}100%{opacity:0;transform:translateY(-20px)}}
+@media(prefers-reduced-motion:reduce){.town-mail-envelope{animation:none!important;display:none!important}}
+
+/* Four local calendar postcards, never a weather report. Day/night stays independent. */
+.pixel-town[data-season="spring"] .town-terrain{background-image:url('/assets/town/art/village-spring.svg?town-seasons-v2')}
+.pixel-town[data-season="summer"] .town-terrain{background-image:url('/assets/town/art/village-summer.svg?town-seasons-v2')}
+.pixel-town[data-season="autumn"] .town-terrain{background-image:url('/assets/town/art/village-autumn.svg?town-seasons-v2')}
+.pixel-town[data-season="winter"]{--town-edge:#8ea7ba}
+.pixel-town[data-season="winter"] .town-terrain{background-image:url('/assets/town/art/village-winter.svg?town-seasons-v2')}
+.pixel-town[data-season="winter"] .town-window-light:not(.town-cool-light){opacity:max(var(--town-lights),.35)}
+.pixel-town[data-season="winter"][data-mail-delivery="true"] .town-post .town-window-light{opacity:1}
+.pixel-town[data-season="winter"] .town-sign{border-color:#809cb4}
+.pixel-town[data-season="winter"][data-mail-delivery="true"] .town-post .town-sign{border-color:#ffe0a3}
+.town-controls .town-season-label{grid-row:4;margin-top:6px}
+.town-controls #town-season{grid-row:5;grid-column:1/-1}
+.town-controls .town-season-status{grid-row:6;grid-column:1/-1;font-size:11px}
+.town-roof-snow{position:absolute;inset:0;width:100%;height:100%;display:none;filter:var(--town-building-filter);pointer-events:none}
+.town-snowman{position:absolute;right:8%;bottom:12px;width:40px;height:auto;display:none;z-index:0;image-rendering:pixelated;filter:var(--town-building-filter);pointer-events:none}
+.pixel-town[data-season="winter"] :is(.town-roof-snow,.town-snowman){display:block}
+.pixel-town[data-season="winter"] .town-fireflies{display:none}
+.town-snowfall{position:absolute;inset:0;z-index:2;overflow:hidden;display:none;pointer-events:none}
+/* Remove rather than merely freeze snow when the scene stops: no offscreen compositing. */
+.pixel-town[data-season="winter"][data-motion="on"] .town-snowfall{display:block}
+.town-snowfall i{position:absolute;top:-8px;left:7%;width:3px;height:3px;background:#eef6f1;opacity:0;animation:town-snow-drift 12s steps(24,end) infinite;box-shadow:0 0 2px #d3edf540;pointer-events:none}
+.town-snowfall i:nth-child(2){left:17%;animation-delay:-7s;animation-duration:15s}
+.town-snowfall i:nth-child(3){left:25%;animation-delay:-3s;animation-duration:13s}
+.town-snowfall i:nth-child(4){left:33%;animation-delay:-10s;animation-duration:17s}
+.town-snowfall i:nth-child(5){left:41%;animation-delay:-5s;animation-duration:14s}
+.town-snowfall i:nth-child(6){left:49%;animation-delay:-9s;animation-duration:16s}
+.town-snowfall i:nth-child(7){left:57%;animation-delay:-2s;animation-duration:13s}
+.town-snowfall i:nth-child(8){left:65%;animation-delay:-12s;animation-duration:18s}
+.town-snowfall i:nth-child(9){left:73%;animation-delay:-4s;animation-duration:15s}
+.town-snowfall i:nth-child(10){left:81%;animation-delay:-8s;animation-duration:16s}
+.town-snowfall i:nth-child(11){left:89%;animation-delay:-1s;animation-duration:14s}
+.town-snowfall i:nth-child(12){left:95%;animation-delay:-11s;animation-duration:17s}
+.town-snowfall i:nth-child(3n){width:2px;height:2px}
+@keyframes town-snow-drift{0%{opacity:0;transform:translate(0,-8px)}10%,80%{opacity:.65}100%{opacity:0;transform:translate(18px,680px)}}
+@media(max-width:600px){.town-snowman{width:32px;right:12%;bottom:10px}.town-snowfall i:nth-child(even){display:none}}
+@media(prefers-reduced-motion:reduce){.pixel-town .town-snowfall{display:none!important}.town-snowfall i{animation:none!important}}
+
+/* One bounded layer: eight petals in spring OR leaves in autumn, four on mobile.
+   display:none drops the layer for every existing motion/lifecycle stop. No JS loop. */
+.town-season-drift{position:absolute;inset:0;z-index:2;overflow:hidden;display:none;pointer-events:none}
+.pixel-town[data-season="spring"][data-motion="on"] .town-season-drift,
+.pixel-town[data-season="autumn"][data-motion="on"] .town-season-drift{display:block}
+.pixel-town[data-season="spring"] .town-season-drift{--town-drift-color:#f2c6da;--town-drift-edge:#fff0eb}
+.pixel-town[data-season="autumn"] .town-season-drift{--town-drift-color:#d9a453;--town-drift-edge:#b57444}
+.town-season-drift i{position:absolute;top:-12px;left:9%;width:4px;height:3px;background:var(--town-drift-color);box-shadow:2px 1px 0 var(--town-drift-edge);opacity:0;animation:town-leaf-drift 19s steps(32,end) infinite;pointer-events:none}
+.town-season-drift i:nth-child(2){left:22%;animation-delay:-9s;animation-duration:23s}
+.town-season-drift i:nth-child(3){left:34%;animation-delay:-4s;animation-duration:21s}
+.town-season-drift i:nth-child(4){left:46%;animation-delay:-15s;animation-duration:26s}
+.town-season-drift i:nth-child(5){left:58%;animation-delay:-7s;animation-duration:22s}
+.town-season-drift i:nth-child(6){left:70%;animation-delay:-18s;animation-duration:25s}
+.town-season-drift i:nth-child(7){left:82%;animation-delay:-12s;animation-duration:20s}
+.town-season-drift i:nth-child(8){left:92%;animation-delay:-2s;animation-duration:24s}
+.pixel-town[data-season="autumn"] .town-season-drift i{width:5px;height:3px}
+@keyframes town-leaf-drift{0%{opacity:0;transform:translate(0,-12px)}12%,70%{opacity:.65}35%{transform:translate(-10px,190px)}65%{transform:translate(14px,390px)}100%{opacity:0;transform:translate(-6px,680px)}}
+@media(max-width:600px){.town-season-drift i:nth-child(even){display:none}}
+@media(prefers-reduced-motion:reduce){.pixel-town .town-season-drift{display:none!important}.town-season-drift i{animation:none!important}}

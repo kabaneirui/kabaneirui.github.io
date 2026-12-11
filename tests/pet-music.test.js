@@ -52,7 +52,7 @@ test('notes are decorative, stay inside the pet and respect the reduced-motion s
   const read=p=>readFileSync(new URL(`../${p}`,import.meta.url),'utf8'),html=read('index.html'),css=read('assets/arcade/pet-music.css'),ui=read('assets/arcade/pet-companion.js');
   assert.match(html,/id="pet-music-notes"[^>]*aria-hidden="true" hidden/);assert.match(html,/id="music-strip-state"[^>]*role="status"[^>]*aria-live="polite"/);
   assert.match(css,/pointer-events:none/);assert.match(css,/pet-listen-sway 1.2s steps\(3,end\) 3/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/animation:none!important/);
-  assert.match(ui,/document.addEventListener\(MUSIC_STATE_EVENT/);assert.match(ui,/initialMusic\.playing === 'true'/);assert.match(ui,/gameView: !game.hidden/);assert.match(ui,/pageAway = true; musicCompanion.setPlayback\(null\)/);
+  assert.match(ui,/document.addEventListener\(MUSIC_STATE_EVENT/);assert.match(ui,/initialMusic\.playing === 'true'/);assert.match(ui,/gameView: !game.hidden/);assert.match(ui,/pageAway = true; deliveryCue.cancel\(\); musicCompanion.setPlayback\(null\)/);
 });
 
 test('listening randomly varies between three gentle gestures every 8–14 seconds, never on each progress event',()=>{
