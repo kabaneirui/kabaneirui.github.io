@@ -164,7 +164,7 @@ test('native selector is labeled, minute text is not live-announced, and no-JS m
   assert.match(map, /data-period="day"/); assert.match(map, /<label for="town-lighting">小镇昼夜<\/label>/); assert.match(map, /<select id="town-lighting" aria-describedby="town-time" disabled>/);
   for (const mode of TOWN_LIGHTING_MODES) assert.match(map, new RegExp(`option value="${mode}"`));
   assert.match(map, /id="town-time" class="town-time"/); assert.doesNotMatch(map, /aria-live|role="status"|role="alert"/); assert.match(map, /静态白天/); assert.match(map, /不代表实时天气或日出日落/);
-  assert.equal((map.match(/data-town-route=/g)||[]).length,6); assert.equal((map.match(/class="town-window-light/g)||[]).length,6); assert.equal((map.match(/class="town-fireflies"/g)||[]).length,1);
+  assert.equal((map.match(/data-town-route=/g)||[]).length,7); assert.equal((map.match(/class="town-window-light/g)||[]).length,7); assert.equal((map.match(/class="town-fireflies"/g)||[]).length,1);
 });
 test('palettes and lights are scoped, pointer-transparent, motion-safe and keep labels readable', () => {
   const css = read('assets/town/town.css'); for (const period of ['dawn','dusk','night']) assert.match(css, new RegExp(`\\.pixel-town\\[data-period="${period}"\\]`));
@@ -175,8 +175,8 @@ test('palettes and lights are scoped, pointer-transparent, motion-safe and keep 
 });
 test('fresh scene resources and time helper are cache-versioned without touching shared save pins or companion modules', () => {
   const html = read('index.html'), js = read('assets/town/town.js'), css = read('assets/town/town.css');
-  assert.match(html, /town\/town.css\?town-seasons-v2/); assert.match(html, /town\/town.js\?town-seasons-v2/); assert.match(js, /town-time.js\?town-season-v1/); assert.match(css, /village.svg\?town-daylight-v1/);
-  assert.match(html, /app.js\?sharing-v1/); const imports = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports;
+  assert.match(html, /town\/town.css\?town-sharing-v1/); assert.match(html, /town\/town.js\?town-sharing-v1/); assert.match(js, /town-time.js\?town-season-v1/); assert.match(css, /village.svg\?town-daylight-v1/);
+  assert.match(html, /app.js\?sharing-community-v1/); const imports = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports;
   assert.equal(imports['/assets/arcade/store.js'], '/assets/arcade/store.js?minesweeper-v1'); assert.equal(imports['/assets/arcade/music.js'], '/assets/arcade/music.js?soundcloud-v1');
 });
 

@@ -7,26 +7,42 @@ const freezeRows=rows=>Object.freeze(rows.map(row=>Object.freeze(row)));
 export const TOWN_CARD_PLACES=freezeRows([
   ['arcade','街机厅',160,54],['studio','像素画室',480,54],['manor','兔兔庄园',800,54],
   ['post','小邮局',160,282],['aquarium','水族馆',480,282],['home','小兔之家',800,282],
+  ['sharing','分享小屋',640,178],
 ]);
-const QUOTES=Object.freeze({spring:'慢慢走，花会开，喜欢的小事也会发芽。',summer:'树荫给你留了位置，今天也可以歇一会儿。',autumn:'把小小的温暖收好，陪你走过金色的秋天。',winter:'给你留一扇暖窗，和一封不必急着回的信。'});
+export const TOWN_CARD_QUOTES=Object.freeze({
+  spring:Object.freeze(['慢慢走，花会开，喜欢的小事也会发芽。','今天的风，替你捎来一小片春天。','把愿望种下，等一朵花轻轻回答。','沿着花香走，总会遇见一点好心情。','新的一页，写点让自己开心的事吧。']),
+  summer:Object.freeze(['树荫给你留了位置，今天也可以歇一会儿。','把夏天装进口袋，留一颗星星给今晚。','不赶路的时候，也能遇见好风景。','听一首喜欢的歌，让心情慢慢乘凉。','蝉声很长，快乐可以是一件小事。']),
+  autumn:Object.freeze(['把小小的温暖收好，陪你走过金色的秋天。','落叶寄来一封信：今天也辛苦了。','给喜欢的故事，留一盏暖色的小灯。','小镇的晚风，替你翻到温柔的那一页。','收下这片秋色，慢慢走也很好。']),
+  winter:Object.freeze(['给你留一扇暖窗，和一封不必急着回的信。','窗外下着小雪，屋里有故事等你。','天冷也没关系，小兔给你留了位置。','把今天的疲惫，放在暖灯旁歇一歇。','愿下一阵风，带来你期待的好消息。']),
+});
+/** Exclude the previous successful card; no timers, storage or remote text. */
+export function chooseTownCardQuote(season,previous=null,random=Math.random){
+  if(!Object.hasOwn(TOWN_CARD_QUOTES,season))throw Error('请选择有效的季节。');
+  const pool=TOWN_CARD_QUOTES[season].filter(quote=>quote!==previous),value=random();
+  if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>=1)throw Error('寄语随机值不正确。');
+  return pool[Math.floor(value*pool.length)];
+}
 const WINDOWS=Object.freeze({
   arcade:freezeRows([[30,12,7,7],[41,12,7,7],[52,12,7,7],[63,12,7,7],[74,12,7,7],[33,52,13,2],[66,52,13,2]]),
   studio:freezeRows([[35,54,7,10],[57,53,20,2]]),manor:freezeRows([[33,47,8,10]]),
   post:freezeRows([[27,63,13,12],[72,63,13,12],[53,65,6,9]]),
   aquarium:freezeRows([[24,39,64,3],[24,42,3,29],[42,10,19,8],[61,12,7,4],[38,12,4,4]]),
-  home:freezeRows([[31,48,6,11],[69,48,9,11]]),
+  home:freezeRows([[31,48,6,11],[69,48,9,11]]),sharing:freezeRows([[24,47,18,16],[70,47,18,16]]),
 });
 const SNOW=Object.freeze({
   arcade:freezeRows([[18,13,76,4],[12,19,88,3]]),studio:freezeRows([[38,8,36,4],[30,15,52,3],[22,22,68,3],[14,29,84,3]]),
   manor:freezeRows([[38,6,19,4],[30,14,35,3],[22,22,51,3],[15,31,66,3]]),post:freezeRows([[29,9,54,4],[21,16,70,3],[13,24,86,4]]),
+  sharing:freezeRows([[18,18,76,4],[10,26,92,4]]),
   aquarium:freezeRows([[24,10,64,4],[19,14,74,3],[11,21,90,4]]),home:freezeRows([[38,6,36,4],[30,14,52,3],[22,22,68,3],[14,30,84,3]]),
 });
 const sceneURL=season=>`/assets/town/art/village-${season}.svg?town-seasons-v2`;
 const subjectURL=id=>`/assets/town/art/${id}.svg`;
 export const TOWN_CARD_ASSETS=Object.freeze([...TOWN_SEASONS.map(sceneURL),...TOWN_CARD_PLACES.map(([id])=>subjectURL(id)),subjectURL('rabbit'),subjectURL('snow-rabbit')]);
 
-export function townPostcardModel({season,period},instant=Date.now()){
+export function townPostcardModel({season,period,quote},instant=Date.now()){
   if(!TOWN_SEASONS.includes(season)||!Object.hasOwn(TOWN_PERIOD_LABELS,period))throw Error('请选择有效的季节与昼夜。');
+  quote??=TOWN_CARD_QUOTES[season][0];
+  if(!TOWN_CARD_QUOTES[season].includes(quote))throw Error('请选择小镇的原创寄语。');
   let date='日期未记录',dateKey='undated';
   if(typeof instant==='number'&&Number.isFinite(instant)){
     const beijing=new Date(instant+8*60*60_000);
@@ -35,10 +51,10 @@ export function townPostcardModel({season,period},instant=Date.now()){
       date=`${dateKey} · 北京日期`;
     }
   }
-  return Object.freeze({season,period,date,dateKey,seasonLabel:TOWN_SEASON_LABELS[season],periodLabel:TOWN_PERIOD_LABELS[period],quote:QUOTES[season]});
+  return Object.freeze({season,period,date,dateKey,seasonLabel:TOWN_SEASON_LABELS[season],periodLabel:TOWN_PERIOD_LABELS[period],quote});
 }
 function validateModel(model){
-  if(!model||!TOWN_SEASONS.includes(model.season)||!Object.hasOwn(TOWN_PERIOD_LABELS,model.period)||model.quote!==QUOTES[model.season]||model.seasonLabel!==TOWN_SEASON_LABELS[model.season]||model.periodLabel!==TOWN_PERIOD_LABELS[model.period]||!(/^(?:\d{4}-\d{2}-\d{2}|undated)$/.test(model.dateKey))||model.date!==(model.dateKey==='undated'?'日期未记录':`${model.dateKey} · 北京日期`))throw Error('明信片选项不正确，请重新选择。');
+  if(!model||!TOWN_SEASONS.includes(model.season)||!Object.hasOwn(TOWN_PERIOD_LABELS,model.period)||!TOWN_CARD_QUOTES[model.season].includes(model.quote)||model.seasonLabel!==TOWN_SEASON_LABELS[model.season]||model.periodLabel!==TOWN_PERIOD_LABELS[model.period]||!(/^(?:\d{4}-\d{2}-\d{2}|undated)$/.test(model.dateKey))||model.date!==(model.dateKey==='undated'?'日期未记录':`${model.dateKey} · 北京日期`))throw Error('明信片选项不正确，请重新选择。');
 }
 export function townPostcardFilename(model){validateModel(model);return `三月兔小镇-${model.season}-${model.period}-${model.dateKey}.png`;}
 const abortError=()=>Object.assign(Error('本次制作已取消。'),{name:'AbortError'});

@@ -29,7 +29,7 @@
 .town-controls button{grid-column:2;grid-row:2}
 .pixel-town button{flex-shrink:0;min-height:44px;padding:9px 12px;border:1px solid var(--line);background:var(--retro-raised);color:var(--ink);font:11px/1.7 var(--font);cursor:pointer}
 .pixel-town :is(button,select):disabled{opacity:.65;cursor:default}.pixel-town button:hover:not(:disabled){border-color:var(--retro-cyan)}
-.town-scene{position:relative;isolation:isolate;min-width:0;min-height:430px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,170px);gap:52px 20px;align-items:center;padding:20px 28px;background:var(--town-sky);overflow:hidden;border-top:1px solid var(--town-edge);border-bottom:1px solid var(--town-edge);transition:background-color 1.2s,border-color 1.2s}
+.town-scene{position:relative;isolation:isolate;min-width:0;min-height:430px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:170px 170px 128px;gap:52px 20px;align-items:center;padding:20px 28px;background:var(--town-sky);overflow:hidden;border-top:1px solid var(--town-edge);border-bottom:1px solid var(--town-edge);transition:background-color 1.2s,border-color 1.2s}
 .town-ground{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .town-terrain{position:absolute;inset:0;background:url('/assets/town/art/village.svg?town-daylight-v1') center/100% 100% no-repeat;filter:var(--town-ground-filter);transition:filter 1.2s}
 .town-ground::after{content:"";position:absolute;inset:0;background:var(--town-wash);pointer-events:none;transition:background-color 1.2s}
@@ -71,7 +71,7 @@
   .pixel-town{--town-walk:64px;margin-bottom:28px}.town-window-bar{padding:10px 12px;font-size:9px}.town-window-bar>span:last-child{display:none}
   .town-heading{align-items:start;gap:14px;padding:16px 12px;flex-wrap:wrap}.town-heading h2{font-size:24px}.town-heading p{font-size:11px}
   .town-controls{flex:1 1 100%;max-width:100%}.town-controls button{padding:8px 10px;font-size:10px}
-  .town-scene{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,164px);min-height:0;gap:18px 8px;padding:14px 10px 52px}
+  .town-scene{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:164px 164px 164px 128px;min-height:0;gap:18px 8px;padding:14px 10px 52px}
   /* Explicit terrain geometry matches the lamp overlay: SVG preserveAspectRatio=none has no dependable intrinsic ratio. */
   .town-terrain{inset:0 auto 0 50%;width:auto;height:100%;aspect-ratio:960/460;max-width:none;transform:translateX(-50%);background-size:100% 100%}.town-lamps{inset:0 auto 0 50%;width:auto;height:100%;aspect-ratio:960/460;max-width:none;transform:translateX(-50%)}
   .town-place{min-height:160px;max-width:160px}.town-house{width:104px;height:90px}.town-sign{font-size:12px;gap:6px;padding:5px 8px}.town-place small{font-size:8px}
@@ -149,3 +149,7 @@
 @keyframes town-leaf-drift{0%{opacity:0;transform:translate(0,-12px)}12%,70%{opacity:.65}35%{transform:translate(-10px,190px)}65%{transform:translate(14px,390px)}100%{opacity:0;transform:translate(-6px,680px)}}
 @media(max-width:600px){.town-season-drift i:nth-child(even){display:none}}
 @media(prefers-reduced-motion:reduce){.pixel-town .town-season-drift{display:none!important}.town-season-drift i{animation:none!important}}
+
+/* A seventh, full-width lane keeps all six original houses in order. */
+.town-sharing{grid-column:1/-1;flex-direction:row;gap:16px;max-width:420px;min-height:128px;background:#142335b8;border-color:#648d8b;padding:0 12px;box-sizing:border-box}
+.town-sharing small{white-space:normal;text-align:center}

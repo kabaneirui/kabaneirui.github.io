@@ -135,3 +135,25 @@ npm run dev:mailbox -- --seed-demo
 后续更新 Worker 继续使用本目录配置，保留现有 secrets 和迁移历史，不重新生成／覆盖已有密钥。发现泄漏时再单独授权轮换 `MAILBOX_ADMIN_TOKEN`；更换防刷盐会影响未淘汰回执的访客重试识别，不应无故轮换。
 
 首次 Worker 部署版本：`2f9ea979-45d5-4e1c-8c22-28505a87a3f0`（其后配置 secrets 会生成新版本）；维护时以 `wrangler deployments list --config server/mailbox/wrangler.toml` 的实际部署为准。
+
+
+## 公共分享扩展（2026-12-11，后端已部署，前端随本提交发布）
+
+实现位于 `server/sharing/room.js`，共享契约在 `assets/sharing/community-schema.js`。本 Worker 仅增加 `/sharing/*` 分派；原信箱、评论、回信路由与数据格式不变。
+
+- 使用现有 `MAILBOX` binding / `RabbitMailbox` class，**新名字 `rabbit-sharing-v1` 对应独立实例**。旧信箱继续 `rabbit-mailbox-v1`，不迁移、不重置、不改变原 secrets、公开 API 或农场。
+- GET `/sharing/health` → `{version:1,ready,posting:"direct"}`。
+- GET `/sharing/posts?type=all&page=1` → `{version:1,type,items,total,page,pages,limit:6}`。类别 all/novel/anime/game，页码严格正整数；最多同时保存 200 条公开分享，满时拒绝新增，不默默丢弃旧正文。匿名公开列表不返回访客标记、摘要或任何私密信箱内容。
+- POST `/sharing/post` → 直接公开。正文 `{version:1,id,type,title,creator,nickname,summary,reason,link}`；标题最多 100 字、作者 100、昵称 24、介绍 500、理由 600、合法 HTTPS 来源 700 字符；只有标题/介绍必填。createdAt/revision 服务端赋值；无封面上传/远程播放器/HTML/账号/评分。
+- GET `/sharing/admin/posts` 同分页，但要求有效旧信箱 bearer token；可用于确认站长权限。POST `/sharing/admin/delete` 要求 token、可信 Origin 与 `{version:1,id,postId,revision}`，只删选中正文，旧 revision 冲突返回 409；前端永久删除二次确认。
+- 独立防刷：每访客每分钟写入 1、每小时 6；全局 30/min；读取每访客 120/min、全局 600/min，每小时最多 512 个加盐访客标记。原信箱配额不消耗。严格 Origin/CORS、POST 必须可信来源、no-store/no-referrer/nosniff、流式 8 KB 严格 UTF-8、前端响应 64 KB/12 秒上限。不保存明文 IP，不承诺匿名。
+- `sharing:meta` 保存 bounded entries/revision/最近 400 条 adminReceipts；正文独立 key `sharing:body:<id>`。串行队列和 storage transaction 原子写 body/index/receipt；失败不安装新内存状态，损坏存储拒绝、不重置。
+- `sharing:receipt:post:<id>` 保留加盐访客标记、规范化正文 SHA-256 摘要和成功回执，不保留正文。**发布回执不自动淘汰**，使删除后同 ID 重试仍只返回原结果，不重建正文；需要清理历史回执时单独进行有备份且明确幂等边界的维护。管理回执最近 400 条外不保证原结果可重放，但旧 revision/missing entry 仍防止删除新记录。
+- UI 表单草稿只在本页，不写浏览器存档；未知写入结果锁定原 UUID 与正文供重试。服务器确认发布成功后才清稿；后续读列表失败不称发布失败。分类/页码迟到读取丢弃。管理密钥不放 URL、storage 或公开源码；离开分区、切后台或 pagehide 清除，迟到登录不能恢复权限。
+
+发布顺序：得到用户授权后，先使用本目录 `wrangler.toml` 更新 **march-rabbit-mailbox**，保留 binding/migration/secrets；只读确认旧接口和 `/sharing/health`、新列表与未授权 401；再提交推送主页。无需建立新的 Cloudflare 服务或准备新的 token。不要把农场 Worker 纳入部署。
+
+全项目 **1786 / 1786** 测试通过，dry-run 打包通过。本机 4189 仅合成内存数据，Chrome 验证一条合成投稿在另一个页面可读、公共分页与分类、明信片连续不同、草稿切换保留；没有对生产服务执行写入或读取生产密钥。本机 adapter 改为按实例名字维护 Map，避免与信箱共用一个对象。
+
+
+2026-12-11（Asia/Shanghai）获站长明确“推送并部署”授权，使用原 `server/mailbox/wrangler.toml` 部署成功，Worker 版本 `01bf402f-4d45-40f0-b478-de6dc993588a`。保持原 secrets、binding/class/迁移记录和信箱实例；共享农场服务未修改或部署。生产只读验收：原 `/health` 200、`/community` ready=true、公开信件分页 DTO 正确；新 `/sharing/health` ready=true/直接公开、`/sharing/posts?type=all&page=1` 返回有效空页，未授权 `/sharing/admin/posts` 401，`/sharing/post` OPTIONS 204，精确 CORS 和 no-store 正确。没有读取管理员密钥，没有创建/修改/删除生产分享或信件。前端随后提交推送到 GitHub Pages，实际 Pages 发布状态由 GitHub 记录确认。

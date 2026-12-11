@@ -1,3 +1,4 @@
+import {sharingGateway,SharingRoom} from '../sharing/room.js';
 import {MailboxError,exactKeys,validId,validTime,validateSubmission,validateAction,validateReceipt,validateReply,validatePublishedReceipt,validateCommentSubmission,validateCommentReceipt,validateComments,PUBLIC_PAGE_SIZE,ADMIN_PAGE_SIZE,COMMENT_PAGE_SIZE} from '../../assets/mailbox/schema.js';
 const MAX_BODY=4096,MAX_KIND=100,MAX_RECEIPTS=400,ADMIN_HEADER='Authorization';
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
@@ -28,6 +29,7 @@ function route(request){
 }
 const paged=(items,page,limit)=>{const total=items.length,pages=Math.max(1,Math.ceil(total/limit));page=Math.min(page,pages);return {items:items.slice((page-1)*limit,page*limit),page,pages,total,limit};};
 export default {async fetch(request,env){
+  if(new URL(request.url).pathname.startsWith('/sharing/'))return sharingGateway(request,env,{ready,authenticate,clientKey});
   const origin=request.headers.get('Origin'),allowed=new Set((env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean)),permitted=!!origin&&allowed.has(origin);let response;
   try{
     const {url,path}=route(request);if(origin&&!permitted)throw new MailboxError('这个网页尚未获准连接信箱。',403);
@@ -107,5 +109,5 @@ export class RabbitMailbox{
       await this.addReceipt(tx,meta,key,{digest:hash,result});await tx.put('meta',meta);
     });this.meta=meta;return json(result);
   }
-  async fetch(request){try{return await this.serial(async()=>{const {url,path,replies,page}=route(request);if(path==='/health'||path==='/community'||request.method==='OPTIONS')throw new MailboxError('没有这个内部接口。',404);if(path.startsWith('/admin/'))await authenticate(request,this.env);const client=request.headers.get('X-Mailbox-Client');await this.throttle(client,false);if(path==='/letters')return this.list('guestbook',false,replies,page);if(path==='/submit'||path==='/post')return this.submit(request,client,path==='/post');if(path==='/comments'&&request.method==='POST')return this.comment(request,client);if(path.endsWith('/comments'))return this.comments(url.searchParams.get('letterId'),page,path.startsWith('/admin/')); if(path==='/admin/letters')return this.list(url.searchParams.get('kind'),true,replies,page);return this.action(request);});}catch(e){return failure(e);}}
+  async fetch(request){if(new URL(request.url).pathname.startsWith('/sharing/')){this.sharing??=new SharingRoom(this.ctx,this.env,{authenticate,clock:this.clock});return this.sharing.fetch(request);}try{return await this.serial(async()=>{const {url,path,replies,page}=route(request);if(path==='/health'||path==='/community'||request.method==='OPTIONS')throw new MailboxError('没有这个内部接口。',404);if(path.startsWith('/admin/'))await authenticate(request,this.env);const client=request.headers.get('X-Mailbox-Client');await this.throttle(client,false);if(path==='/letters')return this.list('guestbook',false,replies,page);if(path==='/submit'||path==='/post')return this.submit(request,client,path==='/post');if(path==='/comments'&&request.method==='POST')return this.comment(request,client);if(path.endsWith('/comments'))return this.comments(url.searchParams.get('letterId'),page,path.startsWith('/admin/')); if(path==='/admin/letters')return this.list(url.searchParams.get('kind'),true,replies,page);return this.action(request);});}catch(e){return failure(e);}}
 }

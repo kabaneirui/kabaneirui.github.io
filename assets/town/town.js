@@ -10,6 +10,7 @@ export const TOWN_ROUTES = Object.freeze([
   Object.freeze({id:'post',name:'小邮局',href:'#rabbit-mailbox',hint:'公开留言发送成功即公开，树洞仅站长可读；到达后再打开信箱。'}),
   Object.freeze({id:'aquarium',name:'水族馆',href:'#pixel-aquarium',hint:'看看小鱼、撒点鱼食，或布置一个安静的小角落。'}),
   Object.freeze({id:'home',name:'小兔之家',href:'#pet-home',hint:'看看团团的档案、随身小物和已经留下的冒险足迹。'}),
+  Object.freeze({id:'sharing',name:'分享小屋',href:'#sharing-corner',hint:'站长精选与大家分享都在这里；小说、动画、游戏，每个人都可以推荐。'}),
 ]);
 export const TOWN_DEFAULT_HINT = '点一栋小屋，去喜欢的角落。也可以用 Tab 选招牌、Enter 前往；原来的入口都还在。';
 export function mountTown(root, {hostWindow=typeof window==='undefined'?null:window, now=()=>Date.now()}={}) {

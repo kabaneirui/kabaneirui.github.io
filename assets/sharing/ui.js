@@ -106,6 +106,7 @@ export function mountSharingCorner(root, {
   on(dialog, 'close', () => { if (!dialog.open) { opener = null; spoiler.open = false; layout(); } });
   on(doc, 'site:section-change', event => { if (event.detail?.view !== 'sharing') dismiss(); });
   on(doc, 'arcade:game-change', event => { if (event.detail?.view === 'game') dismiss(); });
+  on(doc, 'sharing:audience-change', event => { if(event.detail?.shared) dismiss(); });
   on(hostWindow, 'pagehide', () => dismiss());
   note.textContent = entries.some(entry => entry.example)
     ? '目前是展示模板，不是站长的真实书单 / 片单。作品名称、简介与感想由站长维护；不要求定期更新。'
@@ -118,7 +119,7 @@ export function mountSharingCorner(root, {
       if (disposed) return; disposed = true; dismiss();
       for (const cleanup of cleanups) cleanup();
       list.replaceChildren(); controls.hidden = true; pagination.hidden = true; empty.hidden = true; fallback.hidden = false;
-      note.textContent = '这里收集想与你分享的故事。不要求更新频率，也不开放访客投稿。'; count.textContent = '';
+      note.textContent = '这里收集想与你分享的故事。不要求更新频率，欢迎到「大家分享」推荐喜欢的作品。'; count.textContent = '';
     },
   };
 }

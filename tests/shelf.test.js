@@ -192,14 +192,14 @@ test('integration is progressive, accessible, versioned and keeps save/audio/sce
   assert.match(html, /id="lobby-browser"[^>]+hidden/); assert.match(html, /id="lobby-search"[^>]+type="search"[^>]+maxlength="60"/);
   assert.match(html, /role="search" aria-label="搜索街机"/); assert.match(html, /aria-label="街机分类"/);
   assert.match(html, /id="lobby-filter-count"[^>]+aria-live="polite"/); assert.equal((html.match(/data-lobby-game=/g) ?? []).length, 10);
-  assert.match(html, /shelf.css\?shelf-v1/); assert.match(html, /app.js\?sharing-v1/); assert.match(app, /lobby-ui.js\?shelf-v1/); assert.match(lobby, /shelf-ui.js\?shelf-v1/);
+  assert.match(html, /shelf.css\?shelf-v1/); assert.match(html, /app.js\?sharing-community-v1/); assert.match(app, /lobby-ui.js\?shelf-v1/); assert.match(lobby, /shelf-ui.js\?shelf-v1/);
   assert.match(lobby, /shelf \? shelf.pick\(\) : randomGame\(\)/); assert.match(lobby, /if \(!game\)/);
   assert.doesNotMatch(ui + model, /innerHTML|fetch\(|localStorage|setInterval|setTimeout|requestAnimationFrame|\.play\(|\.pause\(|addEventListener\('keydown'/);
   assert.match(css, /min-height:44px/); assert.match(css, /minmax\(0,1fr\)/); assert.match(css, /var\(--pixel\)/); assert.doesNotMatch(css, /animation:|cursor:none|min-width:[3-9]\d\dpx/);
   const imports = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports;
   for (const name of ['store', 'save-data', 'arcade-catalog', 'journal']) assert.equal(imports[`/assets/arcade/${name}.js`], `/assets/arcade/${name}.js?minesweeper-v1`);
   assert.equal(imports['/assets/arcade/games.js'], '/assets/arcade/games.js?shelf-v1'); assert.equal(imports['/assets/arcade/music.js'], '/assets/arcade/music.js?soundcloud-v1');
-  assert.match(html, /town.js\?town-seasons-v2/); assert.match(app, /pet-ui.js\?sharing-v1/);
+  assert.match(html, /town.js\?town-sharing-v1/); assert.match(app, /pet-ui.js\?sharing-community-v1/);
 });
 
 /** Exercise the existing controller itself with a minimal DOM, not a replacement controller. */
@@ -262,5 +262,5 @@ test('empty recovery is directly below the counter before recents; pet avoids sh
   assert.ok(html.indexOf('id="lobby-filter-count"') < html.indexOf('id="lobby-search-empty"'));
   assert.ok(html.indexOf('id="lobby-search-empty"') < html.indexOf('class="arcade-recent"'));
   assert.match(pet, /querySelectorAll\('#arcade button, #arcade input, #arcade select,/);
-  assert.match(read('assets/arcade/pet-ui.js'), /pet-companion.js\?sharing-v1/);
+  assert.match(read('assets/arcade/pet-ui.js'), /pet-companion.js\?sharing-community-v1/);
 });
