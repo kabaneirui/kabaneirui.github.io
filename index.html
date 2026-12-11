@@ -35,12 +35,15 @@
   <link rel="stylesheet" href="/assets/arcade/minesweeper.css?minesweeper-v1">
   <link rel="stylesheet" href="/assets/arcade/pointer-effects.css?pointer-fx-v1">
   <link rel="stylesheet" href="/assets/farm/home.css?estate-v2">
+  <link rel="stylesheet" href="/assets/arcade/pixel-doodle.css?album-v1">
+  <link rel="stylesheet" href="/assets/arcade/pixel-stickers.css?stickers-v1">
   <link rel="preload" href="/assets/arcade/fonts/fusion-pixel-12px-zh-hans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/assets/arcade/theme-boot.js?retro-v1"></script>
   <!-- Pin the shared save modules together; cached game modules still resolve one store instance. -->
   <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?minesweeper-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?minesweeper-v1","/assets/arcade/games.js":"/assets/arcade/games.js?minesweeper-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?minesweeper-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?minesweeper-v1","/assets/arcade/brawl.js":"/assets/arcade/brawl.js?practice-v1","/assets/arcade/theme.js":"/assets/arcade/theme.js?retro-v1","/assets/arcade/music.js":"/assets/arcade/music.js?soundcloud-v1","/assets/arcade/music-embeds.js":"/assets/arcade/music-embeds.js?soundcloud-v1"}}</script>
-  <script type="module" src="/assets/arcade/app.js?pet-life-v2"></script>
+  <script type="module" src="/assets/arcade/app.js?doodle-fix-v1"></script>
   <script type="module" src="/assets/farm/home.js?estate-v2"></script>
+  <script type="module" src="/assets/arcade/pixel-doodle-ui.js?album-v1"></script>
   <title>三月兔的霓虹街机 · 给生活按一下暂停键</title>
 </head>
 <body>
@@ -104,6 +107,7 @@
       <nav aria-label="主导航">
         <a class="nav-play" href="#arcade">开始游戏 <span aria-hidden="true">↗</span></a>
         <a href="#pet-home">我的档案</a><a class="nav-journal" href="#travel-journal">街机日志</a><a class="nav-about" href="#about">关于这里</a>
+        <a href="#pixel-doodle">像素画室</a>
         <a href="#shared-manor">兔兔庄园 <span aria-hidden="true">↗</span></a>
         <a class="nav-github" href="https://github.com/kabaneirui" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="sr-only">（新窗口）</span></a>
       </nav>
@@ -114,7 +118,7 @@
     </header>
     <p id="theme-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 
-    <div class="retro-toolbar"><div class="retro-connection"><span class="pixel-led" aria-hidden="true"></span> PERSONAL SPACE <span class="retro-toolbar-divider">/</span> <span>欢迎回来，PLAYER 01</span></div><div class="retro-visual-controls"><button id="pointer-effects-toggle" type="button" aria-pressed="true" aria-label="像素鼠标尾迹"><span>像素尾迹</span> <span id="pointer-effects-state">ON</span></button><button id="crt-toggle" type="button" aria-pressed="true" aria-label="CRT 扫描线效果">CRT <span id="crt-toggle-state">ON</span></button></div></div>
+    <div class="retro-toolbar"><div class="retro-connection"><span class="pixel-led" aria-hidden="true"></span> PERSONAL SPACE <span class="retro-toolbar-divider">/</span> <span>欢迎回来，PLAYER 01</span></div><div class="retro-visual-controls"><a class="sticker-toolbar-link" href="#pixel-stickers">▧ 主页贴纸</a><button id="pointer-effects-toggle" type="button" aria-pressed="true" aria-label="像素鼠标尾迹"><span>像素尾迹</span> <span id="pointer-effects-state">ON</span></button><button id="crt-toggle" type="button" aria-pressed="true" aria-label="CRT 扫描线效果">CRT <span id="crt-toggle-state">ON</span></button></div></div>
     <p id="pointer-effects-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 
     <main>
@@ -414,6 +418,61 @@
         </div>
       </section>
 
+      <section class="pixel-doodle" id="pixel-doodle" aria-labelledby="doodle-title">
+        <div class="doodle-window-bar"><span>✎ PIXEL_PAINT.EXE</span><span aria-hidden="true">32 × 32 / — □ ×</span></div>
+        <div class="doodle-cover" id="doodle-cover">
+          <div class="doodle-cover-art" aria-hidden="true"><svg viewBox="0 0 32 32" shape-rendering="crispEdges"><path fill="#be9bff" d="M4 23h24v5H4zM6 21h20v2H6z"/><path fill="#241d39" d="M8 4h5v10h6V4h5v12h3v10H5V16h3z"/><path fill="#fff8eb" d="M9 5h3v12H9zm11 0h3v12h-3zM8 16h16v9H8zM6 18h20v5H6z"/><path fill="#ff86c8" d="M10 7h1v7h-1zm11 0h1v7h-1zM7 22h3v1H7zm15 0h3v1h-3zM14 22h4v1h-4z"/><path fill="#241d39" d="M11 19h2v2h-2zm8 0h2v2h-2z"/><path fill="#74e5eb" d="M25 5h3v3h-3zm-2 3h3v3h-3zm-2 3h3v3h-3z"/><path fill="#ffb878" d="M19 14h3v3h-3zm-1 3h2v2h-2z"/></svg></div>
+          <div><span class="section-eyebrow">A LITTLE PIXEL, A LITTLE YOU / 不用画得很好</span><h2 id="doodle-title">给今天，涂一点颜色。</h2><p>像小时候打开「画图」一样，随手画只小兔、一个表情，<br>或者一颗歪歪扭扭的爱心。没有分数，只有你的 1024 个小像素。</p><div class="doodle-cover-links"><button id="doodle-open" type="button" aria-controls="doodle-panel" disabled>打开像素画室 ▶</button><span>LOCAL SAVE · PNG EXPORT · NO LOGIN</span></div></div>
+        </div>
+        <div id="doodle-panel" hidden>
+          <div class="doodle-menu" role="group" aria-label="画作操作"><button id="doodle-undo" type="button" disabled>↶ 撤销</button><button id="doodle-redo" type="button" disabled>↷ 重做</button><button type="button" data-doodle-template="rabbit">小兔模板</button><button type="button" data-doodle-template="carrot">胡萝卜模板</button><button id="doodle-clear" type="button">清空画布</button><button id="doodle-close" type="button">收起画室 ×</button></div>
+          <div class="doodle-workspace">
+            <div class="doodle-tools" id="doodle-tools">
+              <div class="doodle-tool-buttons" role="group" aria-label="绘画工具"><button type="button" data-doodle-tool="pencil" aria-pressed="true">✎ 画笔<span>P</span></button><button type="button" data-doodle-tool="eraser" aria-pressed="false">▱ 橡皮<span>E</span></button><button type="button" data-doodle-tool="fill" aria-pressed="false">▧ 填色<span>F</span></button><button type="button" data-doodle-tool="picker" aria-pressed="false">⌖ 取色<span>I</span></button></div>
+              <label for="doodle-brush">画笔大小<select id="doodle-brush"><option value="1">1 × 1 像素</option><option value="2">2 × 2 像素</option><option value="3">3 × 3 像素</option></select></label>
+              <div class="doodle-custom"><label for="doodle-color">自选颜色</label><input id="doodle-color" type="color" value="#be9bff"><span id="doodle-color-value">#BE9BFF</span></div>
+              <div id="doodle-palette" class="doodle-palette" role="group" aria-label="像素调色盘"></div>
+              <button id="doodle-grid" type="button" aria-pressed="true">像素网格</button>
+            </div>
+            <div class="doodle-canvas-column"><div class="doodle-canvas-frame"><canvas id="doodle-canvas" width="512" height="512" tabindex="0" role="img" aria-label="32 × 32 像素画布" aria-describedby="doodle-help doodle-position">浏览器无法显示画布，仍可使用模板和导出。</canvas></div><p id="doodle-position">16, 16 / 32 · 透明</p><p id="doodle-help">鼠标／手指拖动画画。画布获得焦点后：方向键选格，空格／Enter 落笔，P / E / F / I 换工具。画室内（输入框除外）：Ctrl / ⌘ Z 撤销，Ctrl / ⌘ + Shift Z 重做；Escape 取消确认或收起。</p></div>
+            <aside class="doodle-preview-column" aria-label="像素画作预览与导出"><h3>小小预览 / 4×</h3><canvas id="doodle-preview" width="128" height="128" aria-label="当前画作预览"></canvas><p id="doodle-pixel-count">0 / 1024 像素</p><p>棋盘格表示透明。预览和默认导出使用奶油底色。</p><label class="doodle-check" for="doodle-transparent"><input id="doodle-transparent" type="checkbox">导出透明背景</label><button id="doodle-export" type="button">生成 PNG ↓</button><img id="doodle-png-preview" class="doodle-png-preview" width="128" height="128" alt="本机生成的像素画 PNG，可长按保存" hidden><a id="doodle-download" download hidden>下载 PNG · 512 × 512</a></aside>
+          </div>
+          <div class="doodle-notice" id="doodle-confirm" hidden><p id="doodle-confirm-text"></p><div class="doodle-notice-actions"><button id="doodle-confirm-yes" type="button">确认替换画布</button><button id="doodle-confirm-no" type="button">保留当前画作</button></div></div>
+          <div class="doodle-notice" id="doodle-storage-notice" hidden><p id="doodle-storage-text"></p><div class="doodle-notice-actions"><button id="doodle-storage-force" type="button" hidden>使用本页画作覆盖</button><button id="doodle-storage-load" type="button" hidden>载入另一页画作</button><button id="doodle-storage-retry" type="button" hidden>重新尝试保存</button></div></div>
+          <section class="doodle-album" id="doodle-album" aria-labelledby="album-heading">
+            <div class="album-heading"><div><span>MY_PICTURES / 只属于你的小文件夹</span><h3 id="album-heading">像素作品相册</h3></div><button id="album-toggle" type="button" aria-expanded="false" aria-controls="album-panel">▣ 打开作品相册</button></div>
+            <div id="album-panel" hidden>
+              <div class="album-collect-row"><label for="album-name">给当前画作起个名字<input id="album-name" type="text" maxlength="80" value="未命名作品" autocomplete="off" aria-describedby="album-name-help"></label><button id="album-collect" type="button">＋ 收藏当前画作</button></div>
+              <p id="album-name-help">在收藏卡片点「做成主页贴纸」，可拖动布置自己的主页。作品名 1～40 个字。每次收藏是一张新作品，不会覆盖之前的收藏；打开作品前可以先收藏当前画布。</p>
+              <div class="album-info"><span id="album-count">第一次打开时读取相册</span><span>24 SLOTS · 32 × 32 PIXELS</span></div>
+              <p id="album-empty" class="album-empty">这个文件夹还空着。画好一个小东西，给它起名，放进来吧。</p>
+              <div id="album-list" class="album-list" aria-label="已收藏的像素作品"></div>
+              <div id="album-notice" class="album-notice" hidden><p id="album-notice-text"></p><div class="album-actions"><button id="album-retry" type="button" hidden>重新尝试保存相册</button><button id="album-reload" type="button" hidden>载入本机相册</button><button id="album-original" type="button" hidden>准备原始存档下载</button><a id="album-original-download" download hidden>下载原始相册存档</a></div></div>
+              <details class="album-backup"><summary>▤ 相册备份与导入</summary><p>JSON 保留所有收藏的像素、名称和日期，可以继续编辑。它不含当前未收藏画布，也不含游戏、桌宠或农场存档。只在本机读取文件，不上传；导入只合并，不覆盖原收藏。</p><div class="album-actions"><button id="album-export" type="button">生成相册 JSON 备份</button><a id="album-download" download hidden>下载相册 JSON</a></div><details id="album-copy-backup" hidden><summary>下载不方便？展开备份文本手动复制</summary><label for="album-export-text">已生成的相册 JSON<textarea id="album-export-text" rows="4" readonly spellcheck="false"></textarea></label><p>选中全部文本并保存为 .json 文件，或复制到另一浏览器的相册导入框。收藏变化后需要重新生成。</p></details><label class="album-file" for="album-import-file">选取相册 JSON（最多 512 KB）<input id="album-import-file" type="file" accept=".json,application/json"></label><details><summary>也可以粘贴 JSON 内容</summary><label for="album-import-text">相册备份内容<textarea id="album-import-text" rows="4" maxlength="524288" spellcheck="false" placeholder="粘贴像素相册 v1 的 JSON"></textarea></label><button id="album-import-preview" type="button">检查并预览合并</button></details></details>
+              <div id="album-confirm" class="album-notice" hidden><p id="album-confirm-text"></p><input id="album-confirm-name" type="text" maxlength="80" aria-label="新的作品名称" hidden><div class="album-actions"><button id="album-confirm-save" type="button" hidden>先收藏当前画作，再打开</button><button id="album-confirm-yes" type="button">确认</button><button id="album-confirm-no" type="button">取消，保持不变</button></div></div>
+              <p id="album-status" role="status" aria-live="polite">相册仅保存在当前浏览器，建议定期下载 JSON 备份。</p>
+            </div>
+          </section>
+          <div class="doodle-bottom"><span id="doodle-save-state">画完第一笔后自动保存</span><p id="doodle-status" role="status" aria-live="polite">画室准备好了。</p></div>
+          <p class="doodle-privacy" style="padding:0 18px 10px">画作只存当前浏览器，收起不会丢失。单独保存，不包含在现有游戏 JSON 备份中；画布用 PNG 留念，收藏用相册 JSON 备份。不会上传画作，也不改游戏、宠物或农场存档。</p>
+        </div>
+        <noscript><p style="padding:0 18px">像素画室需要 JavaScript；旧笔记仍然可以阅读。</p></noscript>
+      </section>
+
+      <section class="pixel-stickers" id="pixel-stickers" aria-labelledby="sticker-title">
+        <div class="sticker-heading"><div><span>STICKER_DESKTOP / YOUR PIXELS, YOUR SPACE</span><h2 id="sticker-title">把画作贴在主页上</h2></div><button id="sticker-toggle" type="button" aria-pressed="false" disabled>✥ 开始布置</button></div>
+        <p>在「像素画室 → 作品相册」选一张收藏，点「做成主页贴纸」。最多 6 张，透明背景；锁定时不会拦截点击。贴纸固定在屏幕上，滚动时陪着你。</p>
+        <div class="sticker-info"><span id="sticker-count">0 / 6 张 · 已锁定</span><a href="#pixel-doodle">去画室做一张 ↗</a></div>
+        <div id="sticker-list" class="sticker-list" role="group" aria-label="选择要布置的贴纸"></div>
+        <p id="sticker-selected">从相册选一张作品做贴纸吧。</p>
+        <div class="sticker-adjust"><div class="sticker-direction" role="group" aria-label="移动选中的贴纸"><button id="sticker-up" type="button" aria-label="贴纸上移" disabled>↑</button><button id="sticker-left" type="button" aria-label="贴纸左移" disabled>←</button><button id="sticker-down" type="button" aria-label="贴纸下移" disabled>↓</button><button id="sticker-right" type="button" aria-label="贴纸右移" disabled>→</button></div><label for="sticker-size">贴纸尺寸（64～224 px）<input id="sticker-size" type="range" min="64" max="224" step="1" value="128" disabled></label><button id="sticker-smaller" type="button" disabled>－ 缩小</button><button id="sticker-larger" type="button" disabled>＋ 放大</button><button id="sticker-remove" type="button" disabled>移除选中贴纸</button></div>
+        <p class="sticker-help">布置时：拖动整张贴纸移动，拖右下角调整大小。键盘：聚焦贴纸后方向键移动（Shift 加速），＋／－缩放，Escape 锁定。手机也可使用上面的按钮和尺寸滑块。</p>
+        <div id="sticker-notice" class="sticker-notice" hidden><p id="sticker-notice-text"></p><div class="sticker-actions"><button id="sticker-retry" type="button" hidden>重新尝试保存</button><button id="sticker-reload" type="button" hidden>载入本机布置</button><button id="sticker-original" type="button" hidden>生成原始存档备份</button></div></div>
+        <details class="sticker-backup"><summary>▤ 贴纸布置备份与导入</summary><p>贴纸独立保存在当前浏览器，不随游戏或相册 JSON 备份。每张贴纸保留像素快照，修改或移除相册原作不影响贴纸。移除贴纸也不会删除原作。只在本机读取文件，不上传。</p><div class="sticker-actions"><button id="sticker-export" type="button">生成贴纸 JSON 备份</button><a id="sticker-download" download hidden>下载贴纸备份</a></div><details id="sticker-copy-backup" hidden><summary>展开备份文本手动复制</summary><label for="sticker-export-text">已生成的贴纸备份<textarea id="sticker-export-text" rows="4" readonly spellcheck="false"></textarea></label></details><label for="sticker-import-file">选取贴纸 JSON（最多 128 KB）<input id="sticker-import-file" type="file" accept=".json,application/json"></label><label for="sticker-import-text">或粘贴贴纸 JSON<textarea id="sticker-import-text" rows="4" maxlength="131072" spellcheck="false"></textarea></label><button id="sticker-import-preview" type="button">检查并预览导入</button><p>导入会替换当前贴纸布置，先备份再确认；其他存档不变。</p></details>
+        <div id="sticker-confirm" class="sticker-notice" hidden><p id="sticker-confirm-text"></p><div class="sticker-actions"><button id="sticker-confirm-yes" type="button">确认</button><button id="sticker-confirm-no" type="button">取消，保持不变</button></div></div>
+        <p id="sticker-status" role="status" aria-live="polite">贴纸默认锁定，不会挡住主页操作。</p>
+      </section>
+
       <section class="home-manor" id="shared-manor" aria-labelledby="home-manor-title">
         <div class="home-manor-bar"><span>march_rabbit_manor.exe</span><span>REAL TIME / SHARED WORLD</span></div>
         <div class="home-manor-cover" id="home-manor-cover"><img src="/assets/farm/art/estate/cover-v2.png" width="384" height="224" alt="童话小庄园：红屋顶小屋、菜园、果树、池塘和动物散养草地" loading="lazy"><div class="home-manor-copy"><span class="section-eyebrow">给小兔一片真正的庄园</span><h2 id="home-manor-title">把喜欢的生活，种在这里。</h2><p>所有路过的人，一起照顾同一片庄园。<br>自定义菜园和果园，小动物在花间散步。<br>不用离开主页，就能进去散个步。</p><div class="home-manor-actions"><button id="home-manor-open" type="button">在这里打开庄园 ▶</button><a href="/farm/">独立窗口 / 大地图 ↗</a></div></div></div>
@@ -520,5 +579,7 @@
     <div class="desktop-pet-menu-links"><button type="button" data-pet-manage="care">档案 / 大小</button><button type="button" data-pet-manage="decor">随身小物</button><button type="button" data-pet-manage="collection">亲密收藏</button><button type="button" data-pet-manage="save">存档备份</button></div>
     <p class="desktop-pet-menu-note">LOCAL SAVE · 照顾免费 · 离开多久都没关系</p>
   </section>
+  <div id="sticker-layer" class="sticker-layer" data-editing="false"></div>
+  <div id="sticker-dock" class="sticker-dock" hidden><span>✥ 正在布置贴纸</span><button type="button">✓ 完成并锁定</button></div>
 </body>
 </html>

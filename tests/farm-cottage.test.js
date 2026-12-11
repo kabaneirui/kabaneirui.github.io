@@ -39,3 +39,7 @@ test('renderer places moved furniture, preview ghost and sleeping pose at the ne
  const {createCottageLayout,cottageFurniture}=await import('../assets/farm/cottage-layout.js'),world=worldView(createDemoWorld(now),now);world.cottageLayout=createCottageLayout();world.cottageLayout.positions[0]={x:320,y:224};const bed=cottageFurniture(world.cottageLayout)[0],before=structuredClone(world),c=context(),images={'cottage-bed':{id:'bed'},'rabbit-sleep':{id:'sleep'}};
  drawCottage(c,{world,images,walker:createCottageWalker(),action:bed,preview:{slot:0,x:128,y:128,valid:true},selection:0});const beds=c.calls.filter(a=>a[0]==='image'&&a[1].id==='bed');assert.equal(beds.length,2);assert.notEqual(beds[0][2],beds[1][2]);assert.ok(c.calls.some(a=>a[0]==='fill'&&a[1]==='#fff4af44'));assert.ok(c.calls.some(a=>a[0]==='image'&&a[1].id==='sleep'));assert.deepEqual(world,before);
 });
+
+test('home thoughts render briefly above the rabbit, never when effects are disabled and never change a save',()=>{
+ const world=worldView(createDemoWorld(now),now),before=structuredClone(world),c=context(),text='今天的童话里也有胡萝卜。';drawCottage(c,{world,walker:createCottageWalker(),thought:text});assert.ok(c.calls.some(a=>a[0]==='text'&&a[1]===text));const quiet=context();drawCottage(quiet,{world,walker:createCottageWalker(),thought:text,effects:false});assert.ok(!quiet.calls.some(a=>a[0]==='text'&&a[1]===text));assert.deepEqual(world,before);
+});

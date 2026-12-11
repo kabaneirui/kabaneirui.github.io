@@ -104,6 +104,12 @@ test('input focus and media changes clear active frames; hybrid devices may stil
 });
 test('markup is decorative, toggle is accessible and mobile toolbar has no cursor replacement or external assets',()=>{
   const html=read('index.html'),css=read('assets/arcade/pointer-effects.css'),app=read('assets/arcade/app.js');
-  assert.match(html,/<canvas id="pointer-pixels"[^>]*aria-hidden="true" hidden/);assert.match(html,/id="pointer-effects-toggle"[^>]*aria-pressed="true"[^>]*aria-label=/);assert.match(html,/id="pointer-effects-status"[^>]*aria-live="polite"/);assert.match(app,/pointer-effects-ui.js\?pointer-fx-v1/);
+  assert.match(html,/<canvas id="pointer-pixels"[^>]*aria-hidden="true" hidden/);assert.match(html,/id="pointer-effects-toggle"[^>]*aria-pressed="true"[^>]*aria-label=/);assert.match(html,/id="pointer-effects-status"[^>]*aria-live="polite"/);assert.match(app,/pointer-effects-ui.js\?doodle-fix-v1/);
   assert.match(css,/pointer-events:none/);assert.match(css,/position:fixed/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/\.retro-toolbar\{flex-wrap:wrap/);assert.doesNotMatch(css,/cursor:none|cursor:url|https?:|animation:/);
+});
+
+test('drawing canvas and its preview never receive decorative mouse trails or bursts',()=>{
+ const f=fixture();f.pointer();assert.equal(f.frames.size,1);
+ f.target.closest=selector=>selector.includes('#pixel-doodle')?f.target:null;f.pointer();assert.equal(f.frames.size,0);assert.equal(f.node('pointer-pixels').hidden,true);
+ f.doc.fire('pointerdown',{target:f.target,pointerType:'mouse',isPrimary:true,button:0,clientX:100,clientY:100});assert.equal(f.frames.size,0);assert.equal(f.draws.length,0);assert.equal(f.writes.length,0);
 });

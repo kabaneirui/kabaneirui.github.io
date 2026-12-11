@@ -1,0 +1,54 @@
+/* The little paint window uses the existing neon shell. Canvas colors are never inverted. */
+.pixel-doodle{margin:30px 0;border:1px solid var(--line);background:var(--retro-panel);box-shadow:5px 5px 0 var(--retro-shadow);scroll-margin-top:24px}
+.pixel-doodle [hidden]{display:none!important}
+.doodle-window-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:11px 18px;background:linear-gradient(90deg,#302044,var(--retro-panel));color:var(--retro-purple);font:11px/1.5 var(--mono)}
+.doodle-cover{display:grid;grid-template-columns:180px minmax(0,1fr);gap:32px;align-items:center;padding:32px}
+.doodle-cover-art{display:grid;place-items:center;min-height:180px;border:1px solid var(--line);background:repeating-conic-gradient(#241d39 0% 25%,#2d2342 0% 50%) 0 / 20px 20px;box-shadow:inset 0 0 0 7px var(--retro-panel)}
+.doodle-cover-art svg{width:112px;height:112px;image-rendering:pixelated;filter:drop-shadow(5px 5px 0 #080411)}
+.pixel-doodle h2{margin:8px 0 12px;font:24px/1.6 var(--pixel);font-weight:400}.doodle-cover .section-eyebrow{color:var(--retro-pink)}
+.pixel-doodle p{font-size:13px;line-height:1.9;color:var(--muted)}
+.pixel-doodle :is(button,select){min-height:44px;border:1px solid var(--line);border-radius:2px;background:var(--retro-raised);color:var(--ink);padding:8px 12px;font:12px/1.5 var(--font)}
+.pixel-doodle button:disabled{cursor:default}
+.pixel-doodle :is(button,select):hover:not(:disabled){border-color:var(--retro-purple)}
+.pixel-doodle :is(#doodle-open,#doodle-export){background:var(--retro-purple);color:#171026;border-color:var(--retro-purple)}
+.doodle-cover-links{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-top:18px}.doodle-cover-links span{font:10px var(--mono);color:var(--muted)}
+.doodle-menu{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.doodle-menu #doodle-close{margin-left:auto}.doodle-workspace{display:grid;grid-template-columns:156px minmax(0,1fr) 170px;gap:22px;padding:24px;align-items:start}
+.doodle-tools{display:grid;gap:10px}.doodle-tools label{display:grid;gap:7px;font-size:12px;color:var(--muted)}
+.doodle-tool-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px}.pixel-doodle button[aria-pressed="true"]:not(.doodle-swatch){border-color:var(--retro-cyan);color:var(--retro-cyan);background:#23313e;box-shadow:inset 0 -2px 0 var(--retro-cyan)}
+.doodle-tool-buttons button span{display:block;font:10px var(--mono);color:var(--muted)}
+.doodle-palette{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pixel-doodle .doodle-swatch{position:relative;min-height:32px;padding:0;border:2px solid var(--line);background:var(--swatch);box-shadow:inset 0 0 0 1px #ffffff66}
+.doodle-swatch[aria-pressed="true"]::after{content:'✓';position:absolute;inset:3px;display:grid;place-items:center;background:#171026dd;color:white;font-size:13px}
+.doodle-custom{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:8px;font:10px var(--mono);color:var(--muted)}
+.doodle-custom>label{grid-column:1/-1;font:12px var(--font)}
+.doodle-custom input{width:48px;height:44px;border:1px solid var(--line);background:var(--retro-raised);padding:4px;cursor:pointer}
+.doodle-canvas-column{min-width:0}.doodle-canvas-frame{padding:10px;border:1px solid var(--line);background:#090712;max-width:534px;margin:0 auto}
+#doodle-canvas{display:block;width:100%;height:auto;aspect-ratio:1;image-rendering:pixelated;touch-action:none;cursor:crosshair;outline-offset:2px}
+#doodle-position{font:11px/1.6 var(--mono);margin:12px 0;color:var(--retro-cyan)}
+.doodle-check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:12px;color:var(--muted)}.doodle-check input{accent-color:var(--retro-purple);width:18px;height:18px}
+.doodle-preview-column{display:grid;gap:10px;min-width:0}.doodle-preview-column h3{margin:0;font:12px var(--pixel);color:var(--retro-pink)}
+#doodle-preview{display:block;width:128px;max-width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);background:repeating-conic-gradient(#e4dce9 0% 25%,#f8f2fb 0% 50%) 0 / 8px 8px}
+.doodle-preview-column p{margin:0;font-size:11px}.doodle-preview-column #doodle-export{margin-top:5px}
+.doodle-png-preview{width:128px;max-width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);background:repeating-conic-gradient(#e4dce9 0% 25%,#f8f2fb 0% 50%) 0 / 8px 8px}
+#doodle-download{display:inline-flex;justify-content:center;align-items:center;min-height:44px;border:1px solid var(--retro-cyan);color:var(--retro-cyan);font-size:12px;padding:8px}
+.doodle-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--line);font:11px/1.8 var(--mono);color:var(--muted)}
+.doodle-bottom p{margin:0}.doodle-notice{margin:0 18px 18px;padding:14px;border:1px solid var(--retro-pink);background:var(--retro-raised)}.doodle-notice p{margin:0 0 12px;color:var(--ink)}.doodle-notice-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:1000px){.doodle-workspace{grid-template-columns:144px minmax(0,1fr);gap:16px;padding:18px}.doodle-preview-column{grid-column:1/-1;grid-template-columns:128px minmax(0,1fr);align-items:start}.doodle-preview-column h3{grid-column:1/-1}.doodle-preview-column #doodle-preview{grid-row:2/6}.doodle-preview-column :is(#doodle-png-preview,#doodle-download){grid-column:2}.doodle-preview-column #doodle-export{margin-top:0}.doodle-check{margin:0}}
+@media(max-width:600px){.doodle-cover{grid-template-columns:1fr;gap:18px;padding:18px}.doodle-cover-art{min-height:140px}.doodle-cover-art svg{width:96px;height:96px}.pixel-doodle h2{font-size:24px}.doodle-window-bar{padding:10px;font-size:9px}.doodle-workspace{grid-template-columns:minmax(0,1fr);padding:12px;gap:18px}.doodle-tools{grid-template-columns:1fr 1fr;align-items:start;gap:12px}.doodle-tool-buttons{grid-column:1/-1;grid-template-columns:repeat(4,1fr)}.doodle-tool-buttons button{padding:8px 3px;font-size:11px}.doodle-palette{grid-column:1/-1;grid-template-columns:repeat(8,1fr)}.doodle-custom{grid-column:2;grid-row:2;min-height:44px;margin-top:0}.doodle-tools #doodle-grid{grid-column:1/-1}.doodle-canvas-frame{padding:6px}.doodle-menu{padding:10px;gap:6px}.doodle-menu button{padding:8px;font-size:11px}.doodle-menu #doodle-close{margin-left:0}.doodle-preview-column{grid-template-columns:96px minmax(0,1fr);gap:12px}.doodle-bottom{padding:10px}.doodle-notice{margin:0 12px 12px}.doodle-cover-links span{font-size:9px}}
+
+/* A late-90s folder shelf, scoped to the paint window. */
+.doodle-album{margin:0 18px 18px;border:1px solid var(--line);background:var(--retro-panel);min-width:0}
+.album-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px;background:linear-gradient(90deg,#272038,var(--retro-panel));border-bottom:1px solid var(--line)}
+.album-heading span{font:10px/1.7 var(--mono);color:var(--retro-cyan)}.album-heading h3{margin:5px 0 0;font:17px/1.7 var(--pixel);color:var(--ink)}
+#album-panel{padding:18px;min-width:0}.album-collect-row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.album-collect-row label{flex:1;min-width:0}
+.doodle-album label{display:grid;gap:8px;font-size:12px;color:var(--muted)}.doodle-album :is(input[type="text"],textarea){box-sizing:border-box;width:100%;min-width:0;border:1px solid var(--line);border-radius:2px;background:#141020;color:var(--ink);padding:10px;font:13px/1.6 var(--font)}
+.doodle-album textarea{resize:vertical}.album-collect-row input{min-height:44px}#album-collect{background:var(--retro-purple);color:#171026}.doodle-album #album-name-help{font-size:11px;margin:10px 0 18px}
+.album-info{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font:10px/1.8 var(--mono);color:var(--retro-cyan);border-top:1px dashed var(--line);padding:12px 0}
+.album-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}.album-card{min-width:0;border:1px solid var(--line);background:var(--retro-raised);padding:14px;box-shadow:3px 3px 0 #080411}
+.album-card canvas{display:block;width:96px;height:96px;margin:4px auto 12px;border:1px solid var(--line);image-rendering:pixelated}.album-card h4{font:13px/1.8 var(--font);overflow-wrap:anywhere;color:var(--ink);margin:0 0 4px}.album-card time{font:10px/1.8 var(--mono);color:var(--muted)}
+.album-card-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.album-card-actions button:first-child{flex-basis:100%;color:var(--retro-cyan)}.pixel-doodle .album-card-actions button{padding:7px 9px;font-size:11px}
+.album-empty{padding:22px;border:1px dashed var(--line);text-align:center}.album-backup{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}.doodle-album summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;color:var(--retro-cyan);font:12px/1.7 var(--font)}
+.album-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.doodle-album a{display:inline-flex;align-items:center;min-height:44px;padding:8px;border:1px solid var(--retro-cyan);color:var(--retro-cyan);font-size:12px;box-sizing:border-box;overflow-wrap:anywhere}
+.album-file{margin:16px 0}.album-file input{width:100%;min-width:0;max-width:100%;font-size:12px;color:var(--muted)}.album-file input::file-selector-button{min-height:44px;background:var(--retro-raised);color:var(--ink);border:1px solid var(--line);margin-right:8px;padding:8px}
+.album-notice{padding:14px;margin-top:16px;border:1px solid var(--retro-pink);background:var(--retro-raised)}.album-notice p{margin:0 0 12px;overflow-wrap:anywhere}#album-confirm-name{margin-bottom:12px}#album-status{font-size:12px;margin:16px 0 0;overflow-wrap:anywhere}
+@media(max-width:600px){.doodle-album{margin:0 12px 12px}.album-heading{padding:12px}#album-panel{padding:12px}.album-list{grid-template-columns:minmax(0,1fr)}.album-collect-row{display:grid;grid-template-columns:minmax(0,1fr)}.doodle-album summary{font-size:11px}}

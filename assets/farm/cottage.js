@@ -36,7 +36,7 @@ function polygon(c,points,fill,line){c.beginPath();points.forEach((p,i)=>i?c.lin
 function tile(c,r,fill,line){polygon(c,[estateProject(r.x,r.y),estateProject(r.x+r.width,r.y),estateProject(r.x+r.width,r.y+r.height),estateProject(r.x,r.y+r.height)],fill,line);}
 function oval(c,x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();}
 function art(c,image,p,size){if(image)c.drawImage(image,p.x-size/2,p.y-size*232/256,size,size);}
-export function drawCottage(c,{world,walker,images={},action=null,time=0,effects=true,preview=null,selection=null}){
+export function drawCottage(c,{world,walker,images={},action=null,time=0,effects=true,preview=null,selection=null,thought=null}){
   const night=!!world?.weather?.night,f=COTTAGE_FLOOR,items=cottageFurniture(world?.cottageLayout),g=c.createLinearGradient(0,0,0,840);g.addColorStop(0,night?'#405467':'#cbded3');g.addColorStop(1,night?'#869788':'#f2e8cf');c.fillStyle=g;c.fillRect(0,0,1280,840);
   // Cutaway walls are behind the floor, leaving the front sides open to the player.
   const a=estateProject(f.x,f.y),b=estateProject(f.x+f.width,f.y),d=estateProject(f.x,f.y+f.height),lift=p=>({x:p.x,y:p.y-132});
@@ -57,6 +57,13 @@ export function drawCottage(c,{world,walker,images={},action=null,time=0,effects
   const rest=action?.id==='bed',bed=items[0],point=rest?{x:bed.x+bed.width/2,y:bed.y+bed.height/2}:walker;
   objects.push({depth:rest?bed.x+bed.width/2+bed.y+bed.height/2+1:walker.x+walker.y,draw(){const p=estateProject(point.x,point.y);oval(c,p.x,p.y+2,16,6,'#65563c22');drawEstateAnimal(c,images,'rabbit',{x:p.x+(rest?8:0),y:p.y-(rest?45:0)},64,walker.heading,rest?'sleep':['desk','rug'].includes(action?.id)?'groom':'idle');if(action?.id==='desk'){c.fillStyle='#fff5d9';c.fillRect(p.x+10,p.y-29,18,12);c.strokeStyle='#a37c53';c.strokeRect?.(p.x+10,p.y-29,18,12);}}});
   objects.sort((a,b)=>a.depth-b.depth).forEach(i=>i.draw());
+  if(effects&&typeof thought==='string'&&thought){
+    const anchor=estateProject(point.x,point.y),chars=Array.from(thought).slice(0,32),lines=[chars.slice(0,16).join(''),chars.slice(16).join('')].filter(Boolean);c.font='13px system-ui';
+    const width=Math.max(...lines.map(t=>c.measureText(t).width))+24,height=lines.length*18+18,x=Math.max(12,Math.min(1280-width-12,anchor.x-width/2)),y=Math.max(14,anchor.y-(rest?108:80)-height);
+    polygon(c,[{x:x+6,y},{x:x+width-6,y},{x:x+width,y:y+6},{x:x+width,y:y+height-6},{x:x+width-6,y:y+height},{x:anchor.x+5,y:y+height},{x:anchor.x,y:y+height+7},{x:anchor.x-5,y:y+height},{x:x+6,y:y+height},{x,y:y+height-6},{x,y:y+6}],'#fff9e9','#a9bd90');
+    c.fillStyle='#446144';c.textAlign='center';lines.forEach((line,n)=>c.fillText(line,x+width/2,y+18+n*18));c.textAlign='left';
+  }
+
   if(selection!==null&&items[selection])tile(c,items[selection],'#fff4af22','#c6a356');
   if(preview){const item=items[preview.slot];if(item){const draft={...item,x:preview.x,y:preview.y};c.save();c.globalAlpha=.55;art(c,images['cottage-'+item.id],estateProject(draft.x+draft.width/2,draft.y+draft.height/2),item.size);c.restore();tile(c,draft,preview.valid?'#fff4af44':'#ef7d7444',preview.valid?'#caab53':'#b54c4c');}}
 

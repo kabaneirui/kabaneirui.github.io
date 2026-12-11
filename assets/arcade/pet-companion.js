@@ -48,6 +48,8 @@ export function initCompanion({ onCare, onManage }) {
   const game = $('arcade-player');
   const lobby = $('arcade');
   const inArcade = target => game.contains(target) || lobby.contains(target);
+  const inDoodle = target => !!target?.closest?.('#pixel-doodle, #pixel-stickers, #sticker-layer, #sticker-dock');
+  const inWorkspace = target => inArcade(target) || inDoodle(target);
   for (const pose of poses) { const image = new Image(); image.src = art(pose); }
 
   function viewport() {
@@ -61,7 +63,7 @@ export function initCompanion({ onCare, onManage }) {
   function dimensions() { return { width: root.offsetWidth, height: root.offsetHeight }; }
   function obstacles() {
     const screen = viewport();
-    return [...document.querySelectorAll('#arcade, #arcade-player, .site-header, #music-panel, main button, main a, main input, main select, main textarea, .site-footer a')]
+    return [...document.querySelectorAll('#arcade, #arcade-player, #pixel-doodle #doodle-panel, #pixel-doodle canvas, #pixel-stickers, #sticker-layer[data-editing="true"] .pixel-sticker, #sticker-dock, .site-header, #music-panel, main button, main a, main input, main select, main textarea, .site-footer a')]
       .filter((el) => (el === game || el === lobby || !inArcade(el)) && el.getClientRects().length)
       .map((el) => { const r = el.getBoundingClientRect(); return { left: r.left - screen.offsetLeft, top: r.top - screen.offsetTop, width: r.width, height: r.height }; })
       .filter((r) => r.top < screen.height && r.top + r.height > 0);
@@ -76,7 +78,7 @@ export function initCompanion({ onCare, onManage }) {
       reducedMotion: reducedMotion.matches,
       dragging: !!drag,
       menuOpen: opened || !!document.querySelector('dialog[open]'),
-      gameBusy: gameHovered || heldPointer !== null || performance.now() < busyUntil || (inArcade(active) && active.matches(':focus-visible')),
+      gameBusy: gameHovered || heldPointer !== null || performance.now() < busyUntil || (inWorkspace(active) && active.matches(':focus-visible')),
       typing: active?.matches('input, textarea, select, [contenteditable="true"]'),
       hovered,
       focused: root.contains(active) && active.matches(':focus-visible'),
@@ -291,10 +293,10 @@ export function initCompanion({ onCare, onManage }) {
   }
   function updateYield() {
     clearTimeout(quietTimer);
-    const busy = gameHovered || heldPointer !== null || performance.now() < busyUntil || (inArcade(document.activeElement) && document.activeElement.matches(':focus-visible'));
+    const busy = gameHovered || heldPointer !== null || performance.now() < busyUntil || (inWorkspace(document.activeElement) && document.activeElement.matches(':focus-visible'));
     const screen = viewport();
     const rect = game.getBoundingClientRect();
-    const controls = [...document.querySelectorAll('#arcade button, #travel-journal button, .player-toolbar button, #music-toggle, #music-mini-play, #music-mini-stop, #music-open-default, #music-panel button, #music-panel a, #music-panel input, #music-panel select, #music-panel summary, #music-embed-host iframe, .site-footer a')]
+    const controls = [...document.querySelectorAll('#arcade button, #pixel-doodle #doodle-panel, #pixel-doodle canvas, #pixel-doodle button, #pixel-doodle input, #pixel-doodle select, #pixel-doodle a, #pixel-stickers, #sticker-layer[data-editing="true"] .pixel-sticker, #sticker-dock, #travel-journal button, .player-toolbar button, #music-toggle, #music-mini-play, #music-mini-stop, #music-open-default, #music-panel button, #music-panel a, #music-panel input, #music-panel select, #music-panel summary, #music-embed-host iframe, .site-footer a')]
       .filter(el => el.getClientRects().length)
       .map(el => { const r = el.getBoundingClientRect(); return { left: r.left - screen.offsetLeft, top: r.top - screen.offsetTop, width: r.width, height: r.height }; });
     const petRect = root.getBoundingClientRect();
@@ -431,11 +433,11 @@ export function initCompanion({ onCare, onManage }) {
     if (opened && !root.contains(event.target) && !menu.contains(event.target)) closeMenu();
     if (root.contains(event.target) || menu.contains(event.target)) return;
     interact();
-    if (inArcade(event.target) && (!game.hidden || event.target.closest('button,a,input,textarea,select,[contenteditable]'))) { heldPointer = event.pointerId; busyUntil = performance.now() + 8000; }
+    if (inDoodle(event.target) || inArcade(event.target) && (!game.hidden || event.target.closest('button,a,input,textarea,select,[contenteditable]'))) { heldPointer = event.pointerId; busyUntil = performance.now() + 8000; }
     updateYield();
   }, true);
   document.addEventListener('pointermove', (event) => {
-    const overGame = inArcade(event.target) && (!game.hidden || !!event.target.closest('button,a,input,textarea,select,[contenteditable]'));
+    const overGame = inDoodle(event.target) || inArcade(event.target) && (!game.hidden || !!event.target.closest('button,a,input,textarea,select,[contenteditable]'));
     if (overGame === gameHovered) return;
     gameHovered = overGame;
     if (overGame) { interact(); busyUntil = performance.now() + 8000; }
@@ -448,12 +450,13 @@ export function initCompanion({ onCare, onManage }) {
   document.addEventListener('focusout', () => { queueMicrotask(updateYield); });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && opened) { event.preventDefault(); closeMenu(true); }
-    if (inArcade(event.target)) { interact(); busyUntil = performance.now() + 8000; updateYield(); }
+    if (inWorkspace(event.target)) { interact(); busyUntil = performance.now() + 8000; updateYield(); }
     else if (event.target.matches('input, textarea, [contenteditable="true"]')) interact();
   });
   document.addEventListener('scroll', () => { routine.interrupt(12000); updateYield(); }, { passive: true });
   document.addEventListener('arcade:game-change', () => { interact(); syncRoutine(); updateYield(); });
   document.addEventListener('arcade:journal-change', () => { routine.interrupt(12000); updateYield(); });
+  document.addEventListener('arcade:doodle-layout', () => { routine.interrupt(12000); updateYield(); });
   document.addEventListener('arcade:music-layout', () => { routine.interrupt(12000); updateYield(); });
   document.addEventListener('visibilitychange', () => { clearGiftEffect(); gameHovered = false; heldPointer = null; syncRoutine(); updateYield(); });
   reducedMotion.addEventListener('change', () => { clearGiftEffect(); syncRoutine(); });

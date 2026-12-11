@@ -98,7 +98,7 @@ $('rhythm-hit').addEventListener('pointerdown',event=>{if(event.button!==0||!eve
 for(const type of ['pointerup','pointercancel','lostpointercapture'])$('rhythm-hit').addEventListener(type,event=>{if(pointer===event.pointerId){const id=pointer;pointer=null;if($('rhythm-hit').hasPointerCapture(id))$('rhythm-hit').releasePointerCapture(id);}});
 $('rhythm-hit').addEventListener('click',event=>{if(event.detail===0)hit(stamp(event));});
 document.addEventListener('keydown',event=>{
-  if(panel.hidden||event.altKey||event.ctrlKey||event.metaKey||event.target.closest('input,textarea,select,[contenteditable="true"],dialog[open]'))return;
+  if(event.defaultPrevented||panel.hidden||event.altKey||event.ctrlKey||event.metaKey||event.target.closest('input,textarea,select,[contenteditable="true"],dialog[open],#pixel-doodle'))return;
   if(event.key==='Escape'){event.preventDefault();pause();return;}
   if(event.code!=='Space'&&event.key!==' ')return;
   if(event.target.closest('button,a')&&!event.target.closest('#rhythm-hit'))return;

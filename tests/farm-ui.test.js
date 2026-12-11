@@ -5,7 +5,7 @@ import {createDemoWorld,createWorld,applyFarmAction,worldView,CROPS,TREES,ANIMAL
 import {FARM_DEMO_KEY} from '../assets/farm/client.js';
 const start=Date.UTC(2026,11,10),tick=()=>new Promise(r=>setImmediate(r));
 let run=0;
-function fixture(t,{base=null,api,search='',canvas=false}={}) {
+function fixture(t,{base=null,api,search='',canvas=false,reduced}={}) {
   const originals=new Map(['document','window','fetch','setTimeout','clearTimeout','Image','requestAnimationFrame','cancelAnimationFrame','IntersectionObserver'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
   const oldNow=Date.now;Date.now=()=>start;
   t.after(()=>{Date.now=oldNow;for(const [k,v] of originals){if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k];}});
@@ -26,7 +26,7 @@ function fixture(t,{base=null,api,search='',canvas=false}={}) {
   const context=()=>({createLinearGradient:()=>({addColorStop(){}}),beginPath(){},closePath(){},moveTo(){},lineTo(){},fill(){},stroke(){},ellipse(){},fillText(){},measureText:t=>({width:t.length*10}),fillRect(){},drawImage(){},save(){},restore(){},translate(){},scale(){}});
   if(canvas)Object.assign(node('manor-canvas'),{getContext:()=>context(),getBoundingClientRect:()=>({left:0,top:0,width:1280,height:840}),focus(){}});
   const doc=new Events();Object.assign(doc,{hasFocus:()=>true,hidden:false,getElementById:node,createElement:tag=>{const e=new Element(tag);if(canvas&&tag==='canvas')e.getContext=()=>context();return e;},body:new Element()});
-  const win=new Events(),saved=new Map();win.location={search};win.localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
+  const win=new Events(),saved=new Map();if(reduced!==undefined)win.matchMedia=()=>Object.assign(new Events(),{matches:reduced});win.location={search};win.localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
   const timers=new Map();let timer=0;const calls=[];
   Object.assign(globalThis,{document:doc,window:win,fetch:async(url,init)=>{
     calls.push({url,init});if(url.includes('config.json'))return new Response(JSON.stringify({version:1,apiBase:base}));return api(url,init);
@@ -241,4 +241,19 @@ test('indoor automatic refresh invalidates a draft; re-preview and same-ID retry
 });
 test('an in-flight indoor save cannot replace a newer unconfirmed draft or enable another command',async t=>{
  let state=createDemoWorld(start),release;const f=fixture(t,{canvas:true,base:'https://farm.example',api:async(url,init)=>{if(url.endsWith('/action')){await new Promise(r=>release=r);state=applyFarmAction(state,JSON.parse(init.body),start).state;}return new Response(JSON.stringify({state:worldView(state,start),serverTime:start,capabilities:{layout:1,decorations:1,cottageLayout:1}}));}});await f.load();f.node('manor-home').fire('click');f.node('manor-room-build').fire('click');f.node('room-build-x').value='8';f.node('room-build-y').value='8';f.node('room-build-y').fire('input');f.node('room-build-apply').fire('click');await tick();assert.equal(f.node('room-build-apply').disabled,true);f.node('room-build-x').value='9';f.node('room-build-x').fire('input');release();await tick();assert.equal(f.node('room-build-x').value,'9');assert.equal(f.node('room-build-repreview').hidden,false);assert.equal(state.cottageLayout.positions[0].x,128);f.win.fire('pagehide');
+});
+
+test('native home life switch and automatic reading never write a demo save or send farm commands',async t=>{
+ const f=fixture(t,{canvas:true,search:'?demo=1'});await f.load();const before=f.saved.get(FARM_DEMO_KEY),calls=f.calls.length;f.node('manor-home').fire('click');assert.equal(f.node('manor-room-life').getAttribute('aria-pressed'),'true');f.pump(1000);assert.match(f.node('manor-room-life-note').textContent,/读一本童话/);assert.match(f.node('manor-room-note').textContent,/翻开今天的童话/);assert.equal(f.saved.get(FARM_DEMO_KEY),before);assert.equal(f.calls.length,calls);
+ f.node('manor-room-life').fire('click');assert.equal(f.node('manor-room-life').getAttribute('aria-pressed'),'false');assert.match(f.node('manor-room-life-note').textContent,/已关闭/);f.pump(4000);f.node('manor-room-actions').children.find(b=>b.dataset.furniture==='bed').fire('click');f.pump(900);assert.match(f.node('manor-room-note').textContent,/被窝/);assert.equal(f.saved.get(FARM_DEMO_KEY),before);f.win.fire('pagehide');
+});
+test('night preview switches home life to sleep, then effects and furnishings pause autonomy without changing saves',async t=>{
+ const f=fixture(t,{canvas:true,search:'?demo=1'});await f.load();f.node('manor-home').fire('click');const before=f.saved.get(FARM_DEMO_KEY);f.node('manor-demo-night').fire('click');f.pump(1100);assert.match(f.node('manor-room-life-note').textContent,/安静休息/);assert.match(f.node('manor-room-note').textContent,/被窝/);f.node('manor-effects').setAttribute('aria-pressed','true');f.node('manor-effects').fire('click');assert.match(f.node('manor-room-life-note').textContent,/动画已关闭/);f.pump(2000);f.node('manor-room-build').fire('click');assert.equal(f.node('manor-room-builder').hidden,false);f.node('room-build-x').value='8';f.node('room-build-y').value='8';f.node('room-build-y').fire('input');f.node('manor-room-life').fire('click');assert.equal(f.node('manor-room-builder').hidden,false);assert.equal(f.saved.get(FARM_DEMO_KEY),before);f.node('room-build-cancel').fire('click');f.win.fire('pagehide');
+});
+test('shared weather drives home life while refresh preserves manual reading and does not submit an action',async t=>{
+ const state=createDemoWorld(start);let weather={source:'open-meteo',kind:'rain',temperature:3,night:false,location:'北京',timeZone:'Asia/Shanghai',observedAt:start,fetchedAt:start};const f=fixture(t,{canvas:true,base:'https://farm.example',api:async()=>new Response(JSON.stringify({state,serverTime:start,capabilities:{layout:1,decorations:1,cottageLayout:1},realWeather:{status:'available',current:weather}}))});await f.load();f.node('manor-home').fire('click');f.pump(1000);assert.match(f.node('manor-room-life-note').textContent,/窗外/);
+ f.node('manor-room-actions').children.find(b=>b.dataset.furniture==='desk').fire('click');f.pump(900);const note=f.node('manor-room-note').textContent;weather={...weather,night:true};f.node('farm-refresh').fire('click');await tick();f.pump(4000);assert.equal(f.node('manor-room-note').textContent,note);assert.match(f.node('manor-room-life-note').textContent,/动作会保持到主动移动/);assert.equal(f.calls.filter(c=>c.url.endsWith('/action')).length,0);assert.equal(f.saved.size,0);assert.equal(f.node('manor-demo-night').hidden,true);f.win.fire('pagehide');
+});
+test('reduced motion starts with home autonomy paused and native furniture remains available',async t=>{
+ const f=fixture(t,{canvas:true,search:'?demo=1',reduced:true});await f.load();f.node('manor-home').fire('click');assert.match(f.node('manor-room-life-note').textContent,/动画已关闭/);f.pump(3000);f.node('manor-room-actions').children.find(b=>b.dataset.furniture==='desk').fire('click');f.pump(900);assert.match(f.node('manor-room-note').textContent,/童话/);assert.equal(f.frames.size,0);f.win.fire('pagehide');
 });

@@ -101,3 +101,27 @@ test('ordinary lobby hovering permits ambient play while actual lobby controls s
   s.win.fire('pagehide');s.advance(60000);assert.equal(store.exportText(),before);
   const source=readFileSync(new URL('../assets/arcade/pet-companion.js',import.meta.url),'utf8');assert.match(source,/#music-embed-host iframe, \.site-footer a/);
 });
+
+test('companion yields to overlapping paint canvas on layout, scrolling and narrow-screen resizing without saving position',t=>{
+ const s=fixture(t),before=store.exportText(),canvas=s.node('doodle-canvas'),paint=s.node('pixel-doodle');paint.append(canvas);
+ let visible=false;canvas.getClientRects=()=>visible?[{}]:[];canvas.getBoundingClientRect=()=>s.node('desktop-pet').getBoundingClientRect();
+ s.doc.querySelectorAll=selector=>selector.includes('#pixel-doodle canvas')?[canvas]:[];initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');assert.equal(root.classList.contains('is-yielding'),false);
+ visible=true;s.doc.fire('arcade:doodle-layout');assert.equal(root.classList.contains('is-yielding'),true);
+ s.node('pet-preview-daily').fire('click');assert.notEqual(root.dataset.behavior,'hop');
+ visible=false;s.doc.fire('arcade:doodle-layout');assert.equal(root.classList.contains('is-yielding'),false);
+ visible=true;s.doc.fire('scroll');assert.equal(root.classList.contains('is-yielding'),true);
+ s.win.innerWidth=390;s.doc.documentElement.clientWidth=390;s.win.fire('resize');s.advance(16);assert.equal(root.classList.contains('is-yielding'),true);
+ visible=false;s.doc.fire('arcade:doodle-layout');assert.equal(root.classList.contains('is-yielding'),false);assert.equal(store.exportText(),before);s.win.fire('pagehide');
+});
+
+test('open paint workspace protects help and PNG previews even when the canvas itself is elsewhere',t=>{
+ const s=fixture(t),before=store.exportText(),panel=s.node('doodle-panel');let visible=true;panel.getClientRects=()=>visible?[{}]:[];panel.getBoundingClientRect=()=>s.node('desktop-pet').getBoundingClientRect();
+ s.doc.querySelectorAll=selector=>selector.includes('#pixel-doodle #doodle-panel')?[panel]:[];initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');assert.equal(root.classList.contains('is-yielding'),true);
+ visible=false;s.doc.fire('arcade:doodle-layout');assert.equal(root.classList.contains('is-yielding'),false);assert.equal(store.exportText(),before);s.win.fire('pagehide');
+});
+
+test('companion yields to arrangement stickers and dock, but locked stickers do not claim pet space',t=>{
+ const s=fixture(t),before=store.exportText(),sticker=s.node('sticker-test');let editing=true;sticker.getClientRects=()=>[{}];sticker.getBoundingClientRect=()=>s.node('desktop-pet').getBoundingClientRect();
+ s.doc.querySelectorAll=selector=>editing&&selector.includes('#sticker-layer[data-editing="true"] .pixel-sticker')?[sticker]:[];initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');assert.equal(root.classList.contains('is-yielding'),true);
+ editing=false;s.doc.fire('arcade:doodle-layout');assert.equal(root.classList.contains('is-yielding'),false);assert.equal(store.exportText(),before);s.win.fire('pagehide');
+});

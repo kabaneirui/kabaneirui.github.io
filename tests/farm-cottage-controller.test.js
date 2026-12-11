@@ -7,11 +7,12 @@ import {estateProject} from '../assets/farm/estate-map.js';
 const now=Date.UTC(2026,11,11,8);
 class Events{listeners=new Map();addEventListener(k,f){if(!this.listeners.has(k))this.listeners.set(k,new Set());this.listeners.get(k).add(f);}removeEventListener(k,f){this.listeners.get(k)?.delete(f);}fire(k,e={}){for(const f of this.listeners.get(k)||[])f(e);}}
 function context(){const calls=[];return {calls,createLinearGradient:()=>({addColorStop(){}}),beginPath(){},closePath(){},moveTo(){},lineTo(){},fill(){},stroke(){},ellipse(){},fillText(...a){calls.push(['text',...a]);},measureText:t=>({width:t.length*10}),fillRect(){},drawImage(...a){calls.push(['image',...a]);},save(){},restore(){},translate(){},scale(){}};}
-function runtime(t){
+function runtime(t,{reduced=true,observer=false}={}){
  const names=['document','window','Image','requestAnimationFrame','cancelAnimationFrame','IntersectionObserver'],saved=new Map(names.map(n=>[n,Object.getOwnPropertyDescriptor(globalThis,n)]));t.after(()=>{for(const[n,d]of saved){if(d)Object.defineProperty(globalThis,n,d);else delete globalThis[n];}});
+ let intersection=null;const motion=Object.assign(new Events(),{matches:reduced});
  const c=context(),frames=new Map(),loaded=[],canvas=Object.assign(new Events(),{getContext:()=>c,getBoundingClientRect:()=>({left:0,top:0,width:1280,height:840}),focus(){}});let seq=0,time=100;
- Object.assign(globalThis,{document:Object.assign(new Events(),{hidden:false,createElement:()=>({getContext:()=>context()})}),window:Object.assign(new Events(),{matchMedia:()=>({matches:true})}),Image:class{constructor(){loaded.push(this);}},requestAnimationFrame:fn=>{frames.set(++seq,fn);return seq;},cancelAnimationFrame:id=>frames.delete(id),IntersectionObserver:undefined});
- const pump=(count=600)=>{for(let n=0;n<count;n++){const all=[...frames.values()];frames.clear();for(const fn of all)fn(time);time+=16;}};return {canvas,c,frames,loaded,pump};
+ Object.assign(globalThis,{document:Object.assign(new Events(),{hidden:false,createElement:()=>({getContext:()=>context()})}),window:Object.assign(new Events(),{matchMedia:()=>motion}),Image:class{constructor(){loaded.push(this);}},requestAnimationFrame:fn=>{frames.set(++seq,fn);return seq;},cancelAnimationFrame:id=>frames.delete(id),IntersectionObserver:observer?class{constructor(fn){intersection=fn;}observe(){}disconnect(){}}:undefined});
+ const pump=(count=600)=>{for(let n=0;n<count;n++){const all=[...frames.values()];frames.clear();for(const fn of all)fn(time);time+=16;}};return {canvas,c,frames,loaded,pump,motion,observe:value=>intersection?.([{isIntersecting:value}])};
 }
 test('house entry, door exit and Escape are local mode changes and preserve all shared records',t=>{
  const f=runtime(t),modes=[],state=createDemoWorld(now),before=structuredClone(state),game=mountManorGame(f.canvas,{now:()=>now,onRoomChange:v=>modes.push(v)});
@@ -21,7 +22,7 @@ test('house entry, door exit and Escape are local mode changes and preserve all 
 });
 test('all furniture interactions walk to a reachable approach, set distinct actions and movement cancels them',t=>{
  const f=runtime(t),actions=[],hints=[],game=mountManorGame(f.canvas,{now:()=>now,onFurniture:i=>actions.push(i?.id??null),onHint:s=>hints.push(s)}),state=createDemoWorld(now);game.update(worldView(state,now),null);game.setRoom(true);
- for(const item of COTTAGE_FURNITURE){game.interactFurniture(item.id);f.pump();assert.equal(actions.at(-1),item.id);assert.equal(hints.at(-1),item.message);game.move('down');assert.equal(actions.at(-1),null);f.pump(20);}
+ for(const item of COTTAGE_FURNITURE){game.interactFurniture(item.id);f.pump();assert.equal(actions.at(-1),item.id);assert.equal(hints.at(-1),item.message);game.move('down');assert.equal(actions.at(-1),null);assert.match(hints.at(-1),/你来控制小兔/);f.pump(20);}
  game.interactFurniture('not-furniture');assert.equal(actions.at(-1),null);assert.equal(state.revision,0);game.dispose();
 });
 test('room pointer never triggers outdoor care, decoration or planning; refreshed world remains in the room',t=>{
@@ -52,4 +53,27 @@ test('new shared furniture locations invalidate paths and old poses, and move in
 test('a shared rearrangement recovers an isolated but free player to the entrance',async t=>{
  const {createCottageLayout}=await import('../assets/farm/cottage-layout.js'),f=runtime(t),hints=[],state=createDemoWorld(now),game=mountManorGame(f.canvas,{now:()=>now,onHint:s=>hints.push(s)});game.update(worldView(state,now),null);game.setRoom(true);
  const p=estateProject(360,168);f.canvas.fire('pointerdown',{button:0,clientX:p.x,clientY:p.y});f.pump();const layout=createCottageLayout();layout.positions[0]={x:176,y:112};layout.positions[1]={x:304,y:192};layout.positions[3]={x:400,y:144};game.update({...worldView(state,now),cottageLayout:layout},null);assert.match(hints.at(-1),/回到屋内门口/);assert.equal(game.indoors,true);game.dispose();
+});
+
+test('idle home life walks to a moved desk and starts a local activity with no shared mutation',async t=>{
+ const {createCottageLayout}=await import('../assets/farm/cottage-layout.js'),f=runtime(t,{reduced:false}),actions=[],life=[],state=createDemoWorld(now),before=structuredClone(state),view=worldView(state,now);view.weather={kind:'unknown',night:false};view.cottageLayout=createCottageLayout();view.cottageLayout.positions[1]={x:432,y:240};const game=mountManorGame(f.canvas,{onFurniture:i=>actions.push(i),onLife:i=>life.push(i)});game.update(view,null);game.setRoom(true);f.pump(1000);assert.equal(actions.at(-1).id,'desk');assert.equal(actions.at(-1).y,240);assert.equal(actions.at(-1).automatic,true);assert.match(life.at(-1).activity,/童话/);assert.deepEqual(state,before);game.dispose();
+});
+test('manual movement cancels automatic action immediately; manual furniture holds priority indefinitely',t=>{
+ const f=runtime(t,{reduced:false}),actions=[],view=worldView(createDemoWorld(now),now);view.weather={night:false,kind:'unknown'};const game=mountManorGame(f.canvas,{onFurniture:i=>actions.push(i)});game.update(view,null);game.setRoom(true);f.pump(1000);assert.equal(actions.at(-1).automatic,true);game.move('down');assert.equal(actions.at(-1),null);const count=actions.filter(Boolean).length;f.pump(1500);assert.equal(actions.filter(Boolean).length,count);
+ game.interactFurniture('bed');f.pump(900);assert.equal(actions.at(-1).id,'bed');assert.equal(actions.at(-1).automatic,undefined);const after=actions.filter(Boolean).length;f.pump(5000);assert.equal(actions.filter(Boolean).length,after);game.dispose();
+});
+test('night home life sleeps and supplied weather switches an automatic daytime activity, never manual actions',t=>{
+ const f=runtime(t,{reduced:false}),actions=[],view=worldView(createDemoWorld(now),now);view.weather={night:false,kind:'unknown'};const game=mountManorGame(f.canvas,{onFurniture:i=>actions.push(i)});game.update(view,null);game.setRoom(true);f.pump(1000);assert.equal(actions.at(-1).id,'desk');game.update({...view,weather:{night:true,kind:'rain'}},null);assert.equal(actions.at(-1),null);f.pump(1000);assert.equal(actions.at(-1).id,'bed');const count=actions.filter(Boolean).length;f.pump(5000);assert.equal(actions.filter(Boolean).length,count);
+ game.interactFurniture('desk');f.pump(900);const manual=actions.at(-1);game.update({...view,weather:{night:false,kind:'snow'}},null);assert.equal(actions.at(-1),manual);game.dispose();
+});
+test('life toggle and effects disable stop automatic actions but preserve manual rest and movement',t=>{
+ const f=runtime(t,{reduced:false}),actions=[],status=[],view=worldView(createDemoWorld(now),now);view.weather={night:false,kind:'unknown'};const game=mountManorGame(f.canvas,{onFurniture:i=>actions.push(i),onLife:s=>status.push(s)});game.update(view,null);game.setRoom(true);f.pump(1000);game.setLife(false);assert.equal(actions.at(-1),null);assert.equal(status.at(-1).enabled,false);const count=actions.filter(Boolean).length;f.pump(5000);assert.equal(actions.filter(Boolean).length,count);
+ game.interactFurniture('bed');f.pump(900);const manual=actions.at(-1);game.setEffects(false);assert.equal(actions.at(-1),manual);game.move('down');f.pump(60);assert.equal(actions.at(-1),null);game.setLife(true);assert.equal(status.at(-1).paused,true);game.dispose();
+});
+test('furnishing pauses home life and preserves preview after voluntary toggle; hidden and offscreen frames never catch up',t=>{
+ const f=runtime(t,{reduced:false,observer:true}),actions=[],view=worldView(createDemoWorld(now),now);view.weather={night:false,kind:'unknown'};const game=mountManorGame(f.canvas,{onFurniture:i=>actions.push(i)});game.update(view,null);game.setRoom(true);f.pump(200);document.hidden=true;document.fire('visibilitychange');assert.equal(f.frames.size,0);f.pump(5000);document.hidden=false;document.fire('visibilitychange');f.observe(false);assert.equal(f.frames.size,0);f.pump(5000);f.observe(true);f.pump(200);assert.equal(actions.filter(Boolean).length,0);
+ game.setFurnishing(true);game.setRoomPreview({slot:0,x:128,y:128,valid:true});f.pump(5000);assert.equal(actions.filter(Boolean).length,0);game.setLife(false);assert.equal(game.indoors,true);game.setLife(true);game.setFurnishing(false);f.pump(1100);assert.equal(actions.at(-1).automatic,true);game.dispose();assert.equal(f.frames.size,0);
+});
+test('dynamic reduced motion cancels home autonomy and never adds image loads or global keyboard listeners',t=>{
+ const f=runtime(t,{reduced:false}),actions=[],game=mountManorGame(f.canvas,{onFurniture:i=>actions.push(i)}),view=worldView(createDemoWorld(now),now);view.weather={night:false,kind:'unknown'};game.update(view,null);game.setRoom(true);f.pump(1000);assert.equal(actions.at(-1).automatic,true);f.motion.fire('change',{matches:true});assert.equal(actions.at(-1),null);f.pump(100);assert.equal(f.frames.size,0);assert.equal(f.loaded.length,36);assert.equal(document.listeners.has('keydown'),false);assert.equal(window.listeners.has('keydown'),false);game.dispose();
 });
