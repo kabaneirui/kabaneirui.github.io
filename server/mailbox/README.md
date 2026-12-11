@@ -157,3 +157,12 @@ npm run dev:mailbox -- --seed-demo
 
 
 2026-12-11（Asia/Shanghai）获站长明确“推送并部署”授权，使用原 `server/mailbox/wrangler.toml` 部署成功，Worker 版本 `01bf402f-4d45-40f0-b478-de6dc993588a`。保持原 secrets、binding/class/迁移记录和信箱实例；共享农场服务未修改或部署。生产只读验收：原 `/health` 200、`/community` ready=true、公开信件分页 DTO 正确；新 `/sharing/health` ready=true/直接公开、`/sharing/posts?type=all&page=1` 返回有效空页，未授权 `/sharing/admin/posts` 401，`/sharing/post` OPTIONS 204，精确 CORS 和 no-store 正确。没有读取管理员密钥，没有创建/修改/删除生产分享或信件。前端随后提交推送到 GitHub Pages，实际 Pages 发布状态由 GitHub 记录确认。
+
+
+## 公共推荐详情只读扩展（2026-12-11 已部署）
+
+- 新增 `GET /sharing/item?id=<公开推荐 ID>`，严格校验 ID、查询参数与请求方法，只能读取仍在公共索引中的那一条推荐。不存在或已删除返回 404；不读取投递回执、信箱或树洞，不扫描整个分页书架。
+- 与原公共列表共用 `readPublicBody` 的存储一致性验证，保留原 CORS、限流、鉴权、DTO 与存储键。不新增迁移、binding、服务或 secrets，不改变投稿和删除规则。
+- 2026-12-11（Asia/Shanghai）获站长推送授权，使用原信箱配置与 `--keep-vars` 部署成功，Worker 版本 `4c2758ce-c328-45e9-a286-16115b8ae8cb`。保留现有变量、secrets、DO class / 实例和迁移；农场服务不修改、不部署。
+- 生产只读验收：原健康状态、信箱能力和公开分页、公共分享健康状态和分页均正常，公开响应摘要与发布前相同。缺 ID 的详情 GET 返回 400，当前空书架中的不存在 ID 返回准确 404，未授权管理 GET 返回 401，详情 GET 预检返回 204，精确 CORS 与 no-store 正确。
+- 没有读取管理密钥、创建 / 编辑 / 删除生产内容或填入虚构投稿。前端公告栏与详情随本次提交推送发布，Pages 实际构建以 GitHub 记录为准。全项目 **1944 / 1944** 测试与 Worker dry-run 打包通过。

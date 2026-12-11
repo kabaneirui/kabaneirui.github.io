@@ -1,5 +1,6 @@
+import {sharingPostHref} from './community-link.js?noticeboard-v1';
 import {COMMUNITY_TYPES,validateShare,SharingError} from './community-schema.js?community-v1';
-import {loadSharingAPI,createSharingClient} from './community-client.js?community-v1';
+import {loadSharingAPI,createSharingClient} from './community-client.js?noticeboard-v1';
 
 export function mountCommunity(root,{hostWindow=typeof window==='undefined'?null:window,loadAPI=loadSharingAPI,makeClient=createSharingClient}={}){
   if(!root||!hostWindow)return null;const doc=root.ownerDocument,$=id=>doc.getElementById(id);
@@ -27,6 +28,7 @@ export function mountCommunity(root,{hostWindow=typeof window==='undefined'?null
       body.append(el('p','sharing-creator',`${s.creator?s.creator+' / ':''}${s.nickname} · ${date}`),el('p','community-text',s.summary));
       if(s.reason){const details=el('details','community-reason'),heading=el('summary','','看看推荐理由');details.append(heading,el('p','community-text',s.reason));body.append(details);}
       if(s.link){const a=el('a','sharing-source','作品来源 ↗（新窗口）');a.href=s.link;a.target='_blank';a.rel='noopener noreferrer';body.append(a);}
+      const permalink=el('a','sharing-source','打开推荐纸条 →');permalink.href=sharingPostHref(s.id);body.append(permalink);
       if(token){const button=el('button','community-delete','站长删除…');button.type='button';button.dataset.deleteShare=s.id;button.disabled=deleting||!!deleteCommand;body.append(button);}
       card.append(body);return card;
     });n('community-list').replaceChildren(...cards);

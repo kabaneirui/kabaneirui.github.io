@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "canvas": [
+    256,
+    256
+  ],
+  "source": "../ original project-owned rabbit sprites",
+  "frames": {
+    "head-left": {
+      "bounds": [
+        63,
+        22,
+        186,
+        244
+      ],
+      "bytes": 32296
+    },
+    "head-right": {
+      "bounds": [
+        68,
+        23,
+        194,
+        244
+      ],
+      "bytes": 32024
+    },
+    "head-blink": {
+      "bounds": [
+        65,
+        24,
+        187,
+        244
+      ],
+      "bytes": 29626
+    },
+    "yawn-open": {
+      "bounds": [
+        68,
+        25,
+        188,
+        244
+      ],
+      "bytes": 29080
+    },
+    "grimace": {
+      "bounds": [
+        67,
+        24,
+        188,
+        244
+      ],
+      "bytes": 30332
+    },
+    "nuzzle-left": {
+      "bounds": [
+        64,
+        26,
+        186,
+        244
+      ],
+      "bytes": 31538
+    },
+    "nuzzle-right": {
+      "bounds": [
+        69,
+        29,
+        191,
+        244
+      ],
+      "bytes": 29162
+    },
+    "sit-open": {
+      "bounds": [
+        67,
+        49,
+        188,
+        244
+      ],
+      "bytes": 28462
+    },
+    "sit-blink": {
+      "bounds": [
+        68,
+        50,
+        188,
+        244
+      ],
+      "bytes": 26324
+    },
+    "scratch-up": {
+      "bounds": [
+        67,
+        24,
+        188,
+        244
+      ],
+      "bytes": 30512
+    },
+    "scratch-down": {
+      "bounds": [
+        67,
+        24,
+        188,
+        244
+      ],
+      "bytes": 30650
+    },
+    "tail-left": {
+      "bounds": [
+        48,
+        50,
+        208,
+        244
+      ],
+      "bytes": 28446
+    },
+    "tail-right": {
+      "bounds": [
+        48,
+        50,
+        208,
+        244
+      ],
+      "bytes": 28426
+    },
+    "peek-left": {
+      "bounds": [
+        52,
+        24,
+        195,
+        244
+      ],
+      "bytes": 31934
+    },
+    "peek-right": {
+      "bounds": [
+        63,
+        26,
+        198,
+        244
+      ],
+      "bytes": 31854
+    },
+    "doze-up": {
+      "bounds": [
+        43,
+        94,
+        212,
+        244
+      ],
+      "bytes": 28284
+    },
+    "doze-down": {
+      "bounds": [
+        43,
+        94,
+        212,
+        244
+      ],
+      "bytes": 27982
+    },
+    "shake-left": {
+      "bounds": [
+        64,
+        24,
+        185,
+        244
+      ],
+      "bytes": 31298
+    },
+    "shake-right": {
+      "bounds": [
+        71,
+        25,
+        191,
+        244
+      ],
+      "bytes": 29356
+    }
+  }
+}

@@ -160,7 +160,7 @@ test('animation OFF and reduced motion do not freeze the independent clock or da
   }
 });
 test('native selector is labeled, minute text is not live-announced, and no-JS markup stays navigable', () => {
-  const html = read('index.html'), map = html.split('<section id="site-map"')[1].split('</section>')[0];
+  const html = read('index.html'), map = html.split('<section id="site-map"')[1].split('</section>')[0].split('<section id="town-noticeboard"')[0];
   assert.match(map, /data-period="day"/); assert.match(map, /<label for="town-lighting">小镇昼夜<\/label>/); assert.match(map, /<select id="town-lighting" aria-describedby="town-time" disabled>/);
   for (const mode of TOWN_LIGHTING_MODES) assert.match(map, new RegExp(`option value="${mode}"`));
   assert.match(map, /id="town-time" class="town-time"/); assert.doesNotMatch(map, /aria-live|role="status"|role="alert"/); assert.match(map, /静态白天/); assert.match(map, /不代表实时天气或日出日落/);
@@ -176,7 +176,7 @@ test('palettes and lights are scoped, pointer-transparent, motion-safe and keep 
 test('fresh scene resources and time helper are cache-versioned without touching shared save pins or companion modules', () => {
   const html = read('index.html'), js = read('assets/town/town.js'), css = read('assets/town/town.css');
   assert.match(html, /town\/town.css\?town-sharing-v1/); assert.match(html, /town\/town.js\?town-sharing-v1/); assert.match(js, /town-time.js\?town-season-v1/); assert.match(css, /village.svg\?town-daylight-v1/);
-  assert.match(html, /app.js\?sharing-community-v1/); const imports = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports;
+  assert.match(html, /app.js\?pet-state-v1/); const imports = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports;
   assert.equal(imports['/assets/arcade/store.js'], '/assets/arcade/store.js?minesweeper-v1'); assert.equal(imports['/assets/arcade/music.js'], '/assets/arcade/music.js?soundcloud-v1');
 });
 

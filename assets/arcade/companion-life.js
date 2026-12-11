@@ -1,24 +1,33 @@
+import {PET_IDLE_ACTIONS,PET_GESTURE_FRAMES,choosePetAction} from './companion-actions.js?pet-state-v1';
 /** Local-only daily routine. No save writes, offline progression, or AI calls. */
-export const DAILY_DURATIONS = Object.freeze({ blink: 340, look: 2400, stretch: 2800, doze: 3800, walk: 3600, hop: 2400, groom: 2800, peek: 3000, toy: 4000 });
+export const DAILY_DURATIONS = Object.freeze({blink:340,stretch:2800,groom:2800,toy:4000,...Object.fromEntries(PET_IDLE_ACTIONS.map(a=>[a.id,a.duration]))});
 export const WALK_FRAMES = Object.freeze(['walk-1', 'walk-2', 'walk-3', 'walk-4']);
 export const DAILY_TIMING = Object.freeze({ first: 3500, firstRange: 3500, rest: 4500, restRange: 4500, retry: 2000 });
 export const DAILY_POSE_FRAMES = Object.freeze(Object.fromEntries(Object.entries({
   blink: [[0,'blink'],[120,'idle'],[190,'blink'],[300,'idle']],
-  look: [[0,'look'],[900,'idle'],[1300,'look'],[2200,'idle']],
+  courier: [[0,'look'],[850,'happy'],[1900,'blink'],[2700,'idle']],
   stretch: [[0,'stretch'],[1700,'happy'],[2500,'idle']],
-  doze: [[0,'doze'],[3300,'blink']],
-  hop: [[0,'happy'],[800,'idle'],[1200,'happy'],[2200,'idle']],
   groom: [[0,'look'],[700,'blink'],[1100,'look'],[2300,'idle']],
-  peek: [[0,'look'],[850,'happy'],[1900,'blink'],[2700,'idle']],
   toy: [[0,'look'],[700,'happy'],[1900,'look'],[2900,'happy'],[3800,'idle']],
+  ...PET_GESTURE_FRAMES,
 }).map(([key, frames]) => [key, Object.freeze(frames.map(frame => Object.freeze(frame)))])));
 export const DAILY_LINES = Object.freeze({
   hello: ['你回来啦。我给你留了一个软软的位置。', '今天也在这里陪你。慢慢来就好。', '又见面啦，要不要一起玩一小会儿？'],
   idle: ['我在旁边待着，你忙你的就好。', '刚刚发了一个很小很小的呆。', '这里好安静，适合把心情放软一点。'],
-  hop: ['蹦两下，快乐就到耳朵尖啦。', '一、二！小兔的原地运动时间。'],
+  hop: ['蹦一下，快乐就到耳朵尖啦。', '一、二！小兔的原地运动时间。'],
   groom: ['理一理耳朵，今天也是蓬松的小兔。', '把毛毛整理好，继续陪你。'],
   peek: ['咦，刚刚好像有一颗小星星。', '伸手接住一个小小的好心情。'],
   toy: ['推一推小玩具，自己也能玩得很开心。', '你忙你的，我和小玩具待一会儿。'],
+  yawn:['哈——伸个懒腰，继续陪你。'],
+  roll:['滚一圈，稳稳站好啦。'],
+  grimace:['偷偷做个鬼脸，逗你开心。'],
+  nuzzle:['蹭一下屏幕，和你近一点点。'],
+  shake:['抖抖毛毛，又是一只蓬松兔。'],
+  sit:['坐下来发会儿呆，真舒服。'],
+  scratch:['挠一挠耳朵尖，好啦。'],
+  tail:['看，我的小尾巴也会摇。'],
+  doze:['脑袋点一点，我只是打个小盹。'],
+  look:['歪歪头，看看这个小世界。'],
   music: ['这首好好听，陪你一起听一会儿。', '耳朵也跟着轻轻摇起来啦。', '你忙你的，我在旁边听歌。'],
   walk: ['去旁边溜达两步，一会儿就回来。', '小兔散步中，不着急，不赶路。'],
   win: ['过关啦！给你一个小兔击掌。', '我看到了，你做到了！', '又完成了一个小挑战，真棒。'],
@@ -31,12 +40,7 @@ export function dailyAllowed(context) {
 }
 export function chooseDailyAction(context, random = Math.random) {
   if (!dailyAllowed(context)) return null;
-  let choices = ['blink', 'blink', 'look', 'stretch', 'hop', 'groom', 'peek'];
-  if (['yarn', 'carrot'].includes(context.toy)) choices.push('toy');
-  if (context.activity === 'free' && context.canWalk) choices.push('walk');
-  if (context.idleMs >= 90000) choices.push('doze');
-  choices = choices.filter(kind => kind !== context.lastAction);
-  return sample(choices, random);
+  return choosePetAction(context,random)?.id??null;
 }
 /** A single cancellable sprite-frame timer. Never mutate position or saved equipment. */
 export function createDailyPoseSequence({setPose, setTimer = setTimeout, clearTimer = clearTimeout}) {
@@ -67,13 +71,14 @@ export function createDailyLife({ getContext, onAction, onStop, now = () => perf
   function stopAction() { if (active) { active = null; onStop(); } }
   function startAction(kind, forced = false) {
     const context = getContext();
-    if (!dailyAllowed(context) || (kind === 'walk' && (context.activity !== 'free' || !context.canWalk)) || (kind === 'toy' && !['yarn','carrot'].includes(context.toy))) return false;
+    if (!Object.hasOwn(DAILY_DURATIONS,kind) || !dailyAllowed(context) || (kind === 'walk' && (context.activity !== 'free' || !context.canWalk)) || (kind === 'toy' && !['yarn','carrot'].includes(context.toy))) return false;
     if (active) stopAction();
     active = kind; lastAction = kind;
     if (kind === 'walk') nextWalkAt = now() + 25000;
     const speak = !!context.chatter && !context.speechActive && (forced || now() >= nextLineAt);
     if (speak) nextLineAt = now() + 90000;
-    onAction(kind, { duration: DAILY_DURATIONS[kind], speak });
+    const token=epoch;onAction(kind, { duration: DAILY_DURATIONS[kind], speak });
+    if(token!==epoch||active!==kind||!running)return false;
     schedule(DAILY_DURATIONS[kind]); return true;
   }
   function tick() {
@@ -82,7 +87,7 @@ export function createDailyLife({ getContext, onAction, onStop, now = () => perf
     const context = getContext();
     if (context.hidden || context.minimized || context.sleeping || context.reducedMotion || context.gameView) { running = false; stopAction(); return; }
     if (active) { stopAction(); schedule(DAILY_TIMING.rest + unitRandom(random) * DAILY_TIMING.restRange); return; }
-    const action = chooseDailyAction({ ...context, lastAction, canWalk: context.canWalk && now() >= nextWalkAt }, random);
+    const action = chooseDailyAction({ ...context, lastAction:context.lastAction??lastAction, canWalk: context.canWalk && now() >= nextWalkAt }, random);
     if (action) startAction(action); else schedule(DAILY_TIMING.retry);
   }
   return {

@@ -1,3 +1,5 @@
+import {sharingPostId} from '../sharing/community-link.js?noticeboard-v1';
+
 /** Presentation-only routes. No game store, audio, backend, saved personal content or hotkeys. */
 export const SITE_SECTIONS=Object.freeze([
   ['home','首页','#site-map'],['arcade','街机厅','#game-shelf'],['manor','兔兔庄园','#shared-manor'],
@@ -16,9 +18,9 @@ export function readNavigation(raw){
 export function resolveSiteTarget(hash,doc,surfaces){
   if(!hash||hash==='#')return {view:'home',target:doc.getElementById('site-home')};
   let id;try{id=decodeURIComponent(hash.startsWith('#')?hash.slice(1):hash);}catch{return null;}
-  const target=doc.getElementById(id);if(!target)return null;
+  const postId=sharingPostId(hash),target=doc.getElementById(postId?'sharing-corner':id);if(!target)return null;
   const surface=surfaces.find(node=>node===target||node.contains(target));
-  return surface&&section(surface.dataset.siteSurface)?{view:surface.dataset.siteSurface,target}:null;
+  return surface&&section(surface.dataset.siteSurface)?{view:surface.dataset.siteSurface,target,...(postId?{postId}:{})}:null;
 }
 export function mountSiteNavigation(nav,{
   hostWindow=typeof window==='undefined'?null:window,leaveGame=()=>{},getStorage=()=>hostWindow.sessionStorage,
@@ -41,8 +43,8 @@ export function mountSiteNavigation(nav,{
   function persist(){if(!current)return;try{storage?.setItem(SITE_NAVIGATION_KEY,JSON.stringify({version:1,view:current,positions}));}catch{/* Navigation works with storage disabled/full. */}}
   function remember(){if(current)positions[current]=coordinate(hostWindow.scrollY);}
   function cancel(){revision++;if(frame!==null)hostWindow.cancelAnimationFrame(frame);frame=null;}
-  function changed(){doc.dispatchEvent(new hostWindow.CustomEvent('site:section-change',{detail:{view:current}}));doc.dispatchEvent(new hostWindow.CustomEvent('arcade:doodle-layout'));}
-  function selectView(view,{target=null,restore=false,focus=false,writeHistory=false,position=true}={}){
+  function changed(postId=null){doc.dispatchEvent(new hostWindow.CustomEvent('site:section-change',{detail:{view:current,...(postId?{postId}:{})}}));doc.dispatchEvent(new hostWindow.CustomEvent('arcade:doodle-layout'));}
+  function selectView(view,{target=null,postId=null,restore=false,focus=false,writeHistory=false,position=true}={}){
     const route=section(view);if(disposed||!route)return false;
     const switched=current!==view;if(switched){remember();cancel();if(current==='arcade'&&!$('arcade-player')?.hidden)leaveGame();}
     current=view;
@@ -50,7 +52,7 @@ export function mountSiteNavigation(nav,{
     for(const link of links){if(link.dataset.siteLink===view)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');}
     select.value=view;name.textContent=route.name;nav.hidden=false;doc.documentElement.dataset.siteView=view;
     if(writeHistory){try{if(hostWindow.location.hash!==route.href)hostWindow.history.pushState(null,'',route.href);}catch{/* Do not refresh the page when history is unavailable. */}}
-    persist();changed();
+    persist();changed(postId);
     if(!position){cancel();status.textContent=`已到${route.name}。其他分区仍保留在本页。`;return true;}
     // One bounded frame after layout. Another navigation or pagehide cancels it.
     cancel();const token=revision;
@@ -60,13 +62,13 @@ export function mountSiteNavigation(nav,{
       else nav.scrollIntoView({block:'start',behavior:'instant'});
       if(focus){const heading=target?.matches?.('h1,h2,h3')?target:target?.querySelector?.('h1,h2,h3');
         const destination=heading??name;if(!destination.hasAttribute('tabindex'))destination.setAttribute('tabindex','-1');destination.focus({preventScroll:true});}
-      status.textContent=`已到${route.name}。其他分区仍保留在本页。`;changed();
+      status.textContent=`已到${route.name}。其他分区仍保留在本页。`;changed(postId);
     };
     frame=hostWindow.requestAnimationFrame(place);return true;
   }
   function fromLocation(initial=false){const hash=hostWindow.location.hash;
     const result=resolveSiteTarget(hash,doc,surfaces);
-    if(result){selectView(result.view,{target:hash?result.target:null,restore:hash===section(result.view).href||!hash&&!!savedView,focus:!initial});}
+    if(result){selectView(result.view,{target:hash?result.target:null,postId:result.postId,restore:hash===section(result.view).href||!hash&&!!savedView,focus:!initial&&!result.postId});}
     else if(initial)selectView(savedView??'home',{restore:!!savedView});
   }
   on(doc,'click',event=>{
@@ -85,7 +87,7 @@ export function mountSiteNavigation(nav,{
     const result=resolveSiteTarget(url.hash,doc,surfaces);if(!result)return;
     event.preventDefault();
     // A primary menu returns to the last scroll position; town/building and old anchors land on their exact target.
-    const primary=nav.contains(link);selectView(result.view,{target:result.target,restore:primary,focus:!primary});
+    const primary=nav.contains(link);selectView(result.view,{target:result.target,postId:result.postId,restore:primary,focus:!primary&&!result.postId});
     try{const href=url.hash||'#';if(hostWindow.location.hash!==href)hostWindow.history.pushState(null,'',href);}catch{/* Already switched without a reload. */}
   });
   on(select,'change',()=>{if(section(select.value))selectView(select.value,{restore:true,writeHistory:true});else select.value=current;});
@@ -95,7 +97,7 @@ export function mountSiteNavigation(nav,{
   on(hostWindow,'pageshow',event=>{if(event.persisted)fromLocation(true);});
   on(doc,'arcade:game-change',event=>{hero.setAttribute('aria-labelledby',event.detail?.view==='game'?'player-title':'lobby-title');if(event.detail?.view==='game'&&current!=='arcade')selectView('arcade',{writeHistory:true,position:false});});
   const initial=resolveSiteTarget(hostWindow.location.hash,doc,surfaces);
-  if(!hostWindow.location.hash&&savedView)selectView(savedView,{restore:true});else if(initial)selectView(initial.view,{target:hostWindow.location.hash?initial.target:null,restore:savedView===initial.view&&hostWindow.location.hash===section(initial.view).href});else fromLocation(true);
+  if(!hostWindow.location.hash&&savedView)selectView(savedView,{restore:true});else if(initial)selectView(initial.view,{target:hostWindow.location.hash?initial.target:null,postId:initial.postId,restore:savedView===initial.view&&hostWindow.location.hash===section(initial.view).href});else fromLocation(true);
   return {get view(){return current;},navigate:(view,options)=>selectView(view,options),dispose(){if(disposed)return;remember();persist();cancel();disposed=true;for(const fn of cleanups)fn();
     for(const [node,parent,next] of moved.reverse())parent.insertBefore(node,next);for(const [node,hidden] of original)node.hidden=hidden;
     if(previousLabel===null)hero.removeAttribute('aria-labelledby');else hero.setAttribute('aria-labelledby',previousLabel);

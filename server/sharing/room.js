@@ -11,14 +11,15 @@ export async function readSharingJSON(request){
   try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>8192)throw new SharingError('分享请求超过 8 KB。',413);text+=decoder.decode(value,{stream:true});}text+=decoder.decode();return JSON.parse(text);}catch(e){await reader.cancel().catch(()=>{});if(e instanceof SharingError)throw e;throw new SharingError('分享 JSON 格式不正确。');}finally{reader.releaseLock();}
 }
 function route(request){
-  const url=new URL(request.url),path=url.pathname,methods={'/sharing/health':'GET','/sharing/posts':'GET','/sharing/post':'POST','/sharing/admin/posts':'GET','/sharing/admin/delete':'POST'};
+  const url=new URL(request.url),path=url.pathname,methods={'/sharing/health':'GET','/sharing/posts':'GET','/sharing/item':'GET','/sharing/post':'POST','/sharing/admin/posts':'GET','/sharing/admin/delete':'POST'};
   if(!Object.hasOwn(methods,path))throw new SharingError('没有这个分享接口。',404);
   if(request.method!=='OPTIONS'&&request.method!==methods[path])throw new SharingError('接口方法不支持。',405);
-  const list=path.endsWith('/posts'),allowed=list?['page','type']:[];
+  const list=path.endsWith('/posts'),item=path==='/sharing/item',allowed=list?['page','type']:item?['id']:[];
   if([...url.searchParams.keys()].some(k=>!allowed.includes(k))||allowed.some(k=>url.searchParams.getAll(k).length>1))throw new SharingError('接口不接受额外或重复查询参数。');
   const type=url.searchParams.get('type')??'all',pageText=url.searchParams.get('page')??'1',page=Number(pageText);
   if(!['all',...Object.keys(COMMUNITY_TYPES)].includes(type)||!(/^[1-9][0-9]*$/.test(pageText))||!Number.isSafeInteger(page))throw new SharingError('分类或页码不正确。');
-  return {url,path,type,page,admin:path.startsWith('/sharing/admin/')};
+  const id=item?url.searchParams.get('id'):null;if(item&&!shareId(id))throw new SharingError('推荐编号不正确。');
+  return {url,path,type,page,id,admin:path.startsWith('/sharing/admin/')};
 }
 /** Existing binding and credentials, a DIFFERENT named object. Never forward to the mailbox instance. */
 export async function sharingGateway(request,env,{ready,authenticate,clientKey}){
@@ -62,10 +63,20 @@ export class SharingRoom{
   async list(type,page){
     const filtered=this.meta.entries.filter(e=>type==='all'||e.type===type),total=filtered.length,pages=Math.max(1,Math.ceil(total/COMMUNITY_PAGE_SIZE));page=Math.min(page,pages);const items=[];
     for(const e of filtered.slice((page-1)*COMMUNITY_PAGE_SIZE,page*COMMUNITY_PAGE_SIZE)){
-      const raw=await this.ctx.storage.get('sharing:body:'+e.id);let s;
-      try{if(!exact(raw,'client,digest,post')||!hashOK(raw.client)||!hashOK(raw.digest))throw Error();s=validatePublicShare(raw.post);if(s.id!==e.id||s.type!==e.type||s.revision!==e.revision||s.createdAt!==e.createdAt)throw Error();}catch{throw new SharingError('分享正文损坏，已停止读取；不会公开或重置。',503);}items.push(s);
+      items.push(await this.readPublicBody(e));
     }
     return json({version:1,type,items,total,page,pages,limit:COMMUNITY_PAGE_SIZE});
+  }
+  async readPublicBody(e){
+    const raw=await this.ctx.storage.get('sharing:body:'+e.id);let s;
+    try{if(!exact(raw,'client,digest,post')||!hashOK(raw.client)||!hashOK(raw.digest))throw Error();s=validatePublicShare(raw.post);if(s.id!==e.id||s.type!==e.type||s.revision!==e.revision||s.createdAt!==e.createdAt)throw Error();}catch{throw new SharingError('分享正文损坏，已停止读取；不会公开或重置。',503);}
+    return s;
+  }
+  async item(id){
+    // Only IDs still in the public index can be read. Never look up receipts or mailbox keys.
+    const entry=this.meta.entries.find(e=>e.id===id);
+    if(!entry)throw new SharingError('这条推荐不存在或已被站长删除。',404);
+    return json(await this.readPublicBody(entry));
   }
   async post(request,client){
     const submission=validateShare(await readSharingJSON(request)),hash=await digest(JSON.stringify(submission)),key='sharing:receipt:post:'+submission.id;
@@ -89,5 +100,5 @@ export class SharingRoom{
     const meta=structuredClone(this.meta);meta.revision++;meta.entries=meta.entries.filter(e=>e.id!==entry.id);meta.adminReceipts.push(command.id);const result={version:1,ok:true,id:command.id,revision:meta.revision};
     await this.ctx.storage.transaction(async tx=>{await tx.delete('sharing:body:'+entry.id);await tx.put(key,{digest:hash,result});while(meta.adminReceipts.length>400)await tx.delete('sharing:receipt:admin:'+meta.adminReceipts.shift());await tx.put('sharing:meta',meta);});this.meta=meta;return json(result);
   }
-  async fetch(request){try{return await this.serial(async()=>{const {path,type,page,admin}=route(request);if(request.method==='OPTIONS'||path==='/sharing/health')throw new SharingError('没有这个内部接口。',404);if(admin)await this.authenticate(request,this.env);const client=request.headers.get('X-Sharing-Client');await this.throttle(client,false);if(path.endsWith('/posts'))return this.list(type,page);return admin?this.remove(request):this.post(request,client);});}catch(e){return failure(e);}}
+  async fetch(request){try{return await this.serial(async()=>{const {path,type,page,id,admin}=route(request);if(request.method==='OPTIONS'||path==='/sharing/health')throw new SharingError('没有这个内部接口。',404);if(admin)await this.authenticate(request,this.env);const client=request.headers.get('X-Sharing-Client');await this.throttle(client,false);if(path.endsWith('/posts'))return this.list(type,page);if(path==='/sharing/item')return this.item(id);return admin?this.remove(request):this.post(request,client);});}catch(e){return failure(e);}}
 }

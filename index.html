@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="/assets/arcade/pixel-pet.css?pixel-pet-v1">
   <link rel="stylesheet" href="/assets/arcade/pet-music.css?pet-life-v2">
   <link rel="stylesheet" href="/assets/arcade/pet-life.css?town-season-v1">
+  <link rel="stylesheet" href="/assets/arcade/pet-gestures.css?pet-gestures-v1">
   <link rel="stylesheet" href="/assets/arcade/music-embed.css?persistent-v2">
   <link rel="stylesheet" href="/assets/arcade/minesweeper.css?minesweeper-v1">
   <link rel="stylesheet" href="/assets/arcade/pointer-effects.css?pointer-fx-v1">
@@ -41,24 +42,27 @@
   <link rel="stylesheet" href="/assets/aquarium/aquarium.css?aquarium-v1">
   <link rel="stylesheet" href="/assets/town/town.css?town-sharing-v1">
   <link rel="stylesheet" href="/assets/town/town-postcard.css?town-card-v1">
+  <link rel="stylesheet" href="/assets/town/town-noticeboard.css?noticeboard-v1">
   <link rel="stylesheet" href="/assets/navigation/site-navigation.css?sharing-v1">
   <link rel="stylesheet" href="/assets/arcade/shelf.css?shelf-v1">
   <link rel="stylesheet" href="/assets/sharing/sharing.css?sharing-v2">
-  <link rel="stylesheet" href="/assets/sharing/community.css?community-v1">
+  <link rel="stylesheet" href="/assets/sharing/community.css?noticeboard-v1">
   <link rel="preload" href="/assets/arcade/fonts/fusion-pixel-12px-zh-hans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/assets/arcade/theme-boot.js?retro-v1"></script>
   <!-- Pin the shared save modules together; cached game modules still resolve one store instance. -->
   <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?minesweeper-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?minesweeper-v1","/assets/arcade/games.js":"/assets/arcade/games.js?shelf-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?minesweeper-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?minesweeper-v1","/assets/arcade/brawl.js":"/assets/arcade/brawl.js?practice-v1","/assets/arcade/theme.js":"/assets/arcade/theme.js?retro-v1","/assets/arcade/music.js":"/assets/arcade/music.js?soundcloud-v1","/assets/arcade/music-embeds.js":"/assets/arcade/music-embeds.js?soundcloud-v1"}}</script>
-  <script type="module" src="/assets/arcade/app.js?sharing-community-v1"></script>
+  <script type="module" src="/assets/arcade/app.js?pet-state-v1"></script>
   <script type="module" src="/assets/farm/home.js?estate-v2"></script>
   <script type="module" src="/assets/arcade/pixel-doodle-ui.js?album-v1"></script>
   <script type="module" src="/assets/mailbox/ui.js?mail-feedback-v1"></script>
   <script type="module" src="/assets/aquarium/ui.js?site-nav-v1"></script>
   <script type="module" src="/assets/town/town.js?town-sharing-v1"></script>
   <script type="module" src="/assets/town/town-postcard-ui.js?town-card-v2"></script>
-  <script type="module" src="/assets/navigation/site-navigation-ui.js?sharing-v1"></script>
+  <script type="module" src="/assets/navigation/site-navigation-ui.js?noticeboard-v1"></script>
   <script type="module" src="/assets/sharing/ui.js?sharing-community-v1"></script>
-  <script type="module" src="/assets/sharing/community-ui.js?community-v1"></script>
+  <script type="module" src="/assets/sharing/community-ui.js?noticeboard-v1"></script>
+  <script type="module" src="/assets/town/town-noticeboard.js?noticeboard-v1"></script>
+  <script type="module" src="/assets/sharing/community-detail.js?noticeboard-v1"></script>
   <title>三月兔的霓虹街机 · 给生活按一下暂停键</title>
 </head>
 <body>
@@ -198,7 +202,14 @@
                 <img class="town-bunny" src="/assets/town/art/rabbit.svg" width="112" height="96" alt="" aria-hidden="true" decoding="async">
                 <span class="town-fireflies" aria-hidden="true"><i></i><i></i><i></i></span><span class="town-season-drift" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="town-snowfall" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><img class="town-snowman" src="/assets/town/art/snow-rabbit.svg" width="48" height="64" alt="" aria-hidden="true" decoding="async">
               </nav>
-              <div class="town-footer"><p id="town-hint">点一栋小屋，去喜欢的角落。也可以用 Tab 选招牌、Enter 前往；原来的入口都还在。</p><button id="town-card-open" type="button" aria-haspopup="dialog" aria-controls="town-card-dialog" disabled>制作小镇明信片 ▧</button><a href="#travel-journal">翻翻旅行手帐 ↗</a></div><p class="town-note">只是另一条小路：不自动开始游戏、不打开共享服务，也不会改动你的存档。</p><p class="town-note">昼夜按北京时间固定时段变化，不代表实时天气或日出日落；选择仅本页有效。</p><p id="town-season-note" class="town-note">季节按北京月份划分：3–5 月春、6–8 月夏、9–11 月秋、12–2 月冬。春日花瓣、秋日落叶与冬日飘雪都是艺术装饰，不代表北京实时天气；选择仅本页有效。</p><noscript><p class="town-note">地图仍可跳转，保留静态白天和冬日明信片；昼夜、季节切换和动态小景需要 JavaScript。</p></noscript>
+              <div class="town-footer"><p id="town-hint">点一栋小屋，去喜欢的角落。也可以用 Tab 选招牌、Enter 前往；原来的入口都还在。</p><button id="town-card-open" type="button" aria-haspopup="dialog" aria-controls="town-card-dialog" disabled>制作小镇明信片 ▧</button><a href="#travel-journal">翻翻旅行手帐 ↗</a></div><p class="town-note">地图入口只负责跳转，不自动开始游戏，也不会改动你的存档。下方公告栏仅只读获取公共推荐。</p><p class="town-note">昼夜按北京时间固定时段变化，不代表实时天气或日出日落；选择仅本页有效。</p><p id="town-season-note" class="town-note">季节按北京月份划分：3–5 月春、6–8 月夏、9–11 月秋、12–2 月冬。春日花瓣、秋日落叶与冬日飘雪都是艺术装饰，不代表北京实时天气；选择仅本页有效。</p><noscript><p class="town-note">地图仍可跳转，保留静态白天和冬日明信片；昼夜、季节切换和动态小景需要 JavaScript。</p></noscript>
+              <section id="town-noticeboard" class="town-noticeboard" aria-labelledby="town-notice-title" aria-busy="false">
+                <div class="town-notice-heading"><div><span class="town-notice-eyebrow">RABBIT_NOTICE.TXT / 故事从这里经过</span><h3 id="town-notice-title">小镇公告栏</h3></div><div class="town-notice-actions"><button id="town-notice-refresh" type="button" disabled aria-controls="town-notice-list">刷新纸条 ↻</button><a href="#sharing-corner">去分享小屋 →</a></div></div>
+                <ul id="town-notice-list" class="town-notice-list" aria-label="最近三条公开推荐"></ul>
+                <p id="town-notice-status" class="town-notice-status" role="status" aria-live="polite">回到小镇时，整理最近的公开推荐。</p>
+                <p class="town-notice-note">只展示已公开的小说、动画和游戏推荐，不读取树洞或私人记录。首次来到小镇时读取一次，之后可手动刷新；昵称由访客填写。</p>
+                <noscript><p class="town-notice-note">启用 JavaScript 后可以读取纸条；也可以直接去分享小屋。</p></noscript>
+              </section>
             </section>
             <div id="lobby-continue" class="lobby-continue" hidden><div><span>上次的冒险，还好好留着</span><h2 id="lobby-continue-title">接着上次玩</h2><p id="lobby-continue-progress"></p></div><button id="lobby-continue-button" type="button">继续上次进度 <span aria-hidden="true">→</span></button></div>
             <div class="lobby-shelf-heading" id="game-shelf"><div><span class="section-eyebrow">SELECT YOUR GAME / 选一台街机</span><h2>今天想玩哪一台？</h2></div><button id="lobby-random" type="button"><span id="lobby-random-label">帮我随机挑一台</span> <span aria-hidden="true">✧</span></button></div>
@@ -570,7 +581,7 @@
               <form id="pet-name-form" class="pet-name-form"><label for="pet-name-input">给它一个小名</label><div><input id="pet-name-input" name="pet-name" maxlength="12" value="团团" autocomplete="off" required><button type="submit">改名</button></div></form>
               <div class="pet-meters"><label for="pet-fullness">饱饱的 <span id="pet-fullness-value">75</span><meter id="pet-fullness" min="0" max="100" value="75">75</meter></label><label for="pet-mood">好心情 <span id="pet-mood-value">80</span><meter id="pet-mood" min="0" max="100" value="80">80</meter></label><label for="pet-energy">有精神 <span id="pet-energy-value">75</span><meter id="pet-energy" min="0" max="100" value="75">75</meter></label><label for="pet-cleanliness">干净净 <span id="pet-cleanliness-value">85</span><meter id="pet-cleanliness" min="0" max="100" value="85">85</meter></label></div>
               <div class="companion-preferences"><label for="pet-size-select">桌宠大小</label><select id="pet-size-select"><option value="normal">正常大小</option><option value="small">小巧一点</option></select><button type="button" id="pet-reset-position">放回右下角</button></div>
-              <fieldset class="companion-daily-settings"><legend>陪伴方式</legend><label for="pet-activity-select">活动范围</label><select id="pet-activity-select"><option value="free">自由活动</option><option value="stay">原地陪伴</option></select><label class="companion-chatter"><input id="pet-chatter" type="checkbox" checked> 偶尔说句悄悄话</label><p>自由活动时，底部有空位才散步；拖动、玩游戏或输入文字时，会安静等你。原地陪伴不移动位置，也会眨眼、理理毛、蹦两下或自己玩小玩具。关闭悄悄话只关闭自动气泡，不关闭小动作。</p><button type="button" id="pet-preview-daily">看看小动作 ↻ <span aria-hidden="true">✧</span></button></fieldset>
+              <fieldset class="companion-daily-settings"><legend>陪伴方式</legend><label for="pet-activity-select">活动范围</label><select id="pet-activity-select"><option value="free">自由活动</option><option value="stay">原地陪伴</option></select><label class="companion-chatter"><input id="pet-chatter" type="checkbox" checked> 偶尔说句悄悄话</label><p>自由活动时，底部有空位才散步；拖动、玩游戏或输入文字时，会安静等你。原地陪伴不移动位置，也会歪头、打哈欠、打滚、做鬼脸、蹭屏幕、抖毛、蹲坐、蹦跳、挠痒、打瞌睡、摇尾巴和探头。播放音乐时，日常小动作会和三种听歌动作随机交替；不会随音量或歌曲节拍变化。关闭悄悄话只关闭自动气泡，不关闭小动作。 精力低时更容易打哈欠、点头和蹲坐；心情好时更爱蹦跳、打滚和摇尾巴，心情低时更想蹭蹭你；不够干净时多挠痒、抖毛，肚子饿时多探头、蹭屏幕。这些只影响动作倾向，不会自动扣状态或催你照顾。</p><label for="pet-preview-action">预览一个小动作</label><select id="pet-preview-action"><option value="cycle">依次看看全部动作</option><option value="look">待机晃头 · 2 秒</option><option value="yawn">打哈欠 · 2.5 秒</option><option value="roll">打滚 · 3 秒</option><option value="grimace">鬼脸 · 1.5 秒</option><option value="nuzzle">蹭屏幕 · 2 秒</option><option value="walk">踱步闲逛 · 4 秒（需要自由活动与空位）</option><option value="shake">抖毛 / 抖身子 · 1.2 秒</option><option value="sit">蹲坐发呆 · 3.5 秒</option><option value="hop">蹦跳一下 · 1 秒</option><option value="scratch">挠痒痒 · 2 秒</option><option value="doze">打瞌睡点头 · 2.5 秒</option><option value="tail">摇尾巴 · 1.8 秒</option><option value="peek">好奇探头 · 2 秒</option></select><button type="button" id="pet-preview-daily">看看小动作 ↻ <span aria-hidden="true">✧</span></button></fieldset>
               <p class="pet-small-note">点击网页上的小兔，就能照顾它。照顾免费，离线不会掉状态。外观、位置与收起状态都会随存档保存。</p>
             </div>
             <div id="pet-decor-panel" role="tabpanel" aria-labelledby="pet-tab-decor" tabindex="0" hidden><h3>给小兔添点喜欢的东西。</h3><p class="pet-small-note">初次见面送你 20 币。首次完成迷宫、华容道布局、三关打砖块／挖宝或连连看／森林同行／泡泡龙关卡，或完成兔兔大乱斗全程／兔兔心跳关卡，也会获得胡萝卜币。</p><div class="pet-shop"><button type="button" data-furniture="plant"><span class="shop-symbol" aria-hidden="true">♧</span><span><strong>小盆栽</strong><small data-shop-label="plant">6 胡萝卜币</small></span><span class="shop-state" data-shop-state="plant">添置</span></button><button type="button" data-furniture="scarf"><span class="shop-symbol scarf-symbol" aria-hidden="true">≈</span><span><strong>暖暖围巾</strong><small data-shop-label="scarf">8 胡萝卜币</small></span><span class="shop-state" data-shop-state="scarf">添置</span></button><button type="button" data-furniture="lamp"><span class="shop-symbol" aria-hidden="true">⌂</span><span><strong>阅读小灯</strong><small data-shop-label="lamp">10 胡萝卜币</small></span><span class="shop-state" data-shop-state="lamp">添置</span></button></div><p class="pet-small-note">解锁后可以随时收起、再摆出来，不会重复扣币。</p></div>
@@ -658,6 +669,10 @@
             <details class="community-admin"><summary>站长整理 · 删除不合适的分享</summary><form id="community-admin-form"><label for="community-token">站长管理密钥<input id="community-token" type="password" autocomplete="off" spellcheck="false" maxlength="64"></label><button type="submit">验证站长权限</button><button id="community-admin-logout" type="button" hidden>退出管理</button></form><p id="community-admin-status" class="community-help" role="status">管理密钥只在本页内存使用，离开分区或切后台即清除。</p><button id="community-delete-retry" type="button" hidden>重试原删除操作</button></details>
           </div>
         </section>
+        <dialog id="community-detail-dialog" class="sharing-dialog community-detail-dialog" aria-labelledby="community-detail-title" aria-describedby="community-detail-status">
+          <div class="sharing-dialog-header"><div><span class="section-eyebrow">RABBIT_NOTE.TXT / 一张公开的纸条</span><h2 id="community-detail-title">兔友的推荐纸条</h2></div><button id="community-detail-close" type="button" aria-label="关闭兔友推荐">×</button></div>
+          <div class="sharing-detail-body"><p id="community-detail-status" class="community-status" role="status" aria-live="polite"></p><div id="community-detail-body" hidden><p id="community-detail-meta" class="sharing-detail-meta"></p><h3>无剧透介绍</h3><p id="community-detail-summary"></p><details id="community-detail-reason" class="community-reason" hidden><summary>看看兔友的推荐理由</summary><p id="community-detail-reason-text"></p></details><div class="community-detail-links"><a id="community-detail-source" class="sharing-source" target="_blank" rel="noopener noreferrer" hidden>作品来源 ↗（新窗口）</a><a id="community-detail-permalink" class="sharing-source" hidden>这张纸条的链接 ↗</a><a href="#sharing-corner" class="sharing-source">回公共书架 →</a></div></div><button id="community-detail-retry" type="button" hidden>重新读取这张纸条 ↻</button><p class="sharing-dialog-note">直接从公共书架确认内容；推荐已删除时不恢复旧纸条。不自动加载第三方图片或播放媒体。</p></div>
+        </dialog>
         <dialog id="sharing-dialog" class="sharing-dialog" aria-labelledby="sharing-detail-title" aria-describedby="sharing-detail-meta">
           <div class="sharing-dialog-header"><div><span class="section-eyebrow">STORY_NOTE.TXT</span><h2 id="sharing-detail-title">分享详情</h2></div><button id="sharing-close" type="button" aria-label="关闭分享详情">×</button></div>
           <div class="sharing-detail-body"><p id="sharing-detail-meta" class="sharing-detail-meta"></p><h3>作品简介 · 资料整理</h3><p id="sharing-detail-summary"></p><h3>站长的分享理由</h3><p id="sharing-detail-review"></p><details id="sharing-spoiler" hidden><summary>涉及剧情的感想 · 可能有剧透，点击展开</summary><p id="sharing-spoiler-text"></p></details><a id="sharing-source" class="sharing-source" target="_blank" rel="noopener noreferrer" hidden></a><p class="sharing-dialog-note">作品名单由站长选定；简介为资料整理，未填写的个人感想不代写。不提供小说正文、未经授权的视频或下载资源。来源链接由站长填写，不会自动播放。</p></div>

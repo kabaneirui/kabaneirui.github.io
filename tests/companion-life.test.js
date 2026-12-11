@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dailyAllowed, chooseDailyAction, dailyLine, DAILY_DURATIONS, DAILY_POSE_FRAMES, DAILY_TIMING, WALK_FRAMES, createDailyLife, createDailyPoseSequence } from '../assets/arcade/companion-life.js';
 import { planPetWalk, petOverlaps, petPoint, DEFAULT_COMPANION } from '../assets/arcade/companion-geometry.js';
 import { createSave, parseBackup, validateSave } from '../assets/arcade/save-data.js';
+import {PET_IDLE_ACTIONS,PET_GESTURE_POSES} from '../assets/arcade/companion-actions.js';
 import { createStore } from '../assets/arcade/store.js';
 
 const calm = { activity: 'free', chatter: true, canWalk: true, idleMs: 0 };
@@ -48,14 +49,9 @@ test('all interruption guards suppress autonomous actions without changing conte
   }
 });
 
-test('stay mode never selects walking, and drowsiness only appears after a long idle', () => {
-  for (let n = 0; n < 100; n++) {
-    assert.notEqual(chooseDailyAction({ ...calm, activity: 'stay' }, () => n / 100), 'walk');
-    assert.notEqual(chooseDailyAction(calm, () => n / 100), 'doze');
-    assert.notEqual(chooseDailyAction({ ...calm, canWalk: false }, () => n / 100), 'walk');
-  }
-  assert.equal(chooseDailyAction({ ...calm, idleMs: 90000 }, () => .99), 'doze');
-  assert.equal(chooseDailyAction(calm, () => .99), 'walk');
+test('stay mode excludes walking; doze is a short random gesture, not actual sleep or offline progression',()=>{
+ const seen=new Set();for(let n=0;n<1000;n++){const action=chooseDailyAction({...calm,activity:'stay'},()=>n/1000);assert.notEqual(action,'walk');seen.add(action);assert.notEqual(chooseDailyAction({...calm,canWalk:false},()=>n/1000),'walk');}
+ assert.ok(seen.has('doze'));assert.ok(seen.has('sit'));assert.equal(DAILY_DURATIONS.doze,2500);
 });
 
 test('local greetings and situational lines are bounded text, with safe fallbacks', () => {
@@ -71,10 +67,10 @@ test('routine starts only once and waits naturally before its first action', () 
   const h = harness(); h.life.start(); h.life.start();
   assert.equal(h.timers.size, 1);
   h.advance(5249); assert.equal(h.actions.length, 0);
-  h.advance(1); assert.equal(h.actions[0].kind, 'hop');
-  assert.equal(h.life.activity(), 'hop');
+  h.advance(1); assert.equal(h.actions[0].kind, 'walk');
+  assert.equal(h.life.activity(), 'walk');
   assert.equal(h.timers.size, 1);
-  h.advance(DAILY_DURATIONS.hop);
+  h.advance(DAILY_DURATIONS.walk);
   assert.equal(h.life.activity(), null);
   assert.equal(h.stops(), 1);
   assert.equal(h.timers.size, 1);
@@ -128,7 +124,7 @@ test('autonomous chatter is rate-limited, while mute prevents even explicit prev
 });
 
 test('automatic walks have a cooldown instead of immediately bouncing back', () => {
-  const h = harness({}, () => .99); h.life.start(); h.life.preview('walk');
+  const h = harness({}, () => .47); h.life.start(); h.life.preview('walk');
   h.advance(20000); assert.equal(h.actions.filter((a) => a.kind === 'walk').length, 1);
   h.advance(20000); assert.ok(h.actions.filter((a) => a.kind === 'walk').length >= 2);
 });
@@ -204,13 +200,13 @@ test('all eight daily poses have compact real-alpha WebP headers and 384px canva
 });
 
 test('idle action variety never repeats immediately; self-play needs an actually equipped toy',()=>{
-  const seen=new Set();for(let n=0;n<100;n++){const kind=chooseDailyAction({...calm,activity:'stay',toy:null},()=>n/100);seen.add(kind);assert.notEqual(kind,'toy');assert.notEqual(chooseDailyAction({...calm,lastAction:kind},()=>n/100),kind);}for(const kind of ['blink','look','stretch','hop','groom','peek'])assert.ok(seen.has(kind));
+  const seen=new Set();for(let n=0;n<100;n++){const kind=chooseDailyAction({...calm,activity:'stay',toy:null},()=>n/100);seen.add(kind);assert.notEqual(kind,'toy');assert.notEqual(chooseDailyAction({...calm,lastAction:kind},()=>n/100),kind);}for(const {id} of PET_IDLE_ACTIONS.filter(a=>a.id!=='walk'))assert.ok(seen.has(id));
   for(const toy of ['yarn','carrot'])assert.equal(chooseDailyAction({...calm,activity:'stay',toy},()=>.99),'toy');
   const h=harness();h.life.start();assert.equal(h.life.preview('toy'),false);h.context.toy='yarn';assert.equal(h.life.preview('toy'),true);h.life.pause();
 });
 test('sprite timelines are finite, valid existing poses, and strictly inside each gesture duration',()=>{
-  const allowed=new Set(['idle','happy','blink','look','stretch','doze']);
-  for(const [kind,frames] of Object.entries(DAILY_POSE_FRAMES)){assert.equal(frames[0][0],0);for(let i=0;i<frames.length;i++){assert.ok(allowed.has(frames[i][1]));assert.ok(frames[i][0]<DAILY_DURATIONS[kind]);if(i)assert.ok(frames[i][0]>frames[i-1][0]);}assert.ok(Object.isFrozen(frames));}
+  const allowed=new Set(['idle','happy','blink','look','stretch','doze','walk-1','walk-2',...PET_GESTURE_POSES]);
+  for(const [kind,frames] of Object.entries(DAILY_POSE_FRAMES)){assert.equal(frames[0][0],0);for(let i=0;i<frames.length;i++){assert.ok(allowed.has(frames[i][1]));assert.ok(frames[i][0]<(kind==='courier'?3000:DAILY_DURATIONS[kind]));if(i)assert.ok(frames[i][0]>frames[i-1][0]);}assert.ok(Object.isFrozen(frames));}
 });
 test('sprite-frame timer is single, cancellable and immune to stale callbacks or disposal',()=>{
   let id=0;const timers=new Map(),stale=[],poses=[];const runner=createDailyPoseSequence({setPose:p=>poses.push(p),setTimer:(fn,delay)=>{const key=++id;timers.set(key,{fn,delay});stale.push(fn);return key;},clearTimer:key=>timers.delete(key)});

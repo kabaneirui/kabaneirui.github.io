@@ -22,3 +22,5 @@
 .community-delete{margin-top:12px}.community-admin{margin-top:24px;padding-top:12px;border-top:1px dashed var(--line)}
 .community-admin form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.community-admin label{flex:1 1 240px}.community-admin button{flex:none}
 @media(max-width:540px){.community-row{grid-template-columns:1fr}.community-compose{padding:12px}.community-top h3{font-size:20px}.community-reading>label{flex:1 1 100%}.community-admin form{align-items:stretch}}
+
+.community-detail-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}.community-detail-links a{min-height:44px;box-sizing:border-box;padding:10px 0}.community-detail-dialog:not([open]){display:none}.community-detail-dialog[data-nonmodal="true"][open]{display:block;position:fixed;inset:24px 0 auto;margin:0 auto;z-index:50}

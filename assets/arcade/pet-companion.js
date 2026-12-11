@@ -1,10 +1,11 @@
+import {PET_IDLE_ACTIONS,PET_LISTEN_ACTIONS,PET_GESTURE_POSES,petGestureArt,choosePetAction,petWalkPhase} from './companion-actions.js?pet-state-v1';
 import {MAIL_DELIVERY_EVENT, MAIL_DELIVERY_TIMING, createMailDelivery} from '../mailbox/feedback.js?mail-delivery-v1';
 import { store } from './store.js';
 import { GIFTS, MAX_AFFECTION, growthProgress } from './pet-growth.js';
 import { clampPetPoint, petPoint, petRatios, isPetDrag, menuPoint, petOverlaps, planPetWalk, shouldYieldPet } from './companion-geometry.js?lobby-v2';
-import { createDailyLife, createDailyPoseSequence, dailyAllowed, dailyLine, WALK_FRAMES } from './companion-life.js?pet-life-v2';
+import { createDailyLife, createDailyPoseSequence, dailyAllowed, dailyLine, WALK_FRAMES } from './companion-life.js?pet-state-v1';
 
-import { createPetMusic } from './pet-music.js?pet-life-v2';
+import { createPetMusic } from './pet-music.js?pet-state-v1';
 import { MUSIC_STATE_EVENT } from './music-feedback.js?music-friend-v1';
 
 import { PIXEL_PET_POSES as poses, pixelPetArt as art } from './pixel-pet-art.js';
@@ -49,13 +50,15 @@ export function initCompanion({ onCare, onManage }) {
   let nextCelebrationAt = 0;
   let windowFocused = document.hasFocus();
   let previewIndex = 0;
+  let lastVisualAction = null;
+  let lastPointer = null;
   const poseSequence = createDailyPoseSequence({setPose});
   const game = $('arcade-player');
   const lobby = $('arcade');
   const inArcade = target => game.contains(target) || lobby.contains(target);
   const inDoodle = target => !!target?.closest?.('#pixel-doodle, #pixel-stickers, #sticker-layer, #sticker-dock');
   const inWorkspace = target => inArcade(target) || inDoodle(target) || !!target?.closest?.('#rabbit-mailbox, #pixel-aquarium, #sharing-corner');
-  for (const pose of poses) { const image = new Image(); image.src = art(pose); }
+  for (const pose of [...poses,...PET_GESTURE_POSES]) { const image = new Image(); image.src = petGestureArt(pose)??art(pose); }
 
   function viewport() {
     const visual = window.visualViewport;
@@ -80,6 +83,8 @@ export function initCompanion({ onCare, onManage }) {
       ...preferences,
       hidden: document.hidden || !windowFocused || pageAway,
       sleeping: pet.sleeping,
+      // Fresh read-only snapshot: intentional care changes the next draw, never the save.
+      petState: { fullness: pet.fullness, mood: pet.mood, energy: pet.energy, cleanliness: pet.cleanliness },
       reducedMotion: reducedMotion.matches,
       dragging: !!drag,
       menuOpen: opened || !!document.querySelector('dialog[open]'),
@@ -123,7 +128,7 @@ export function initCompanion({ onCare, onManage }) {
     if (pose === currentPose) return;
     currentPose = pose;
     root.dataset.pose = pose;
-    $('desktop-pet-image').src = art(pose);
+    $('desktop-pet-image').src = petGestureArt(pose)??art(pose);
   }
   function stopDaily() {
     poseSequence.cancel();
@@ -132,6 +137,7 @@ export function initCompanion({ onCare, onManage }) {
     walkFrame = null; walking = null;
     root.dataset.behavior = 'idle';
     delete root.dataset.direction;
+    delete root.dataset.gesture;delete root.dataset.peekDirection;
     if (!drag && performance.now() >= careUntil) setPose(pet.sleeping ? 'sleep' : 'idle');
   }
   function clearGiftEffect() {
@@ -319,7 +325,10 @@ export function initCompanion({ onCare, onManage }) {
     if (busyUntil > performance.now()) quietTimer = setTimeout(updateYield, busyUntil - performance.now() + 10);
   }
   function beginDaily(kind, { duration, speak }) {
+    lastVisualAction=kind;
     root.dataset.behavior = kind;
+    if(PET_IDLE_ACTIONS.some(a=>a.id===kind))root.dataset.gesture=kind;
+    if(kind==='peek'){const center=root.getBoundingClientRect().left+dimensions().width/2;root.dataset.peekDirection=lastPointer&&lastPointer.x<center?'left':'right';}
     $('pet-play-sparkles').hidden = !['peek','hop'].includes(kind);
     if (kind !== 'walk') { poseSequence.play(kind); if (speak) say(dailyLine(kind), null, { ambient: true }); return; }
     const plan = walkPlan();
@@ -328,29 +337,35 @@ export function initCompanion({ onCare, onManage }) {
     root.dataset.direction = String(plan.direction);
     if (speak) say(dailyLine('walk'), null, { ambient: true });
     const started = performance.now();
-    const travelDuration = Math.max(1000, duration * Math.abs(plan.to.left - plan.from.left) / 112);
+    const travelDuration = duration;
     function step(time) {
       walkFrame = null;
       if (!walking) return;
-      if (!dailyAllowed(context())) { routine.interrupt(); updateYield(); return; }
+      if (!dailyAllowed(context())) { routine.interrupt(); musicCompanion?.interrupt(); stopDaily();updateYield(); return; }
       const progress = Math.min(1, (time - started) / travelDuration);
-      const next = { left: plan.from.left + (plan.to.left - plan.from.left) * progress, top: plan.from.top };
-      if (obstacles().some((r) => petOverlaps(next, dimensions(), r))) { routine.interrupt(); return; }
+      const phase=petWalkPhase(progress);
+      root.dataset.direction=String(plan.direction*phase.direction);
+      const next = { left: plan.from.left + (plan.to.left - plan.from.left) * phase.distance, top: plan.from.top };
+      if (obstacles().some((r) => petOverlaps(next, dimensions(), r))) { routine.interrupt();musicCompanion?.interrupt();stopDaily();return; }
       paintPoint(next);
-      setPose(WALK_FRAMES[Math.floor((time - started) / 220) % WALK_FRAMES.length]);
+      setPose(phase.paused?'look':WALK_FRAMES[Math.floor((time - started) / 220) % WALK_FRAMES.length]);
       if (progress < 1) walkFrame = requestAnimationFrame(step);
       else { stopDaily(); }
     }
     walkFrame = requestAnimationFrame(step);
   }
-  routine = createDailyLife({ getContext: () => ({...context(), careActive: performance.now() < careUntil || musicCompanion?.active()}), onAction: beginDaily, onStop: stopDaily });
-  musicCompanion = createPetMusic({getContext:context, onStart({speak, variant, duration}) {
+  routine = createDailyLife({ getContext: () => ({...context(), lastAction:lastVisualAction,careActive: performance.now() < careUntil || musicCompanion?.active()}), onAction: beginDaily, onStop: stopDaily });
+  musicCompanion = createPetMusic({getContext:context,chooseGesture:(state,last)=>choosePetAction(state,Math.random,{music:true,lastAction:lastVisualAction??last}), onStart({speak, variant, duration}) {
     routine.interrupt(duration + 3000);
-    root.dataset.listening = 'true';
+    lastVisualAction=variant;
+    const listening=PET_LISTEN_ACTIONS.some(a=>a.id===variant);
+    if(!listening)beginDaily(variant,{duration,speak:false});else{root.dataset.behavior='idle';setPose('idle');}
+    root.dataset.listening = String(listening);
     root.dataset.musicGesture = variant;
-    $('pet-music-notes').hidden = false;
-    if (speak) say(dailyLine('music'), null, {ambient:true, music:true});
+    $('pet-music-notes').hidden = !listening;
+    if (speak) say(dailyLine(listening?'music':variant), null, {ambient:true, music:true});
   }, onStop() {
+    stopDaily();
     root.dataset.listening = 'false';
     $('pet-music-notes').hidden = true;
     if (musicBubble) { clearTimeout(bubbleTimer); bubble.hidden = true; musicBubble = false; }
@@ -372,7 +387,7 @@ export function initCompanion({ onCare, onManage }) {
       careUntil=deliveryUntil;
       root.dataset.mailDelivery='true';
       if(mailEnvelope)mailEnvelope.hidden=false;
-      poseSequence.play('peek');
+      poseSequence.play('courier');
     },
     onStop(){
       if(careUntil===deliveryUntil)careUntil=0;
@@ -450,9 +465,11 @@ export function initCompanion({ onCare, onManage }) {
     if (pet.sleeping) { say('它睡得正香。先轻轻叫醒，再看看小动作吧。'); return; }
     if (reducedMotion.matches) { say('已跟随你的减少动态效果设置，今天就静静陪你。'); return; }
     if (preferences.minimized) patchPreferences({ minimized: false });
-    const kinds = ['hop','groom','peek','stretch','look','blink'];
+    const kinds = PET_IDLE_ACTIONS.filter(a=>a.id!=='walk'||preferences.activity==='free'&&walkPlan()).map(a=>a.id);
     if (pet.growth.equipped.toy) kinds.push('toy');
-    const kind = kinds[previewIndex++ % kinds.length];
+    const selected=$('pet-preview-action')?.value;
+    const kind = selected&&selected!=='cycle'?selected:kinds[previewIndex++ % kinds.length];
+    musicCompanion.interrupt(6500);
     if (!routine.preview(kind)) say('我先安静等一会儿，等你忙完再伸个懒腰。');
   });
   $('desktop-pet-play-gift').addEventListener('click', playGift);
@@ -477,6 +494,7 @@ export function initCompanion({ onCare, onManage }) {
     updateYield();
   }, true);
   document.addEventListener('pointermove', (event) => {
+    if(event.isPrimary!==false)lastPointer={x:event.clientX,y:event.clientY};
     const overGame = inDoodle(event.target) || inArcade(event.target) && (!game.hidden || !!event.target.closest('button,a,input,textarea,select,[contenteditable]'));
     if (overGame === gameHovered) return;
     gameHovered = overGame;
