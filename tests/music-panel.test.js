@@ -28,8 +28,8 @@ test('stopping a collapsed player hides an empty panel, stopping expanded leaves
 test('local audio settings can hide without calling any pause, unload or restore',()=>{
   const s=setup();s.ui.sync({mode:'local',mounted:false});s.click();s.close();assert.equal(s.panel.hidden,true);const src=readFileSync(new URL('../assets/arcade/music-panel.js',import.meta.url),'utf8');assert.doesNotMatch(src,/\.pause\(|\.unload\(|replaceChildren|appendChild|\.remove\(/);
 });
-test('music lives below the game hero and outside all individual game panels',()=>{
-  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');assert.ok(html.indexOf('id="music-corner"')>html.indexOf('id="rhythm-result"'));assert.match(html,/<\/section>\s*<div id="music-corner"/);assert.ok(html.indexOf('id="music-corner"')<html.indexOf('id="travel-journal"'));assert.equal((html.match(/id="music-embed-host"/g)||[]).length,1);
+test('music lives after every section and outside all individual game panels',()=>{
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');assert.ok(html.indexOf('id="music-corner"')>html.indexOf('id="rhythm-result"'));assert.match(html,/<\/section>\s*<div id="music-corner"/);assert.ok(html.indexOf('id="music-corner"')>html.indexOf('id="about"'));assert.ok(html.indexOf('id="music-corner"')<html.indexOf('</main>')); assert.equal((html.match(/id="music-embed-host"/g)||[]).length,1);
 });
 test('collapsed CSS keeps the real iframe visible and shrinks Spotify rather than hiding it',()=>{
   const css=readFileSync(new URL('../assets/arcade/music-embed.css',import.meta.url),'utf8');assert.match(css,/data-collapsed="true".*:not\(#music-embed-panel\)/);assert.match(css,/:not\(\.music-embed-screen\)/);assert.match(css,/data-collapsed="true".*music-provider-spotify\{height:152px/);assert.doesNotMatch(css,/music-embed-host[^}]*display:none|music-provider[^}]*display:none|position:fixed/);

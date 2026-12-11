@@ -1,0 +1,43 @@
+/* Seven actual views, not seven more anchors on an endless page. Keep the player/pet globally mounted. */
+[data-site-surface][hidden],.site-sections[hidden]{display:none!important}
+.site-sections{position:sticky;top:0;z-index:9;min-width:0;margin:20px 0 0;padding:8px 10px 0;background:var(--paper);border:1px solid var(--line);box-shadow:3px 3px 0 var(--retro-shadow)}
+.site-sections-links{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.site-sections-links a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:0;padding:8px 6px;font:16px/1.5 var(--pixel);color:var(--muted);background:var(--retro-panel);border:1px solid var(--line);text-align:center}
+.site-sections-links a:hover{color:var(--retro-cyan);border-color:var(--retro-cyan)}
+.site-sections-links a[aria-current="page"]{color:var(--retro-cyan);background:#20303d;border-color:var(--retro-cyan);box-shadow:inset 0 -3px var(--retro-cyan)}
+.site-sections-links a span{font:16px monospace;color:var(--retro-purple)}
+.site-location{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 2px;color:var(--muted);font:9px/1.6 var(--mono)}
+.site-location strong{font:12px var(--pixel);font-weight:400;color:var(--retro-purple)}
+.site-mobile-nav{display:none}
+html[data-site-view]{scroll-padding-top:120px}
+html[data-site-view] #site-content{min-height:50vh}
+html[data-site-view] :is([data-site-surface],#site-map,#game-shelf,#travel-journal,#pet-home,#about,#pixel-stickers,#doodle-album){scroll-margin-top:16px}
+.site-home{padding-top:28px}
+.site-home .lobby-intro{min-height:0;padding-bottom:30px}
+html[data-site-view] .hero.is-lobby{padding-top:28px}
+/* Once navigation is active, compact the duplicated header links; the no-JS long page keeps its old menu. */
+html[data-site-view] .site-header nav>a:not(.nav-github){display:none}
+html[data-site-view] .retro-visual-controls>a{display:none}
+html[data-site-view] #music-corner{border-top:1px dashed var(--line);padding-top:16px}
+@media(max-width:1000px){.site-sections-links a{font-size:12px;gap:5px}.site-sections-links a span{font-size:12px}}
+@media(max-width:700px){
+ .site-sections{padding:8px 10px 0;margin-top:14px}.site-sections-links{display:none}.site-mobile-nav{display:flex;align-items:center;gap:8px}
+ .site-mobile-nav label{font:12px var(--pixel);white-space:nowrap;color:var(--muted)}
+ .site-mobile-nav select{flex:1;min-width:0;max-width:100%;min-height:44px;padding:6px;font:12px var(--pixel);color:var(--ink);border:1px solid var(--line);background:var(--retro-panel);border-radius:0}
+ .site-mobile-nav a{display:flex;align-items:center;min-height:44px;padding:6px 8px;font:12px var(--pixel);border:1px solid var(--line);color:var(--retro-cyan);white-space:nowrap}
+ .site-location{font-size:8px;padding:7px 0}.site-location>span:last-child{display:none}
+ html[data-site-view]{scroll-padding-top:100px}
+ .site-home{padding-top:22px}html[data-site-view] :is([data-site-surface],#site-map,#game-shelf,#travel-journal,#pet-home,#about,#pixel-stickers,#doodle-album){scroll-margin-top:12px}
+}
+@media(prefers-reduced-motion:reduce){.site-sections *{scroll-behavior:auto}}
+.site-arcade-title{font:24px/1.6 var(--pixel);color:var(--retro-cyan);margin:0 0 24px}
+/* The welcome illustration belongs to Home, not beside every running cabinet. */
+html[data-site-view] .hero .hero-copy{display:none}
+html[data-site-view] .hero:not(.is-lobby){display:block;padding:28px 0}
+html[data-site-view] .hero .arcade-wrap{max-width:900px;margin:0 auto}
+.site-game-picker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding:10px 12px;border:1px solid var(--line);background:var(--retro-panel)}
+.site-game-picker label{font:12px var(--pixel);color:var(--retro-cyan)}
+.site-game-picker select{min-height:44px;min-width:0;flex:1;padding:8px 10px;color:var(--ink);border:1px solid var(--line);background:var(--retro-raised);font:12px var(--pixel)}
+.site-game-picker span{font-size:10px;color:var(--muted)}
+.site-game-picker:not([hidden])~.game-switcher{display:none}
+@media(max-width:600px){.site-game-picker{gap:8px;padding:8px}.site-game-picker span{display:none}}

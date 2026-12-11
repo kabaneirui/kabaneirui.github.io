@@ -75,6 +75,7 @@ export function mountAquarium(root,{hostWindow=window,getStorage=()=>hostWindow.
   listen($('aqua-replace-yes'),'click',()=>{if(!replacePending)return;replacePending=false;dirty=true;persist(true);say(issue?'仍未保存，请先复制备份。':'已确认用本页水族箱替换原存档。');});
   listen($('aqua-storage-load'),'click',()=>{if(!active||draft)return;const saved=readAquariumSave(obtainStorage());if(['loaded','empty'].includes(saved.kind)){layout=saved.layout??defaultAquarium();expectedRaw=saved.raw;issue=null;dirty=false;world.setLayout(layout);replacePending=false;$('aqua-backup-panel').hidden=true;$('aqua-backup-text').value='';render();say('已载入本机水族箱，没有改动其他存档。');}else{issue=saved.kind;render();}announce();});
   listen(hostWindow,'storage',event=>{if(!layout||event.key!==AQUARIUM_SAVE_KEY&&event.key!==null||event.storageArea&&storage&&event.storageArea!==storage)return;const saved=readAquariumSave(obtainStorage());if(saved.kind==='unavailable')issue='unavailable';else if(saved.raw!==expectedRaw)issue='conflict';else return;replacePending=false;render();announce();});
+  listen(doc,'site:section-change',sync);
   listen(hostWindow,'scroll',sync);listen(hostWindow,'resize',()=>{if(drag){draft=drag.start;cancelDrag();}sync();});
   listen(hostWindow,'blur',()=>{focused=false;if(draft)cancelEdit();sync();});listen(hostWindow,'focus',()=>{focused=true;sync();});
   listen(doc,'visibilitychange',()=>{if(doc.hidden&&draft)cancelEdit();sync();});listen(hostWindow,'pagehide',()=>{focused=false;cancelEdit();stop();});

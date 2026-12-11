@@ -68,7 +68,7 @@ export function initCompanion({ onCare, onManage }) {
   function dimensions() { return { width: root.offsetWidth, height: root.offsetHeight }; }
   function obstacles() {
     const screen = viewport();
-    return [...document.querySelectorAll('#arcade, #arcade-player, #pixel-doodle #doodle-panel, #rabbit-mailbox #mail-panel, #pixel-aquarium #aqua-panel, #pixel-doodle canvas, #pixel-stickers, #sticker-layer[data-editing="true"] .pixel-sticker, #sticker-dock, .site-header, #music-panel, main button, main a, main input, main select, main textarea, .site-footer a')]
+    return [...document.querySelectorAll('#arcade, #arcade-player, #pixel-doodle #doodle-panel, #rabbit-mailbox #mail-panel, #pixel-aquarium #aqua-panel, #pixel-doodle canvas, #pixel-stickers, #sticker-layer[data-editing="true"] .pixel-sticker, #sticker-dock, .site-header, #site-sections, #music-panel, main button, main a, main input, main select, main textarea, .site-footer a')]
       .filter((el) => (el === game || el === lobby || !inArcade(el)) && el.getClientRects().length)
       .map((el) => { const r = el.getBoundingClientRect(); return { left: r.left - screen.offsetLeft, top: r.top - screen.offsetTop, width: r.width, height: r.height }; })
       .filter((r) => r.top < screen.height && r.top + r.height > 0);
@@ -303,7 +303,7 @@ export function initCompanion({ onCare, onManage }) {
     const busy = gameHovered || heldPointer !== null || performance.now() < busyUntil || (inWorkspace(document.activeElement) && document.activeElement.matches(':focus-visible'));
     const screen = viewport();
     const rect = game.getBoundingClientRect();
-    const controls = [...document.querySelectorAll('#arcade button, #site-map, #pixel-doodle #doodle-panel, #rabbit-mailbox #mail-panel, #pixel-aquarium #aqua-panel, #pixel-doodle canvas, #pixel-doodle button, #pixel-doodle input, #pixel-doodle select, #pixel-doodle a, #pixel-stickers, #sticker-layer[data-editing="true"] .pixel-sticker, #sticker-dock, #travel-journal button, .player-toolbar button, #music-toggle, #music-mini-play, #music-mini-stop, #music-open-default, #music-panel button, #music-panel a, #music-panel input, #music-panel select, #music-panel summary, #music-embed-host iframe, .site-footer a')]
+    const controls = [...document.querySelectorAll('#arcade button, #site-map, #pixel-doodle #doodle-panel, #rabbit-mailbox #mail-panel, #pixel-aquarium #aqua-panel, #pixel-doodle canvas, #pixel-doodle button, #pixel-doodle input, #pixel-doodle select, #pixel-doodle a, #pixel-stickers, #sticker-layer[data-editing="true"] .pixel-sticker, #sticker-dock, #travel-journal button, .player-toolbar button, #music-toggle, #music-mini-play, #music-mini-stop, #music-open-default, #music-panel button, #music-panel a, #music-panel input, #music-panel select, #music-panel summary, #site-sections, #music-embed-host iframe, .site-footer a')]
       .filter(el => el.getClientRects().length)
       .map(el => { const r = el.getBoundingClientRect(); return { left: r.left - screen.offsetLeft, top: r.top - screen.offsetTop, width: r.width, height: r.height }; });
     const petRect = root.getBoundingClientRect();
