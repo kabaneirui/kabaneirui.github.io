@@ -131,3 +131,15 @@ test('open mailbox protects letters and private input from overlapping pet witho
  s.doc.querySelectorAll=selector=>selector.includes('#rabbit-mailbox #mail-panel')?[panel]:[];initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');assert.equal(root.classList.contains('is-yielding'),true);
  visible=false;s.doc.fire('arcade:doodle-layout');assert.equal(root.classList.contains('is-yielding'),false);assert.equal(store.exportText(),before);s.win.fire('pagehide');
 });
+
+
+test('town navigation yields overlapping companion without hiding remote pet or writing saved position',t=>{
+ const s=fixture(t),before=store.exportText(),map=s.node('site-map');let visible=true;
+ map.getClientRects=()=>visible?[{}]:[];map.getBoundingClientRect=()=>s.node('desktop-pet').getBoundingClientRect();
+ s.doc.querySelectorAll=selector=>selector.includes('#site-map')?[map]:[];initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');
+ assert.equal(root.classList.contains('is-yielding'),true);
+ visible=false;s.doc.fire('scroll');assert.equal(root.classList.contains('is-yielding'),false);
+ visible=true;map.getBoundingClientRect=()=>({left:0,top:0,width:100,height:100});s.doc.fire('scroll');assert.equal(root.classList.contains('is-yielding'),false);
+ map.getBoundingClientRect=()=>root.getBoundingClientRect();s.win.innerWidth=320;s.doc.documentElement.clientWidth=320;s.win.fire('resize');s.advance(16);assert.equal(root.classList.contains('is-yielding'),true);
+ assert.equal(store.exportText(),before);s.win.fire('pagehide');
+});

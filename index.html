@@ -39,15 +39,17 @@
   <link rel="stylesheet" href="/assets/arcade/pixel-stickers.css?stickers-v1">
   <link rel="stylesheet" href="/assets/mailbox/mailbox.css?mailbox-replies-v1">
   <link rel="stylesheet" href="/assets/aquarium/aquarium.css?aquarium-v1">
+  <link rel="stylesheet" href="/assets/town/town.css?town-v1">
   <link rel="preload" href="/assets/arcade/fonts/fusion-pixel-12px-zh-hans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/assets/arcade/theme-boot.js?retro-v1"></script>
   <!-- Pin the shared save modules together; cached game modules still resolve one store instance. -->
   <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?minesweeper-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?minesweeper-v1","/assets/arcade/games.js":"/assets/arcade/games.js?minesweeper-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?minesweeper-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?minesweeper-v1","/assets/arcade/brawl.js":"/assets/arcade/brawl.js?practice-v1","/assets/arcade/theme.js":"/assets/arcade/theme.js?retro-v1","/assets/arcade/music.js":"/assets/arcade/music.js?soundcloud-v1","/assets/arcade/music-embeds.js":"/assets/arcade/music-embeds.js?soundcloud-v1"}}</script>
-  <script type="module" src="/assets/arcade/app.js?aquarium-v1"></script>
+  <script type="module" src="/assets/arcade/app.js?town-v1"></script>
   <script type="module" src="/assets/farm/home.js?estate-v2"></script>
   <script type="module" src="/assets/arcade/pixel-doodle-ui.js?album-v1"></script>
   <script type="module" src="/assets/mailbox/ui.js?mailbox-replies-v1"></script>
   <script type="module" src="/assets/aquarium/ui.js?aquarium-v1"></script>
+  <script type="module" src="/assets/town/town.js?town-v1"></script>
   <title>三月兔的霓虹街机 · 给生活按一下暂停键</title>
 </head>
 <body>
@@ -122,7 +124,7 @@
     </header>
     <p id="theme-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 
-    <div class="retro-toolbar"><div class="retro-connection"><span class="pixel-led" aria-hidden="true"></span> PERSONAL SPACE <span class="retro-toolbar-divider">/</span> <span>欢迎回来，PLAYER 01</span></div><div class="retro-visual-controls"><a class="sticker-toolbar-link" href="#pixel-stickers">▧ 主页贴纸</a><a class="sticker-toolbar-link" href="#rabbit-mailbox">✉ 兔兔信箱</a><a class="sticker-toolbar-link" href="#pixel-aquarium">◈ 像素水族箱</a><button id="pointer-effects-toggle" type="button" aria-pressed="true" aria-label="像素鼠标尾迹"><span>像素尾迹</span> <span id="pointer-effects-state">ON</span></button><button id="crt-toggle" type="button" aria-pressed="true" aria-label="CRT 扫描线效果">CRT <span id="crt-toggle-state">ON</span></button></div></div>
+    <div class="retro-toolbar"><div class="retro-connection"><span class="pixel-led" aria-hidden="true"></span> PERSONAL SPACE <span class="retro-toolbar-divider">/</span> <span>欢迎回来，PLAYER 01</span></div><div class="retro-visual-controls"><a class="sticker-toolbar-link" href="#site-map">⌂ 小站地图</a><a class="sticker-toolbar-link" href="#pixel-stickers">▧ 主页贴纸</a><a class="sticker-toolbar-link" href="#rabbit-mailbox">✉ 兔兔信箱</a><a class="sticker-toolbar-link" href="#pixel-aquarium">◈ 像素水族箱</a><button id="pointer-effects-toggle" type="button" aria-pressed="true" aria-label="像素鼠标尾迹"><span>像素尾迹</span> <span id="pointer-effects-state">ON</span></button><button id="crt-toggle" type="button" aria-pressed="true" aria-label="CRT 扫描线效果">CRT <span id="crt-toggle-state">ON</span></button></div></div>
     <p id="pointer-effects-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 
     <main>
@@ -154,6 +156,20 @@
               </figure>
             </div>
             <div class="retro-system-line"><span><span class="pixel-led" aria-hidden="true"></span> SYSTEM READY</span><span>不必很厉害，也可以很开心。</span><span>PRESS START / TAKE A BREAK</span></div>
+            <section id="site-map" class="pixel-town" aria-labelledby="town-title" data-motion="off">
+              <div class="town-window-bar"><span>MARCH_RABBIT_TOWN.EXE / 小站地图</span><span aria-hidden="true">— □ ×</span></div>
+              <div class="town-heading"><div><span class="section-eyebrow">SIX LITTLE PLACES / 随便逛逛</span><h2 id="town-title">喜欢的小东西，都住在这里。</h2><p>不用找菜单。顺着小路，去一栋亮着灯的小屋。</p></div><button id="town-motion" type="button" aria-pressed="true" disabled>场景动画</button></div>
+              <nav id="town-scene" class="town-scene" aria-label="像素小镇，六处入口" aria-describedby="town-hint"><div class="town-ground" aria-hidden="true"></div>
+                <a class="town-place town-arcade" href="#game-shelf" data-town-route="arcade" aria-label="街机厅，前往对应区域"><img class="town-building" src="/assets/town/art/arcade.svg" width="112" height="96" alt="" decoding="async"><span class="town-sign"><i aria-hidden="true"></i>街机厅</span><small aria-hidden="true">10 GAMES</small></a>
+                <a class="town-place town-studio" href="#pixel-doodle" data-town-route="studio" aria-label="像素画室，前往对应区域"><img class="town-building" src="/assets/town/art/studio.svg" width="112" height="96" alt="" decoding="async"><span class="town-sign"><i aria-hidden="true"></i>像素画室</span><small aria-hidden="true">PAINT / ALBUM</small></a>
+                <a class="town-place town-manor" href="#shared-manor" data-town-route="manor" aria-label="兔兔庄园，前往对应区域"><img class="town-building" src="/assets/town/art/manor.svg" width="112" height="96" alt="" decoding="async"><span class="town-chimney" aria-hidden="true"><i></i><i></i></span><span class="town-sign"><i aria-hidden="true"></i>兔兔庄园</span><small aria-hidden="true">SHARED GARDEN</small></a>
+                <a class="town-place town-post" href="#rabbit-mailbox" data-town-route="post" aria-label="小邮局，前往对应区域"><img class="town-building" src="/assets/town/art/post.svg" width="112" height="96" alt="" decoding="async"><span class="town-sign"><i aria-hidden="true"></i>小邮局</span><small aria-hidden="true">LETTERS / THOUGHTS</small></a>
+                <a class="town-place town-aquarium" href="#pixel-aquarium" data-town-route="aquarium" aria-label="水族馆，前往对应区域"><img class="town-building" src="/assets/town/art/aquarium.svg" width="112" height="96" alt="" decoding="async"><span class="town-sign"><i aria-hidden="true"></i>水族馆</span><small aria-hidden="true">A LITTLE WATER</small></a>
+                <a class="town-place town-home" href="#pet-home" data-town-route="home" aria-label="小兔之家，前往对应区域"><img class="town-building" src="/assets/town/art/home.svg" width="112" height="96" alt="" decoding="async"><span class="town-sign"><i aria-hidden="true"></i>小兔之家</span><small aria-hidden="true">YOUR LITTLE FRIEND</small></a>
+                <img class="town-bunny" src="/assets/town/art/rabbit.svg" width="112" height="96" alt="" aria-hidden="true" decoding="async">
+              </nav>
+              <div class="town-footer"><p id="town-hint">点一栋小屋，去喜欢的角落。也可以用 Tab 选招牌、Enter 前往；原来的入口都还在。</p><a href="#travel-journal">翻翻旅行手帐 ↗</a></div><p class="town-note">只是另一条小路：不自动开始游戏、不打开共享服务，也不会改动你的存档。</p><noscript><p class="town-note">地图仍可跳转；动态小景需要 JavaScript。</p></noscript>
+            </section>
             <div id="lobby-continue" class="lobby-continue" hidden><div><span>上次的冒险，还好好留着</span><h2 id="lobby-continue-title">接着上次玩</h2><p id="lobby-continue-progress"></p></div><button id="lobby-continue-button" type="button">继续上次进度 <span aria-hidden="true">→</span></button></div>
             <div class="lobby-shelf-heading" id="game-shelf"><div><span class="section-eyebrow">SELECT YOUR GAME / 选一台街机</span><h2>今天想玩哪一台？</h2></div><button id="lobby-random" type="button">帮我随机挑一台 <span aria-hidden="true">✧</span></button></div>
             <div class="lobby-cards">
