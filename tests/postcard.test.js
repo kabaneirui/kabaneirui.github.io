@@ -121,5 +121,5 @@ test('journal layout changes tell the companion to yield to newly positioned kee
   const ui = readFileSync(new URL('../assets/arcade/journal-ui.js', import.meta.url), 'utf8');
   const companion = readFileSync(new URL('../assets/arcade/pet-companion.js', import.meta.url), 'utf8');
   assert.match(ui, /dispatchEvent\(new Event\('arcade:journal-change'\)\)/);
-  assert.match(companion, /addEventListener\('arcade:journal-change'.*updateYield\(\)/);
+  assert.match(companion, /addEventListener\('arcade:journal-change', updateYield\)/);
 });

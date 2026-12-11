@@ -1,4 +1,4 @@
-import {MailboxError,exactKeys,validId,validTime,validateSubmission,validateAction,validateReceipt,validateReply} from '../../assets/mailbox/schema.js';
+import {MailboxError,exactKeys,validId,validTime,validateSubmission,validateAction,validateReceipt,validateReply,validatePublishedReceipt,validateCommentSubmission,validateCommentReceipt,validateComments,PUBLIC_PAGE_SIZE,ADMIN_PAGE_SIZE,COMMENT_PAGE_SIZE} from '../../assets/mailbox/schema.js';
 const MAX_BODY=4096,MAX_KIND=100,MAX_RECEIPTS=400,ADMIN_HEADER='Authorization';
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 const failure=e=>json({error:e instanceof MailboxError?e.message:'信箱暂时不可用；投递结果未确认，请保留本页并重试。'},e instanceof MailboxError?e.status:503);
@@ -13,26 +13,29 @@ export async function readJSON(request){
 }
 async function clientKey(request,env){const ip=request.headers.get('CF-Connecting-IP');if(!secretOK(env.MAILBOX_RATE_SALT)||!ip)throw new MailboxError('信箱防刷配置尚未就绪。',503);return digest(env.MAILBOX_RATE_SALT+':'+ip);}
 function route(request){
-  const url=new URL(request.url),path=url.pathname,methods={'/health':'GET','/letters':'GET','/submit':'POST','/admin/letters':'GET','/admin/action':'POST'};
+  const url=new URL(request.url),path=url.pathname,methods={'/health':'GET','/community':'GET','/letters':'GET','/submit':'POST','/post':'POST','/comments':request.method==='POST'?'POST':'GET','/admin/letters':'GET','/admin/comments':'GET','/admin/action':'POST'};
   if(!methods[path])throw new MailboxError('没有这个信箱接口。',404);
   if(request.method!=='OPTIONS'&&request.method!==methods[path])throw new MailboxError('接口方法不支持。',405);
-  const replies=url.searchParams.has('replies');
-  if(replies&&(url.searchParams.getAll('replies').length!==1||url.searchParams.get('replies')!=='1'))throw new MailboxError('回信查询格式不正确。');
-  if(path==='/admin/letters'){
-    if([...url.searchParams.keys()].some(k=>k!=='kind'&&k!=='replies')||url.searchParams.getAll('kind').length!==1||!['guestbook','treehole'].includes(url.searchParams.get('kind'))||replies&&url.searchParams.get('kind')!=='guestbook')throw new MailboxError('请选择公开留言或私密树洞。');
-  }else if(path==='/letters'){
-    if([...url.searchParams.keys()].some(k=>k!=='replies'))throw new MailboxError('接口不接受额外查询参数。');
-  }else if(url.search)throw new MailboxError('接口不接受额外查询参数。');
-  return {url,path,replies};
+  const commentRead=path.endsWith('/comments')&&(request.method==='GET'||path==='/admin/comments'||request.method==='OPTIONS'&&url.search!=='');
+  const allowed=path==='/admin/letters'?['kind','replies','page']:path==='/letters'?['replies','page']:commentRead?['letterId','page']:[];
+  if([...url.searchParams.keys()].some(k=>!allowed.includes(k))||allowed.some(k=>url.searchParams.getAll(k).length>1))throw new MailboxError('接口不接受额外或重复查询参数。');
+  const replies=url.searchParams.has('replies');if(replies&&url.searchParams.get('replies')!=='1')throw new MailboxError('回信查询格式不正确。');
+  if(path==='/admin/letters'&&(!['guestbook','treehole'].includes(url.searchParams.get('kind'))||replies&&url.searchParams.get('kind')!=='guestbook'))throw new MailboxError('请选择公开留言或私密树洞。');
+  const page=url.searchParams.has('page')?Number(url.searchParams.get('page')):null;
+  if(page!==null&&(!/^[1-9][0-9]*$/.test(url.searchParams.get('page'))||!Number.isSafeInteger(page)))throw new MailboxError('页码需要是正整数。');
+  if(commentRead&&(!validId(url.searchParams.get('letterId'))||page===null))throw new MailboxError('请选择留言和评论页码。');
+  return {url,path,replies,page};
 }
+const paged=(items,page,limit)=>{const total=items.length,pages=Math.max(1,Math.ceil(total/limit));page=Math.min(page,pages);return {items:items.slice((page-1)*limit,page*limit),page,pages,total,limit};};
 export default {async fetch(request,env){
   const origin=request.headers.get('Origin'),allowed=new Set((env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean)),permitted=!!origin&&allowed.has(origin);let response;
   try{
     const {url,path}=route(request);if(origin&&!permitted)throw new MailboxError('这个网页尚未获准连接信箱。',403);
     if(request.method==='OPTIONS'){if(!permitted)throw new MailboxError('缺少受信任网页来源。',403);response=new Response(null,{status:204});}
     else if(path==='/health')response=json({version:1,ready:ready(env)});
+    else if(path==='/community')response=json({version:1,ready:ready(env),posting:'direct',comments:true,pagination:true});
     else {if(!ready(env))throw new MailboxError('共享信箱尚未配置，不能投递。',503);if(request.method==='POST'&&!permitted)throw new MailboxError('这个操作需要受信任网页来源。',403);if(path.startsWith('/admin/'))await authenticate(request,env);
-      const key=await clientKey(request,env),command=request.method==='POST'?(path==='/submit'?validateSubmission(await readJSON(request)):validateAction(await readJSON(request))):null;
+      const key=await clientKey(request,env),command=request.method==='POST'?(['/submit','/post'].includes(path)?validateSubmission(await readJSON(request)):path==='/comments'?validateCommentSubmission(await readJSON(request)):validateAction(await readJSON(request))):null;
       const stub=env.MAILBOX.get(env.MAILBOX.idFromName('rabbit-mailbox-v1'));response=await stub.fetch(new Request('https://mailbox.internal'+path+url.search,{method:request.method,headers:{'Content-Type':'application/json','X-Mailbox-Client':key,...(path.startsWith('/admin/')?{Authorization:request.headers.get('Authorization')}:{})},...(command?{body:JSON.stringify(command)}:{})}));
     }
   }catch(e){response=failure(e);}
@@ -42,7 +45,7 @@ export default {async fetch(request,env){
 const emptyMeta=()=>({version:1,revision:0,entries:[],receipts:[]});
 function validateMeta(raw){
   if(!exactKeys(raw,'entries,receipts,revision,version')||raw.version!==1||!Number.isSafeInteger(raw.revision)||raw.revision<0||!Array.isArray(raw.entries)||raw.entries.length>MAX_KIND*2||!Array.isArray(raw.receipts)||raw.receipts.length>MAX_RECEIPTS)throw new MailboxError('信箱索引损坏，已停止读写；不会重置。',503);
-  const ids=new Set();for(const e of raw.entries){if(!exactKeys(e,'createdAt,id,kind,revision,status')||!validId(e.id)||ids.has(e.id)||!validTime(e.createdAt)||!Number.isSafeInteger(e.revision)||e.revision<1||e.revision>raw.revision||!['guestbook','treehole'].includes(e.kind)||!(e.kind==='guestbook'?['pending','approved']:['private']).includes(e.status))throw new MailboxError('信箱索引损坏，已停止读写；不会重置。',503);ids.add(e.id);}if(['guestbook','treehole'].some(kind=>raw.entries.filter(e=>e.kind===kind).length>MAX_KIND))throw new MailboxError('信箱索引损坏，已停止读写；不会重置。',503);if(raw.receipts.some(k=>typeof k!=='string'||!/^receipt:(post|admin):[a-zA-Z0-9_-]{16,64}$/.test(k))||new Set(raw.receipts).size!==raw.receipts.length)throw new MailboxError('信箱回执索引损坏。',503);return structuredClone(raw);
+  const ids=new Set();for(const e of raw.entries){if(!exactKeys(e,'createdAt,id,kind,revision,status')||!validId(e.id)||ids.has(e.id)||!validTime(e.createdAt)||!Number.isSafeInteger(e.revision)||e.revision<1||e.revision>raw.revision||!['guestbook','treehole'].includes(e.kind)||!(e.kind==='guestbook'?['pending','approved']:['private']).includes(e.status))throw new MailboxError('信箱索引损坏，已停止读写；不会重置。',503);ids.add(e.id);}if(['guestbook','treehole'].some(kind=>raw.entries.filter(e=>e.kind===kind).length>MAX_KIND))throw new MailboxError('信箱索引损坏，已停止读写；不会重置。',503);if(raw.receipts.some(k=>typeof k!=='string'||!/^receipt:(post|admin|comment):[a-zA-Z0-9_-]{16,64}$/.test(k))||new Set(raw.receipts).size!==raw.receipts.length)throw new MailboxError('信箱回执索引损坏。',503);return structuredClone(raw);
 }
 function validateStored(raw,entry){let submission;try{submission=validateSubmission(raw?.submission);}catch{throw new MailboxError('信件存储损坏，已停止读取；不会公开或重置。',503);}if(!exactKeys(raw,'client,digest,submission')||submission.id!==entry.id||submission.kind!==entry.kind||!/^[a-f0-9]{64}$/.test(raw.client)||!/^[a-f0-9]{64}$/.test(raw.digest))throw new MailboxError('信件存储损坏，已停止读取；不会公开或重置。',503);return submission;}
 function validateRate(raw){
@@ -63,18 +66,28 @@ export class RabbitMailbox{
     if(write){rate.globalWrite++;c.write++;c.hourWrites++;}else{rate.globalRead++;c.read++;}rate.clients[client]=c;await this.ctx.storage.put('rate',rate);
   }
   async addReceipt(tx,meta,key,receipt){meta.receipts.push(key);await tx.put(key,receipt);while(meta.receipts.length>MAX_RECEIPTS){const old=meta.receipts.shift();await tx.delete(old);}}
-  async submit(request,client){
-    const submission=validateSubmission(await readJSON(request)),hash=await digest(JSON.stringify(submission)),key='receipt:post:'+submission.id;
-    const old=await this.ctx.storage.get(key);if(old){if(!exactKeys(old,'client,digest,result'))throw new MailboxError('信箱回执损坏，不能确认投递。',503);if(old.client!==client||old.digest!==hash)throw new MailboxError('投递编号已使用，不能用于另一张纸条。',409);let receipt;try{receipt=validateReceipt(old.result,submission);}catch{throw new MailboxError('信箱回执损坏，不能确认投递。',503);}return json({...receipt,replay:true});}
+  async submit(request,client,direct=false){
+    const submission=validateSubmission(await readJSON(request)),hash=await digest((direct?'direct:':'')+JSON.stringify(submission)),key='receipt:post:'+submission.id;
+    if(direct&&submission.kind!=='guestbook')throw new MailboxError('树洞不能直接公开。',403);
+    const old=await this.ctx.storage.get(key);if(old){if(!exactKeys(old,'client,digest,result'))throw new MailboxError('信箱回执损坏，不能确认投递。',503);if(old.client!==client||old.digest!==hash)throw new MailboxError('投递编号已使用，不能用于另一张纸条。',409);let receipt;try{receipt=direct?validatePublishedReceipt(old.result,submission):validateReceipt(old.result,submission);}catch{throw new MailboxError('信箱回执损坏，不能确认投递。',503);}return json({...receipt,replay:true});}
     if(this.meta.entries.some(e=>e.id===submission.id))throw new MailboxError('投递编号已使用，请不要重复投递。',409);if(this.meta.entries.filter(e=>e.kind===submission.kind).length>=MAX_KIND)throw new MailboxError('这一栏暂时满了，请等站长整理后再来；没有丢弃旧信。',409);
-    await this.throttle(client,true);const createdAt=this.clock(),meta=structuredClone(this.meta);meta.revision++;const entry={id:submission.id,kind:submission.kind,status:submission.kind==='guestbook'?'pending':'private',createdAt,revision:meta.revision};meta.entries.unshift(entry);
-    const result={version:1,accepted:true,id:submission.id,kind:submission.kind,receivedAt:createdAt,replay:false};
+    await this.throttle(client,true);const createdAt=this.clock(),meta=structuredClone(this.meta);meta.revision++;const entry={id:submission.id,kind:submission.kind,status:submission.kind==='guestbook'?(direct?'approved':'pending'):'private',createdAt,revision:meta.revision};meta.entries.unshift(entry);
+    const result={version:1,accepted:true,id:submission.id,kind:submission.kind,receivedAt:createdAt,replay:false,...(direct?{published:true}:{})};
     await this.ctx.storage.transaction(async tx=>{await tx.put('letter:'+submission.id,{submission,client,digest:hash});await this.addReceipt(tx,meta,key,{client,digest:hash,result});await tx.put('meta',meta);});this.meta=meta;return json(result,201);
   }
   async readReply(entry){if(entry.kind!=='guestbook'||entry.status!=='approved')return null;const raw=await this.ctx.storage.get('reply:'+entry.id);if(raw===undefined)return null;try{return validateReply(raw);}catch{throw new MailboxError('回信存储损坏，已停止读取；不会覆盖或重置。',503);}}
-  async list(kind,admin,replies=false){const entries=this.meta.entries.filter(e=>e.kind===kind&&(admin||e.status==='approved')).slice(0,admin?100:20),letters=[];
+  async list(kind,admin,replies=false,page=null){const filtered=this.meta.entries.filter(e=>e.kind===kind&&(admin||e.status==='approved')),paging=page===null?null:paged(filtered,page,admin?ADMIN_PAGE_SIZE:PUBLIC_PAGE_SIZE),entries=paging?paging.items:filtered.slice(0,admin?100:20),letters=[];
     for(const entry of entries){const raw=await this.ctx.storage.get('letter:'+entry.id),s=validateStored(raw,entry),extra=replies?{reply:await this.readReply(entry)}:{};letters.push(admin?{id:entry.id,kind,createdAt:entry.createdAt,revision:entry.revision,status:entry.status,text:s.text,...extra,...(kind==='guestbook'?{nickname:s.nickname,avatar:s.avatar}:{})}:{id:entry.id,createdAt:entry.createdAt,nickname:s.nickname,avatar:s.avatar,text:s.text,...extra});}
-    return json({version:1,...(admin?{kind}:{}),letters});
+    return json({version:1,...(admin?{kind}:{}),letters,...(paging?{page:paging.page,pages:paging.pages,total:paging.total,limit:paging.limit}:{})});
+  }
+  publicParent(id){const entry=this.meta.entries.find(e=>e.id===id&&e.kind==='guestbook'&&e.status==='approved');if(!entry)throw new MailboxError('没有这张公开留言。',404);return entry;}
+  async commentData(entry){const raw=await this.ctx.storage.get('comments:'+entry.id);if(raw===undefined)return [];try{if(!exactKeys(raw,'comments,version')||raw.version!==1||!Array.isArray(raw.comments)||raw.comments.length>50)throw Error();const v={version:1,letterId:entry.id,comments:raw.comments.slice(0,5),page:1,pages:Math.max(1,Math.ceil(raw.comments.length/5)),total:raw.comments.length,limit:5,revision:entry.revision};validateComments(v,entry.id,true);const ids=new Set();for(const c of raw.comments){validateComments({...v,comments:[c],total:1,pages:1},entry.id,true);if(ids.has(c.id))throw Error();ids.add(c.id);}return structuredClone(raw.comments);}catch{throw new MailboxError('评论存储损坏，已停止读写；不会重置。',503);}}
+  async comments(id,page,admin){const entry=this.publicParent(id),data=await this.commentData(entry),p=paged(data,page,COMMENT_PAGE_SIZE);return json({version:1,letterId:id,comments:p.items.map(c=>{if(admin)return c;const {revision,...publicComment}=c;return publicComment;}),page:p.page,pages:p.pages,total:p.total,limit:p.limit,...(admin?{revision:entry.revision}:{})});}
+  async comment(request,client){const submission=validateCommentSubmission(await readJSON(request)),key='receipt:comment:'+submission.id,hash=await digest(JSON.stringify(submission)),old=await this.ctx.storage.get(key);
+    if(old){if(!exactKeys(old,'client,digest,result'))throw new MailboxError('评论回执损坏。',503);if(old.client!==client||old.digest!==hash)throw new MailboxError('评论编号已使用。',409);let result;try{result=validateCommentReceipt(old.result,submission);}catch{throw new MailboxError('评论回执损坏。',503);}return json({...result,replay:true});}
+    const entry=this.publicParent(submission.letterId),data=await this.commentData(entry);if(data.some(c=>c.id===submission.id))throw new MailboxError('评论编号已使用。',409);if(data.length>=50)throw new MailboxError('这张留言的评论暂时满了，请等站长整理。',409);await this.throttle(client,true);
+    const createdAt=this.clock(),meta=structuredClone(this.meta);meta.revision++;meta.entries.find(e=>e.id===entry.id).revision=meta.revision;const {version,letterId,...c}=submission;data.unshift({...c,createdAt,revision:meta.revision});const result={version:1,accepted:true,id:c.id,letterId,receivedAt:createdAt,replay:false};
+    await this.ctx.storage.transaction(async tx=>{await tx.put('comments:'+letterId,{version:1,comments:data});await this.addReceipt(tx,meta,key,{client,digest:hash,result});await tx.put('meta',meta);});this.meta=meta;return json(result,201);
   }
   async action(request){
     const command=validateAction(await readJSON(request)),key='receipt:admin:'+command.id,hash=await digest(JSON.stringify(command)),old=await this.ctx.storage.get(key);if(old){if(!exactKeys(old,'digest,result')||!exactKeys(old.result,'id,ok,revision,version')||old.result.version!==1||old.result.ok!==true||old.result.id!==command.id||!Number.isSafeInteger(old.result.revision)||old.result.revision<1)throw new MailboxError('管理回执损坏，不能确认操作。',503);if(old.digest!==hash)throw new MailboxError('管理编号已使用。',409);return json(old.result);}
@@ -82,15 +95,17 @@ export class RabbitMailbox{
     const isReply=command.action==='reply'||command.action==='withdraw-reply';
     if(isReply&&(entry.kind!=='guestbook'||entry.status!=='approved'))throw new MailboxError('只有已审核公开的留言可以回信；树洞不提供回信。',403);
     if(isReply){const existing=await this.readReply(entry);if(command.action==='withdraw-reply'&&!existing)throw new MailboxError('没有可撤下的回信，请刷新列表。',409);}
+    let comments=null;if(command.action==='delete-comment'){this.publicParent(entry.id);comments=await this.commentData(entry);if(!comments.some(c=>c.id===command.commentId))throw new MailboxError('评论已被删除，请刷新。',409);comments=comments.filter(c=>c.id!==command.commentId);}
     const meta=structuredClone(this.meta);meta.revision++;const selected=meta.entries.find(e=>e.id===entry.id);
     if(command.action==='delete')meta.entries=meta.entries.filter(e=>e.id!==entry.id);else{selected.revision=meta.revision;if(command.action==='approve')selected.status='approved';}
     const result={version:1,ok:true,id:command.id,revision:meta.revision};
     await this.ctx.storage.transaction(async tx=>{
-      if(command.action==='delete'){await tx.delete('letter:'+entry.id);await tx.delete('reply:'+entry.id);}
+      if(command.action==='delete'){await tx.delete('letter:'+entry.id);await tx.delete('reply:'+entry.id);await tx.delete('comments:'+entry.id);}
+      if(comments)await tx.put('comments:'+entry.id,{version:1,comments});
       if(command.action==='reply')await tx.put('reply:'+entry.id,{text:command.text,updatedAt:this.clock()});
       if(command.action==='withdraw-reply')await tx.delete('reply:'+entry.id);
       await this.addReceipt(tx,meta,key,{digest:hash,result});await tx.put('meta',meta);
     });this.meta=meta;return json(result);
   }
-  async fetch(request){try{return await this.serial(async()=>{const {url,path,replies}=route(request);if(path==='/health'||request.method==='OPTIONS')throw new MailboxError('没有这个内部接口。',404);if(path.startsWith('/admin/'))await authenticate(request,this.env);const client=request.headers.get('X-Mailbox-Client');await this.throttle(client,false);if(path==='/letters')return this.list('guestbook',false,replies);if(path==='/submit')return this.submit(request,client);if(path==='/admin/letters')return this.list(url.searchParams.get('kind'),true,replies);return this.action(request);});}catch(e){return failure(e);}}
+  async fetch(request){try{return await this.serial(async()=>{const {url,path,replies,page}=route(request);if(path==='/health'||path==='/community'||request.method==='OPTIONS')throw new MailboxError('没有这个内部接口。',404);if(path.startsWith('/admin/'))await authenticate(request,this.env);const client=request.headers.get('X-Mailbox-Client');await this.throttle(client,false);if(path==='/letters')return this.list('guestbook',false,replies,page);if(path==='/submit'||path==='/post')return this.submit(request,client,path==='/post');if(path==='/comments'&&request.method==='POST')return this.comment(request,client);if(path.endsWith('/comments'))return this.comments(url.searchParams.get('letterId'),page,path.startsWith('/admin/')); if(path==='/admin/letters')return this.list(url.searchParams.get('kind'),true,replies,page);return this.action(request);});}catch(e){return failure(e);}}
 }

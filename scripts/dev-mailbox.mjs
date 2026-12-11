@@ -16,9 +16,12 @@ if(process.argv.includes('--seed-demo')){
     if(!response.ok)throw Error('Synthetic mailbox seed failed ('+response.status+').');
     return response.json();
   }
-  for(const [i,body] of [post,tree].entries())await seedRequest('/submit',body,'seed-'+i);
-  const approved=await seedRequest('/admin/action',{version:1,id:'demo-approve-action-0001',letterId:post.id,revision:1,action:'approve'},'seed-admin',true);
-  await seedRequest('/admin/action',{version:1,id:'demo-reply-action-000001',letterId:post.id,revision:approved.revision,action:'reply',text:'【本机演示】谢谢你来玩呀！小兔给你留了一张便签，愿今天也有一点小小的开心。'},'seed-admin',true);
+  await seedRequest('/post',post,'seed-post');
+  await seedRequest('/admin/action',{version:1,id:'demo-reply-action-000001',letterId:post.id,revision:1,action:'reply',text:'【本机演示】谢谢你来玩呀！小兔给你留了一张便签，愿今天也有一点小小的开心。'},'seed-admin',true);
+  await seedRequest('/submit',tree,'seed-tree');
+  for(let i=1;i<=12;i++)await seedRequest('/post',{...post,id:'demo-public-letter-'+String(i).padStart(5,'0'),nickname:'演示兔友 '+i,avatar:['rabbit','carrot','star','moon'][i%4],text:'【本机演示】第 '+i+' 张公开问候：休息一下，一起去小站散步。'},'seed-post-'+i);
+  for(let i=1;i<=7;i++)await seedRequest('/comments',{version:1,id:'demo-visitor-comment-'+String(i).padStart(4,'0'),letterId:post.id,nickname:'评论兔友 '+i,avatar:'star',text:'【本机演示】第 '+i+' 条评论：这里好可爱，明天再来玩。'},'seed-comment-'+i);
+  await seedRequest('/submit',{...post,id:'demo-legacy-pending-0001',text:'【本机演示】旧版待审核信，不会自动公开。'},'seed-legacy');
 }
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
 createServer(async(req,res)=>{try{const url=new URL(req.url,origin);if(url.pathname.startsWith('/api/mailbox/')){const path=url.pathname.slice('/api/mailbox'.length),headers=new Headers(req.headers);headers.set('CF-Connecting-IP',req.socket.remoteAddress||'127.0.0.1');let bytes=0;const chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>4096){res.writeHead(413,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({error:'纸条请求超过 4 KB。'}));return;}chunks.push(chunk);}const result=await worker.fetch(new Request('https://demo.local'+path+url.search,{method:req.method,headers,...(chunks.length?{body:Buffer.concat(chunks)}:{})}),env);res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()));return;}

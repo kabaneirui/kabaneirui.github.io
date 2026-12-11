@@ -143,3 +143,15 @@ test('town navigation yields overlapping companion without hiding remote pet or 
  map.getBoundingClientRect=()=>root.getBoundingClientRect();s.win.innerWidth=320;s.doc.documentElement.clientWidth=320;s.win.fire('resize');s.advance(16);assert.equal(root.classList.contains('is-yielding'),true);
  assert.equal(store.exportText(),before);s.win.fire('pagehide');
 });
+
+
+test('automatic idle gestures start without preview despite frequent unrelated layout notifications',t=>{
+ const s=fixture(t),before=store.exportText();initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');let gestures=new Set();
+ for(let i=0;i<120;i++){for(const type of ['arcade:doodle-layout','arcade:music-layout','arcade:journal-change'])s.doc.fire(type);s.advance(500);if(root.dataset.behavior&&root.dataset.behavior!=='idle')gestures.add(root.dataset.behavior);}
+ assert.ok(gestures.size>=2,'autonomous routines must cycle without user preview');assert.equal(store.exportText(),before);s.win.fire('pagehide');s.advance(120000);assert.equal(root.dataset.behavior,'idle');
+});
+test('an actual new overlapping control stops an automatic gesture, then idle resumes after it disappears',t=>{
+ const s=fixture(t);initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');let started=false;for(let i=0;i<100;i++){s.advance(100);if(root.dataset.behavior!=='idle'&&root.dataset.behavior){started=true;break;}}assert.ok(started);
+ const panel=s.node('mail-panel');panel.getClientRects=()=>[{}];panel.getBoundingClientRect=()=>root.getBoundingClientRect();s.doc.querySelectorAll=selector=>selector.includes('#rabbit-mailbox #mail-panel')?[panel]:[];s.doc.fire('arcade:doodle-layout');assert.equal(root.dataset.behavior,'idle');assert.equal(root.classList.contains('is-yielding'),true);
+ s.advance(20000);assert.equal(root.dataset.behavior,'idle');s.doc.querySelectorAll=()=>[];s.doc.fire('arcade:doodle-layout');let resumed=false;for(let i=0;i<100;i++){s.advance(100);if(root.dataset.behavior!=='idle'){resumed=true;break;}}assert.ok(resumed);s.win.fire('pagehide');
+});

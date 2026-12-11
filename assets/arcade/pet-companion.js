@@ -152,7 +152,8 @@ export function initCompanion({ onCare, onManage }) {
   }
   function layout() {
     queuedLayout = null;
-    routine?.interrupt();
+    const next = petPoint(preferences, viewport(), dimensions());
+    if (drag || next.left !== point.left || next.top !== point.top) routine?.interrupt();
     if (drag) {
       const pointerId = drag.pointerId;
       drag = null;
@@ -160,11 +161,10 @@ export function initCompanion({ onCare, onManage }) {
       if (touch.hasPointerCapture(pointerId)) touch.releasePointerCapture(pointerId);
       setPose(pet.sleeping ? 'sleep' : 'idle');
     }
-    paintPoint(petPoint(preferences, viewport(), dimensions()));
+    paintPoint(next);
     updateYield();
   }
   function queueLayout() {
-    routine?.interrupt();
     if (queuedLayout !== null) cancelAnimationFrame(queuedLayout);
     queuedLayout = requestAnimationFrame(layout);
   }
@@ -304,6 +304,9 @@ export function initCompanion({ onCare, onManage }) {
       busy, opened, dragging: !!drag, minimized: preferences.minimized, controls,
       game: { left: rect.left - screen.offsetLeft, top: rect.top - screen.offsetTop, width: rect.width, height: rect.height },
     }));
+    // Layout notifications are observations, not user input. Only interrupt an
+    // active gesture if the new layout actually makes it unsafe to continue.
+    if (routine?.activity() && !dailyAllowed(context())) routine.interrupt();
     musicCompanion?.sync();
     if (busyUntil > performance.now()) quietTimer = setTimeout(updateYield, busyUntil - performance.now() + 10);
   }
@@ -455,9 +458,9 @@ export function initCompanion({ onCare, onManage }) {
   });
   document.addEventListener('scroll', () => { routine.interrupt(12000); updateYield(); }, { passive: true });
   document.addEventListener('arcade:game-change', () => { interact(); syncRoutine(); updateYield(); });
-  document.addEventListener('arcade:journal-change', () => { routine.interrupt(12000); updateYield(); });
-  document.addEventListener('arcade:doodle-layout', () => { routine.interrupt(12000); updateYield(); });
-  document.addEventListener('arcade:music-layout', () => { routine.interrupt(12000); updateYield(); });
+  document.addEventListener('arcade:journal-change', updateYield);
+  document.addEventListener('arcade:doodle-layout', updateYield);
+  document.addEventListener('arcade:music-layout', updateYield);
   document.addEventListener('visibilitychange', () => { clearGiftEffect(); gameHovered = false; heldPointer = null; syncRoutine(); updateYield(); });
   reducedMotion.addEventListener('change', () => { clearGiftEffect(); syncRoutine(); });
   window.addEventListener('resize', queueLayout);
