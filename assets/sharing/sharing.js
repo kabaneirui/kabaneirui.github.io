@@ -1,5 +1,6 @@
 /** Static editorial data only; no saves, network requests or user-generated HTML. */
-export const SHARING_TYPES = Object.freeze({ novel: '小说书架', anime: '动画放映室' });
+export const SHARING_TYPES = Object.freeze({ novel: '小说书架', anime: '动画放映室', game: '游戏推荐' });
+export const SHARING_REVIEW_PENDING = '站长还没有写下这部作品的个人感想。先把它放在分享角，喜欢的理由以后慢慢补。';
 export const SHARING_PAGE_SIZE = 6;
 export const SHARING_QUERY_LIMIT = 60;
 export function normalizeSharingQuery(value) {
@@ -22,7 +23,7 @@ export function validateSharingCatalog(value) {
   const ids = new Set();
   return Object.freeze(Array.from(value, entry => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry) || typeof entry.id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id) || entry.id.length > 64 || ids.has(entry.id)) throw Error('分享配置：作品 ID 无效或重复。');
-    if (typeof entry.type !== 'string' || !Object.hasOwn(SHARING_TYPES, entry.type)) throw Error('分享配置：类别只能是 novel 或 anime。');
+    if (typeof entry.type !== 'string' || !Object.hasOwn(SHARING_TYPES, entry.type)) throw Error('分享配置：类别只能是 novel、anime 或 game。');
     if (entry.example !== undefined && typeof entry.example !== 'boolean') throw Error('分享配置：example 必须为布尔值。');
     ids.add(entry.id);
     const tags = entry.tags ?? [];
@@ -32,7 +33,7 @@ export function validateSharingCatalog(value) {
     return Object.freeze({
       id: entry.id, type: entry.type, example: entry.example === true,
       title: text(entry.title, '标题', 100, true), creator: text(entry.creator, '创作者', 120),
-      summary: text(entry.summary, '简介', 1200, true), review: text(entry.review, '分享理由', 3000, true),
+      summary: text(entry.summary, '简介', 1200, true), review: text(entry.review, '分享理由', 3000),
       spoiler: text(entry.spoiler, '剧透感想', 3000),
       tags: Object.freeze(Array.from(tags, tag => text(tag, '标签', 24, true))), link,
       linkLabel: text(entry.linkLabel, '来源名称', 60) || '前往作品来源',

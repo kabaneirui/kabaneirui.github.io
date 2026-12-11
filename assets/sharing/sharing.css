@@ -27,6 +27,7 @@
 .sharing-cover img{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pixelated}
 .sharing-cover-label{position:absolute;bottom:8px;left:8px;padding:3px 8px;background:#17142a;color:#dfc7ff;border:1px solid #75628e;font:12px/1.5 var(--pixel)}
 .sharing-card--anime .sharing-cover-label{background:#162c38;color:#b6dfd9;border-color:#528891}
+.sharing-card--game .sharing-cover-label{background:#2b2418;color:#ffe2a4;border-color:#a3854e}
 .sharing-card-body{padding:18px;flex:1;display:flex;flex-direction:column;align-items:flex-start;overflow-wrap:anywhere}
 .sharing-example{display:inline-block;padding:4px 6px;border:1px dashed var(--line);color:var(--retro-pink);font-size:10px;line-height:1.6}
 .sharing-card h3{font:20px/1.6 var(--pixel);font-weight:400;color:var(--ink);margin:12px 0 6px}
@@ -57,4 +58,4 @@
 .sharing-corner [hidden],.sharing-dialog [hidden]{display:none!important}
 @media(max-width:1000px){.sharing-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.sharing-search-form{grid-template-columns:minmax(0,1fr) auto;gap:8px}.sharing-search-form label{grid-column:1/-1}.sharing-window-content{padding:16px}.sharing-heading h2{font-size:24px}.sharing-stamp{width:68px;height:68px;font-size:10px}.sharing-window-bar{padding:10px 12px}.sharing-window-bar span:last-child{display:none}}
-@media(max-width:540px){.sharing-list{grid-template-columns:1fr}.sharing-cover img{max-height:210px;object-fit:cover}.sharing-stamp{display:none}.sharing-window-content{padding:12px}.sharing-types{gap:6px}.sharing-types button{flex-basis:70px;padding:9px 6px}.sharing-dialog-header,.sharing-detail-body{padding:16px}.sharing-dialog-header h2{font-size:20px}.sharing-search-form input{font-size:12px;padding:10px 8px}}
+@media(max-width:540px){.sharing-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sharing-list{grid-template-columns:1fr}.sharing-cover img{max-height:210px;object-fit:cover}.sharing-stamp{display:none}.sharing-window-content{padding:12px}.sharing-types{gap:6px}.sharing-types button{flex-basis:70px;padding:9px 6px}.sharing-dialog-header,.sharing-detail-body{padding:16px}.sharing-dialog-header h2{font-size:20px}.sharing-search-form input{font-size:12px;padding:10px 8px}}

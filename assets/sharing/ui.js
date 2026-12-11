@@ -1,5 +1,5 @@
-import { SHARING_CATALOG } from './catalog.js?sharing-v1';
-import { SHARING_TYPES, validateSharingCatalog, normalizeSharingQuery, sharingResults } from './sharing.js?sharing-v1';
+import { SHARING_CATALOG } from './catalog.js?sharing-v2';
+import { SHARING_TYPES, SHARING_REVIEW_PENDING, validateSharingCatalog, normalizeSharingQuery, sharingResults } from './sharing.js?sharing-v2';
 
 export function mountSharingCorner(root, {
   hostWindow = typeof window === 'undefined' ? null : window, catalog = SHARING_CATALOG,
@@ -13,7 +13,7 @@ export function mountSharingCorner(root, {
   const summary = $('sharing-detail-summary'), review = $('sharing-detail-review'), spoiler = $('sharing-spoiler'), spoilerText = $('sharing-spoiler-text'), source = $('sharing-source');
   const categories = [...root.querySelectorAll('[data-sharing-type]')];
   if ([input, form, reset, controls, list, empty, count, note, fallback, prev, next, pageLabel, pagination, dialog, close, title, meta, summary, review, spoiler, spoilerText, source].some(node => !node) ||
-    categories.length !== 3 || ['all', 'novel', 'anime'].some(type => !categories.some(node => node.dataset.sharingType === type))) return null;
+    categories.length !== 4 || ['all', ...Object.keys(SHARING_TYPES)].some(type => !categories.some(node => node.dataset.sharingType === type))) return null;
   let entries;
   try { entries = validateSharingCatalog(catalog); }
   catch (error) { note.textContent = error.message; return null; }
@@ -39,7 +39,7 @@ export function mountSharingCorner(root, {
     if (disposed || root.hidden || !$('arcade-player')?.hidden || !modalAvailable || dialog.open) return;
     title.textContent = entry.title;
     meta.textContent = `${SHARING_TYPES[entry.type]}${entry.creator ? ` / ${entry.creator}` : ''}${entry.example ? ' / 展示模板，非实际推荐' : ''}`;
-    summary.textContent = entry.summary; review.textContent = entry.review;
+    summary.textContent = entry.summary; review.textContent = entry.review || SHARING_REVIEW_PENDING;
     spoiler.open = false; spoiler.hidden = !entry.spoiler; spoilerText.textContent = entry.spoiler;
     source.hidden = !entry.link;
     if (entry.link) { source.href = entry.link; source.textContent = `${entry.linkLabel} ↗（新窗口）`; }
@@ -54,7 +54,7 @@ export function mountSharingCorner(root, {
     const cards = result.entries.map(entry => {
       const card = element('article', `sharing-card sharing-card--${entry.type}`);
       const cover = element('div', 'sharing-cover'), image = element('img', '');
-      image.src = `/assets/sharing/art/${entry.type}.svg?sharing-v1`; image.alt = ''; image.width = 320; image.height = 192;
+      image.src = `/assets/sharing/art/${entry.type}.svg?${entry.type === 'game' ? 'sharing-v2' : 'sharing-v1'}`; image.alt = ''; image.width = 320; image.height = 192;
       const badge = element('span', 'sharing-cover-label', SHARING_TYPES[entry.type]); cover.append(image, badge);
       const body = element('div', 'sharing-card-body');
       if (entry.example) body.append(element('span', 'sharing-example', '展示模板 · 非实际推荐'));
@@ -67,7 +67,7 @@ export function mountSharingCorner(root, {
         const button = element('button', 'sharing-open', '打开分享 →'); button.type = 'button'; button.dataset.sharingId = entry.id;
         button.setAttribute('aria-label', `打开${entry.title}的分享详情`); body.append(button);
       } else {
-        body.append(element('p', 'sharing-summary', entry.review));
+        body.append(element('p', 'sharing-summary', entry.review || SHARING_REVIEW_PENDING));
         if (entry.link) { const link = element('a', 'sharing-source', `${entry.linkLabel} ↗（新窗口）`); link.href = entry.link; link.target = '_blank'; link.rel = 'noopener noreferrer'; body.append(link); }
       }
       card.append(cover, body); return card;
@@ -87,7 +87,7 @@ export function mountSharingCorner(root, {
   on(input, 'compositionend', () => { composing = false; search(); });
   on(input, 'input', event => { if (!composing && !event.isComposing) search(); });
   for (const button of categories) on(button, 'click', () => {
-    if (!['all', 'novel', 'anime'].includes(button.dataset.sharingType)) return;
+    if (!['all', ...Object.keys(SHARING_TYPES)].includes(button.dataset.sharingType)) return;
     type = button.dataset.sharingType; page = 1; render();
   });
   on(reset, 'click', () => { type = 'all'; query = ''; page = 1; composing = false; input.value = ''; render(); input.focus({ preventScroll: true }); });
@@ -109,7 +109,7 @@ export function mountSharingCorner(root, {
   on(hostWindow, 'pagehide', () => dismiss());
   note.textContent = entries.some(entry => entry.example)
     ? '目前是展示模板，不是站长的真实书单 / 片单。作品名称、简介与感想由站长维护；不要求定期更新。'
-    : '一点私人书单，一点动画碎片。作品与感想由站长维护；无需登录，不要求定期更新。';
+    : '作品名单由站长选定，简介为无剧透资料整理，不代写个人感想。小说、动画和游戏，都可以慢慢补上喜欢的理由。';
   if (!modalAvailable) note.textContent += ' 当前浏览器不支持详情窗口，分享理由直接显示在卡片中。';
   fallback.hidden = true; controls.hidden = false; render();
   return {

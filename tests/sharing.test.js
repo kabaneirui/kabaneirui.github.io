@@ -2,13 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SHARING_CATALOG } from '../assets/sharing/catalog.js';
-import { SHARING_TYPES, SHARING_PAGE_SIZE, SHARING_QUERY_LIMIT, sharingLink, normalizeSharingQuery, validateSharingCatalog, sharingResults } from '../assets/sharing/sharing.js';
+import { SHARING_TYPES, SHARING_REVIEW_PENDING, SHARING_PAGE_SIZE, SHARING_QUERY_LIMIT, sharingLink, normalizeSharingQuery, validateSharingCatalog, sharingResults } from '../assets/sharing/sharing.js';
 import { mountSharingCorner } from '../assets/sharing/ui.js';
 import { readNavigation } from '../assets/navigation/site-navigation.js';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const item = (overrides = {}) => ({ id: 'test-novel', type: 'novel', title: '测试小说', creator: '测试作者', tags: ['奇幻'], summary: '很远的森林', review: '喜欢兔子的冒险', ...overrides });
 const catalog = overrides => validateSharingCatalog([item(overrides)]);
-function fixture({ entries = SHARING_CATALOG, modal = true, missing = null, throwsModal = false } = {}) {
+const DEMO_CATALOG = [
+  item({ id: 'novel-example', title: '小说分享示例', example: true, tags: ['书架模板'], spoiler: '剧透模板' }),
+  item({ id: 'anime-example', title: '动画分享示例', type: 'anime', example: true, tags: ['放映室模板'] }),
+];
+function fixture({ entries = DEMO_CATALOG, modal = true, missing = null, throwsModal = false } = {}) {
   class Events {
     listeners = [];
     addEventListener(type, fn) { this.listeners.push({ type, fn }); }
@@ -36,7 +40,7 @@ function fixture({ entries = SHARING_CATALOG, modal = true, missing = null, thro
   nodes.get('arcade-player').hidden = true;
   const dialog = nodes.get('sharing-dialog');
   if (modal) dialog.showModal = () => { if (throwsModal) throw Error('not supported'); dialog.open = true; };
-  for (const type of ['all', 'novel', 'anime']) { const button = new Node('', 'button'); button.dataset.sharingType = type; root.append(button); }
+  for (const type of ['all', ...Object.keys(SHARING_TYPES)]) { const button = new Node('', 'button'); button.dataset.sharingType = type; root.append(button); }
   nodes.get('sharing-controls').hidden = true;
   doc.getElementById = id => id === missing ? null : nodes.get(id) ?? null;
   doc.createElement = tag => new Node('', tag);
@@ -49,17 +53,17 @@ function fixture({ entries = SHARING_CATALOG, modal = true, missing = null, thro
     open(index = 0) { const button = findButton(nodes.get('sharing-list').children[index]); nodes.get('sharing-list').fire('click', { target: button }); return button; },
   };
 }
-test('two templates are explicitly marked, validated and immutable, not invented recommendations', () => {
+test('fourteen user-selected works replace templates, validate and stay immutable without invented reviews', () => {
   const data = validateSharingCatalog(SHARING_CATALOG);
-  assert.equal(data.length, 2); assert.ok(data.every(entry => entry.example && !entry.link));
-  assert.deepEqual(data.map(entry => entry.type), ['novel', 'anime']);
+  assert.equal(data.length, 14); assert.ok(data.every(entry => !entry.example && entry.link && entry.review === '' && entry.spoiler === ''));
+  assert.deepEqual(data.map(entry => entry.type), [...Array(7).fill('novel'), ...Array(3).fill('anime'), ...Array(4).fill('game')]);
   assert.ok(Object.isFrozen(data)); assert.ok(data.every(e => Object.isFrozen(e) && Object.isFrozen(e.tags)));
   assert.ok(Object.isFrozen(SHARING_TYPES));
 });
 for (const [field, value] of [
   ['id', '__proto__'], ['id', 'UPPER'], ['id', 'a'.repeat(65)], ['id', { toString: () => 'okay' }],
   ['type', 'constructor'], ['type', 'video'], ['example', 'true'], ['title', ''], ['title', 'x'.repeat(101)],
-  ['summary', 5], ['review', undefined], ['tags', 'fantasy'], ['tags', Array(7).fill('a')], ['tags', ['']], ['tags', Array(1)],
+  ['summary', 5], ['review', 5], ['tags', 'fantasy'], ['tags', Array(7).fill('a')], ['tags', ['']], ['tags', Array(1)],
   ['creator', 'x'.repeat(121)], ['spoiler', 'x'.repeat(3001)], ['link', 'javascript:alert(1)'], ['linkLabel', 'x'.repeat(61)],
 ]) test(`invalid editorial field ${field} is rejected (${String(value).slice(0, 24)})`, () => assert.throws(() => catalog({ [field]: value }), /分享配置/));
 test('catalog rejects malformed or oversized lists and duplicate IDs; empty shelves are valid', () => {
@@ -172,7 +176,7 @@ test('old seven-section session remains compatible and adds only a sharing coord
 test('markup, responsive styles, desktop pet avoidance and isolated cache chain are integrated', () => {
   const html = read('index.html'), ui = read('assets/sharing/ui.js'), css = read('assets/sharing/sharing.css');
   assert.match(html, /id="sharing-corner"[^>]*data-site-surface="sharing"/); assert.match(html, /data-site-link="sharing"/); assert.match(html, /option value="sharing"/);
-  assert.match(html, /sharing\/ui.js\?sharing-v1/); assert.match(html, /sharing\/sharing.css\?sharing-v1/); assert.match(html, /app.js\?sharing-v1/);
+  assert.match(html, /sharing\/ui.js\?sharing-v2/); assert.match(html, /sharing\/sharing.css\?sharing-v2/); assert.match(html, /app.js\?sharing-v1/);
   assert.match(html, /site-navigation-ui.js\?sharing-v1/); assert.match(read('assets/navigation/site-navigation-ui.js'), /site-navigation.js\?sharing-v1/);
   assert.match(read('assets/navigation/site-navigation.css'), /repeat\(8,/); assert.match(css, /max-width:540px/); assert.match(css, /min-height:44px/); assert.match(css, /\[hidden\]/);
   assert.match(read('assets/arcade/pet-companion.js'), /#sharing-corner button, #sharing-corner input/); assert.match(read('assets/arcade/pet-ui.js'), /pet-companion.js\?sharing-v1/);
@@ -181,6 +185,62 @@ test('markup, responsive styles, desktop pet avoidance and isolated cache chain 
   const imports = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports;
   assert.equal(imports['/assets/arcade/store.js'], '/assets/arcade/store.js?minesweeper-v1'); assert.equal(imports['/assets/arcade/games.js'], '/assets/arcade/games.js?shelf-v1'); assert.equal(imports['/assets/arcade/music.js'], '/assets/arcade/music.js?soundcloud-v1');
 });
-for (const name of ['novel', 'anime']) test(`${name} cover is a small, local original pixel SVG, without external assets or executable markup`, () => {
+for (const name of ['novel', 'anime', 'game']) test(`${name} cover is a small, local original pixel SVG, without external assets or executable markup`, () => {
   const svg = read(`assets/sharing/art/${name}.svg`); assert.match(svg, /shape-rendering="crispEdges"/); assert.ok(svg.length < 5000); assert.doesNotMatch(svg, /<script|<image|<foreignObject|<text|onload=|https?:\/\/(?!www.w3.org\/2000\/svg)/);
+});
+
+test('published list preserves the user order and all fourteen names without sample leftovers', () => {
+  assert.deepEqual(SHARING_CATALOG.map(e => e.title), ['诡秘之主', '高智商犯罪', '游戏入侵', '我的治愈系游戏', '诡舍', '十日终焉', '我不是戏神', 'CLANNAD', '四月一日君寻', '翼 年代记', '黑暗之魂', '只狼', '传说之下', '蔚蓝']);
+  const data = validateSharingCatalog(SHARING_CATALOG);
+  assert.equal(new Set(data.map(e => e.id)).size, 14); assert.ok(data.every(e => !e.id.endsWith('-example')));
+  assert.ok(data.every(e => e.creator && e.summary && e.tags.length)); assert.ok(data.every(e => sharingLink(e.link)));
+});
+test('review is genuinely optional and remains separate from supplied factual summaries', () => {
+  const data = catalog({ review: undefined }); assert.equal(data[0].review, '');
+  assert.equal(catalog({ review: '' })[0].review, ''); assert.equal(catalog({ review: ' 我的感想 ' })[0].review, '我的感想');
+  const f = fixture({ entries: SHARING_CATALOG }); f.open();
+  assert.equal(f.node('sharing-detail-review').textContent, SHARING_REVIEW_PENDING);
+  assert.equal(f.node('sharing-detail-summary').textContent, SHARING_CATALOG[0].summary);
+  assert.match(f.node('sharing-note').textContent, /简介为无剧透资料整理，不代写个人感想/); f.ui.dispose();
+});
+test('the new game category is finite and does not admit arbitrary cover paths or prototypes', () => {
+  assert.deepEqual(Object.keys(SHARING_TYPES), ['novel', 'anime', 'game']);
+  const data = catalog({ type: 'game', tags: ['Celeste'] }); assert.equal(sharingResults(data, { type: 'game' }).total, 1);
+  for (const type of ['games', '../game', '__proto__', 'constructor']) assert.throws(() => catalog({ type }));
+  const f = fixture({ entries: SHARING_CATALOG }); f.category('game'); assert.equal(f.ui.results.total, 4);
+  assert.equal(f.root.children.filter(n => n.getAttribute('aria-pressed') === 'true').length, 1);
+  const image = f.node('sharing-list').children[0].children[0].children[0]; assert.equal(image.src, '/assets/sharing/art/game.svg?sharing-v2'); f.ui.dispose();
+});
+test('real catalog pagination reaches 6 / 6 / 2 entries, then novel 6 / 1 and small anime/game shelves', () => {
+  const f = fixture({ entries: SHARING_CATALOG });
+  assert.equal(f.ui.results.total, 14); assert.equal(f.ui.results.pages, 3); assert.equal(f.ui.results.entries.length, 6);
+  assert.equal(f.node('sharing-pagination').hidden, false);
+  f.node('sharing-next').fire('click'); assert.equal(f.ui.results.entries.length, 6);
+  f.node('sharing-next').fire('click'); assert.deepEqual(f.ui.results.entries.map(e => e.title), ['传说之下', '蔚蓝']);
+  assert.equal(f.node('sharing-next').disabled, true);
+  f.category('novel'); assert.equal(f.ui.results.total, 7); assert.equal(f.ui.results.page, 1);
+  f.node('sharing-next').fire('click'); assert.deepEqual(f.ui.results.entries.map(e => e.title), ['我不是戏神']);
+  f.category('anime'); assert.equal(f.ui.results.total, 3); assert.equal(f.node('sharing-pagination').hidden, true);
+  f.category('game'); assert.equal(f.ui.results.total, 4); assert.equal(f.node('sharing-pagination').hidden, true); f.ui.dispose();
+});
+for (const [query, expected] of [['乌贼', '诡秘之主'], ['紫金陈', '高智商犯罪'], ['猫不秃', '游戏入侵'], ['CLANNAD', 'CLANNAD'], ['ｃｌａｎｎａｄ', 'CLANNAD'], ['xxxholic', '四月一日君寻'], ['Tsubasa', '翼 年代记'], ['Dark Souls', '黑暗之魂'], ['sekiro', '只狼'], ['UNDERTALE', '传说之下'], ['Celeste', '蔚蓝']])
+  test(`real catalog title/creator/English search ${query}`, () => {
+    const results = sharingResults(validateSharingCatalog(SHARING_CATALOG), { query }); assert.deepEqual(results.entries.map(e => e.title), [expected]);
+  });
+test('game filters, no-review fallback and cross-section state use the same safe detail lifecycle', () => {
+  const f = fixture({ entries: SHARING_CATALOG }); f.category('game'); f.search('Celeste'); const button = f.open();
+  assert.equal(f.node('sharing-detail-title').textContent, '蔚蓝'); assert.equal(f.node('sharing-detail-review').textContent, SHARING_REVIEW_PENDING);
+  assert.equal(f.node('sharing-spoiler').hidden, true); assert.equal(f.node('sharing-source').href, 'https://store.steampowered.com/app/504230/');
+  f.node('sharing-close').fire('click'); assert.equal(f.doc.activeElement, button);
+  f.root.hidden = true; f.doc.fire('site:section-change', { detail: { view: 'home' } });
+  f.root.hidden = false; f.doc.fire('site:section-change', { detail: { view: 'sharing' } }); assert.equal(f.ui.results.total, 1); assert.equal(f.node('sharing-search').value, 'Celeste'); f.ui.dispose();
+  const fallback = fixture({ entries: [SHARING_CATALOG.at(-1)], modal: false });
+  assert.ok(fallback.node('sharing-list').children[0].children[1].children.some(n => n.textContent === SHARING_REVIEW_PENDING)); fallback.ui.dispose();
+});
+test('new markup explicitly labels summaries and preserves old cache/module identities', () => {
+  const html = read('index.html'), ui = read('assets/sharing/ui.js'), css = read('assets/sharing/sharing.css');
+  assert.match(html, /data-sharing-type="game"/); assert.match(html, /小说 \/ 动画 \/ 游戏/); assert.match(html, /作品简介 · 资料整理/); assert.match(html, /站长的分享理由/);
+  assert.doesNotMatch(html.slice(html.indexOf('id="sharing-fallback"'), html.indexOf('id="sharing-list"')), /展示模板|等待第一份/);
+  assert.match(ui, /catalog.js\?sharing-v2/); assert.match(ui, /sharing.js\?sharing-v2/); assert.match(css, /repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(html, /site-navigation-ui.js\?sharing-v1/); assert.match(html, /app.js\?sharing-v1/); assert.match(html, /town.js\?town-seasons-v2/);
 });
