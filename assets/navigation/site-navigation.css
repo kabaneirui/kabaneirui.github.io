@@ -1,7 +1,7 @@
-/* Seven actual views, not seven more anchors on an endless page. Keep the player/pet globally mounted. */
+/* Eight actual views, not eight more anchors on an endless page. Keep the player/pet globally mounted. */
 [data-site-surface][hidden],.site-sections[hidden]{display:none!important}
 .site-sections{position:sticky;top:0;z-index:9;min-width:0;margin:20px 0 0;padding:8px 10px 0;background:var(--paper);border:1px solid var(--line);box-shadow:3px 3px 0 var(--retro-shadow)}
-.site-sections-links{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.site-sections-links{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
 .site-sections-links a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;min-width:0;padding:8px 6px;font:16px/1.5 var(--pixel);color:var(--muted);background:var(--retro-panel);border:1px solid var(--line);text-align:center}
 .site-sections-links a:hover{color:var(--retro-cyan);border-color:var(--retro-cyan)}
 .site-sections-links a[aria-current="page"]{color:var(--retro-cyan);background:#20303d;border-color:var(--retro-cyan);box-shadow:inset 0 -3px var(--retro-cyan)}

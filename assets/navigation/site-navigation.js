@@ -3,6 +3,7 @@ export const SITE_SECTIONS=Object.freeze([
   ['home','首页','#site-map'],['arcade','街机厅','#game-shelf'],['manor','兔兔庄园','#shared-manor'],
   ['studio','像素画室','#pixel-doodle'],['mail','信箱 / 树洞','#rabbit-mailbox'],
   ['aquarium','像素水族箱','#pixel-aquarium'],['profile','小兔 / 手帐','#pet-home'],
+  ['sharing','分享角','#sharing-corner'],
 ].map(([id,name,href])=>Object.freeze({id,name,href})));
 export const SITE_NAVIGATION_KEY='march-rabbit-navigation-v1';
 const section=id=>SITE_SECTIONS.find(s=>s.id===id)??null;

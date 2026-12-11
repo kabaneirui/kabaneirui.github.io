@@ -54,7 +54,7 @@ export function initCompanion({ onCare, onManage }) {
   const lobby = $('arcade');
   const inArcade = target => game.contains(target) || lobby.contains(target);
   const inDoodle = target => !!target?.closest?.('#pixel-doodle, #pixel-stickers, #sticker-layer, #sticker-dock');
-  const inWorkspace = target => inArcade(target) || inDoodle(target) || !!target?.closest?.('#rabbit-mailbox, #pixel-aquarium');
+  const inWorkspace = target => inArcade(target) || inDoodle(target) || !!target?.closest?.('#rabbit-mailbox, #pixel-aquarium, #sharing-corner');
   for (const pose of poses) { const image = new Image(); image.src = art(pose); }
 
   function viewport() {
@@ -303,7 +303,7 @@ export function initCompanion({ onCare, onManage }) {
     const busy = gameHovered || heldPointer !== null || performance.now() < busyUntil || (inWorkspace(document.activeElement) && document.activeElement.matches(':focus-visible'));
     const screen = viewport();
     const rect = game.getBoundingClientRect();
-    const controls = [...document.querySelectorAll('#arcade button, #arcade input, #arcade select, #site-map, #pixel-doodle #doodle-panel, #rabbit-mailbox #mail-panel, #pixel-aquarium #aqua-panel, #pixel-doodle canvas, #pixel-doodle button, #pixel-doodle input, #pixel-doodle select, #pixel-doodle a, #pixel-stickers, #sticker-layer[data-editing="true"] .pixel-sticker, #sticker-dock, #travel-journal button, .player-toolbar button, #music-toggle, #music-mini-play, #music-mini-stop, #music-open-default, #music-panel button, #music-panel a, #music-panel input, #music-panel select, #music-panel summary, #site-sections, #music-embed-host iframe, .site-footer a')]
+    const controls = [...document.querySelectorAll('#arcade button, #arcade input, #arcade select, #site-map, #pixel-doodle #doodle-panel, #rabbit-mailbox #mail-panel, #pixel-aquarium #aqua-panel, #pixel-doodle canvas, #pixel-doodle button, #pixel-doodle input, #pixel-doodle select, #pixel-doodle a, #pixel-stickers, #sticker-layer[data-editing="true"] .pixel-sticker, #sticker-dock, #sharing-corner button, #sharing-corner input, #sharing-corner a, #sharing-corner summary, #travel-journal button, .player-toolbar button, #music-toggle, #music-mini-play, #music-mini-stop, #music-open-default, #music-panel button, #music-panel a, #music-panel input, #music-panel select, #music-panel summary, #site-sections, #music-embed-host iframe, .site-footer a')]
       .filter(el => el.getClientRects().length)
       .map(el => { const r = el.getBoundingClientRect(); return { left: r.left - screen.offsetLeft, top: r.top - screen.offsetTop, width: r.width, height: r.height }; });
     const petRect = root.getBoundingClientRect();
