@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="/assets/mailbox/mailbox.css?mail-feedback-v1">
   <link rel="stylesheet" href="/assets/aquarium/aquarium.css?aquarium-v1">
   <link rel="stylesheet" href="/assets/town/town.css?town-seasons-v2">
+  <link rel="stylesheet" href="/assets/town/town-postcard.css?town-card-v1">
   <link rel="preload" href="/assets/arcade/fonts/fusion-pixel-12px-zh-hans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/assets/arcade/theme-boot.js?retro-v1"></script>
   <!-- Pin the shared save modules together; cached game modules still resolve one store instance. -->
@@ -50,6 +51,7 @@
   <script type="module" src="/assets/mailbox/ui.js?mail-feedback-v1"></script>
   <script type="module" src="/assets/aquarium/ui.js?aquarium-v1"></script>
   <script type="module" src="/assets/town/town.js?town-seasons-v2"></script>
+  <script type="module" src="/assets/town/town-postcard-ui.js?town-card-v1"></script>
   <title>三月兔的霓虹街机 · 给生活按一下暂停键</title>
 </head>
 <body>
@@ -169,7 +171,7 @@
                 <img class="town-bunny" src="/assets/town/art/rabbit.svg" width="112" height="96" alt="" aria-hidden="true" decoding="async">
                 <span class="town-fireflies" aria-hidden="true"><i></i><i></i><i></i></span><span class="town-season-drift" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="town-snowfall" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><img class="town-snowman" src="/assets/town/art/snow-rabbit.svg" width="48" height="64" alt="" aria-hidden="true" decoding="async">
               </nav>
-              <div class="town-footer"><p id="town-hint">点一栋小屋，去喜欢的角落。也可以用 Tab 选招牌、Enter 前往；原来的入口都还在。</p><a href="#travel-journal">翻翻旅行手帐 ↗</a></div><p class="town-note">只是另一条小路：不自动开始游戏、不打开共享服务，也不会改动你的存档。</p><p class="town-note">昼夜按北京时间固定时段变化，不代表实时天气或日出日落；选择仅本页有效。</p><p id="town-season-note" class="town-note">季节按北京月份划分：3–5 月春、6–8 月夏、9–11 月秋、12–2 月冬。春日花瓣、秋日落叶与冬日飘雪都是艺术装饰，不代表北京实时天气；选择仅本页有效。</p><noscript><p class="town-note">地图仍可跳转，保留静态白天和冬日明信片；昼夜、季节切换和动态小景需要 JavaScript。</p></noscript>
+              <div class="town-footer"><p id="town-hint">点一栋小屋，去喜欢的角落。也可以用 Tab 选招牌、Enter 前往；原来的入口都还在。</p><button id="town-card-open" type="button" aria-haspopup="dialog" aria-controls="town-card-dialog" disabled>制作小镇明信片 ▧</button><a href="#travel-journal">翻翻旅行手帐 ↗</a></div><p class="town-note">只是另一条小路：不自动开始游戏、不打开共享服务，也不会改动你的存档。</p><p class="town-note">昼夜按北京时间固定时段变化，不代表实时天气或日出日落；选择仅本页有效。</p><p id="town-season-note" class="town-note">季节按北京月份划分：3–5 月春、6–8 月夏、9–11 月秋、12–2 月冬。春日花瓣、秋日落叶与冬日飘雪都是艺术装饰，不代表北京实时天气；选择仅本页有效。</p><noscript><p class="town-note">地图仍可跳转，保留静态白天和冬日明信片；昼夜、季节切换和动态小景需要 JavaScript。</p></noscript>
             </section>
             <div id="lobby-continue" class="lobby-continue" hidden><div><span>上次的冒险，还好好留着</span><h2 id="lobby-continue-title">接着上次玩</h2><p id="lobby-continue-progress"></p></div><button id="lobby-continue-button" type="button">继续上次进度 <span aria-hidden="true">→</span></button></div>
             <div class="lobby-shelf-heading" id="game-shelf"><div><span class="section-eyebrow">SELECT YOUR GAME / 选一台街机</span><h2>今天想玩哪一台？</h2></div><button id="lobby-random" type="button">帮我随机挑一台 <span aria-hidden="true">✧</span></button></div>
@@ -537,6 +539,15 @@
         <p id="journal-postcard-status" class="journal-postcard-status" role="status" aria-live="polite"></p>
         <p class="journal-privacy">只记录首次小里程碑，不记录每一次点击。旧足迹没有日期就标成“日期未记录”，不会编造时间。手帐仅保存在当前浏览器，随 JSON 存档一起备份。</p>
       </section>
+
+      <dialog id="town-card-dialog" class="town-card-dialog" aria-labelledby="town-card-title" aria-describedby="town-card-privacy">
+        <div class="town-card-heading"><div><span class="section-eyebrow">TOWN_POSTCARD.EXE / 带走一片四季</span><h2 id="town-card-title">把喜欢的小镇，装进口袋。</h2></div><button id="town-card-close" type="button" aria-label="关闭小镇明信片">×</button></div>
+        <div class="town-card-controls"><label for="town-card-season">明信片季节<select id="town-card-season"><option value="current">当前小镇</option><option value="spring">春日新绿</option><option value="summer">夏日树荫</option><option value="autumn">秋日暖色</option><option value="winter">冬日来信</option></select></label><label for="town-card-period">明信片昼夜<select id="town-card-period"><option value="current">当前小镇</option><option value="day">白天</option><option value="night">夜晚</option></select></label></div>
+        <figure class="town-card-frame"><img id="town-card-preview" class="town-card-preview" width="2048" height="1536" alt="小镇明信片预览" hidden><figcaption id="town-card-caption" class="town-card-caption"></figcaption></figure>
+        <p id="town-card-status" class="town-card-status" role="status" aria-live="polite">先选季节与昼夜，再制作一张明信片。</p>
+        <div class="town-card-actions"><button id="town-card-generate" type="button">生成明信片</button><a id="town-card-download" class="town-card-download" download hidden>保存 PNG 明信片 ↓</a></div>
+        <p id="town-card-privacy" class="town-card-privacy">仅绘制小镇、像素邮票、北京日期与固定小兔寄语，不截取网页、留言、昵称或存档。2048 × 1536 PNG 在本机生成，不上传；手机也可长按预览保存。选项只影响这张图片，不改变地图季节或昼夜。</p>
+      </dialog>
 
       <dialog id="postcard-dialog" class="postcard-dialog" aria-labelledby="postcard-title" aria-describedby="postcard-caption">
         <div class="postcard-dialog-heading"><div><span class="section-eyebrow">A LITTLE MEMORY TO KEEP</span><h2 id="postcard-title">小兔的纪念明信片</h2></div><button type="button" id="postcard-close" aria-label="关闭明信片预览">×</button></div>

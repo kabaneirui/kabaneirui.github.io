@@ -1,0 +1,21 @@
+/* Native top-layer window: desktop pets and pointer effects stay behind it. */
+.town-card-dialog{box-sizing:border-box;width:min(920px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px;border:1px solid #7ba7aa;border-radius:0;background:var(--retro-panel,#171727);color:var(--ink,#eee5fa);overflow:auto;box-shadow:6px 6px 0 #0b1023}
+.town-card-dialog::backdrop{background:#0b1023c9}
+.town-card-heading{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.town-card-heading h2{margin:10px 0 14px;font:24px/1.5 var(--pixel);overflow-wrap:anywhere}
+.town-card-dialog button,.town-card-download{box-sizing:border-box;min-height:44px;padding:10px 14px;border:1px solid #77949d;border-radius:0;background:var(--retro-raised,#25263b);color:var(--ink,#eee5fa);font:12px/1.7 var(--font);cursor:pointer;text-decoration:none}
+#town-card-close{flex-shrink:0;min-width:44px;padding:8px;font-size:20px}
+.town-card-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 16px}
+.town-card-controls label{min-width:0;font:12px/1.8 var(--font);color:var(--retro-cyan,#9ad8cc)}
+.town-card-controls select{box-sizing:border-box;display:block;min-height:44px;width:100%;min-width:0;margin-top:4px;padding:8px;border:1px solid #77949d;border-radius:0;background:var(--retro-raised,#25263b);color:var(--ink,#eee5fa);font:12px/1.7 var(--font)}
+.town-card-frame{margin:0;padding:6px;border:1px solid #667d8c;background:#101827;min-height:80px}
+.town-card-preview{display:block;width:100%;height:auto;image-rendering:pixelated;user-select:auto}
+.town-card-dialog [hidden]{display:none!important}
+.town-card-caption,.town-card-status,.town-card-privacy{font:11px/1.9 var(--font);color:var(--muted,#b4a8c9);overflow-wrap:anywhere}
+.town-card-status{min-height:22px;color:var(--retro-cyan,#9ad8cc)}
+.town-card-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.town-card-download{display:inline-flex;align-items:center;border-color:#a5d8bd;background:#27443e;color:#e3f9eb}
+.town-card-dialog button:disabled{opacity:.65;cursor:default}
+.town-card-dialog :is(button,select,a):focus-visible{outline:2px solid #c8a1e8;outline-offset:3px}
+.pixel-town #town-card-open{font-size:11px;color:var(--retro-cyan)}
+@media(max-width:420px){.town-card-dialog{padding:12px;width:calc(100% - 16px);max-height:calc(100dvh - 16px)}.town-card-heading h2{font-size:20px}.town-card-controls{grid-template-columns:1fr;gap:8px}.town-card-actions>*{width:100%;justify-content:center}}
