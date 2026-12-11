@@ -104,7 +104,7 @@ test('input focus and media changes clear active frames; hybrid devices may stil
 });
 test('markup is decorative, toggle is accessible and mobile toolbar has no cursor replacement or external assets',()=>{
   const html=read('index.html'),css=read('assets/arcade/pointer-effects.css'),app=read('assets/arcade/app.js');
-  assert.match(html,/<canvas id="pointer-pixels"[^>]*aria-hidden="true" hidden/);assert.match(html,/id="pointer-effects-toggle"[^>]*aria-pressed="true"[^>]*aria-label=/);assert.match(html,/id="pointer-effects-status"[^>]*aria-live="polite"/);assert.match(app,/pointer-effects-ui.js\?doodle-fix-v1/);
+  assert.match(html,/<canvas id="pointer-pixels"[^>]*aria-hidden="true" hidden/);assert.match(html,/id="pointer-effects-toggle"[^>]*aria-pressed="true"[^>]*aria-label=/);assert.match(html,/id="pointer-effects-status"[^>]*aria-live="polite"/);assert.match(app,/pointer-effects-ui.js\?aquarium-v1/);
   assert.match(css,/pointer-events:none/);assert.match(css,/position:fixed/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/\.retro-toolbar\{flex-wrap:wrap/);assert.doesNotMatch(css,/cursor:none|cursor:url|https?:|animation:/);
 });
 

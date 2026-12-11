@@ -6,7 +6,7 @@
 
 - `guestbook` 投递先进入 `pending`；只有站长明确审核通过后，公开接口才返回昵称、邮票、正文和投递日期。公开墙最近最多 20 张。
 - `treehole` 不收集昵称，状态固定为 `private`；没有公开读取接口，即使站长密钥正确，也不能执行公开操作。
-- 管理页 `/mailbox-admin/` 与主页分离，默认只读取公开留言；私密内容须站长主动选择树洞。站长可单张删除，审核／删除都需要确认，没有一键重置。
+- 管理页 `/mailbox-admin/` 与主页分离，默认只读取公开留言；私密内容须站长主动选择树洞。站长可单张删除，审核／删除都需要确认，没有一键重置。回信扩展只用于已审核公开留言；树洞没有回复入口。
 - **不是端到端加密，也不承诺绝对匿名。** 正文由服务提供方存储、处理，获得独立站长密钥的人可以读取管理列表。不保证回复。不要提交姓名、联系方式、密码或其他敏感身份信息。
 - Worker 根据边缘请求 IP 生成加盐 SHA-256 访客标记；应用不持久保存明文 IP。防刷记录在下一次请求进入新小时后替换；信件记录保存访客标记和正文摘要，删除信件会删除该记录。投递回执也保存访客标记／摘要，直到被最近 400 条回执的上限淘汰；删除正文不会立即删除回执，以防原编号重试重新创建信件。标记并非“发送后立即清除”。
 - 正文保留到站长删除，没有自动到期删除。每栏最多 100 张，满了拒绝新投递，不默默丢弃旧信。
@@ -25,9 +25,10 @@ npm run dev:mailbox -- --seed-demo
 打开 `http://localhost:4184/?mailbox-demo=1#rabbit-mailbox`。
 
 - 仅监听 `127.0.0.1:4184`，静态站和 API 同源。
-- 数据保存在进程内存，重启清空；合成示例一封已审核公开信、一封私密信明确标为本机演示。
+- 数据保存在进程内存，重启清空；合成示例为一封带站长回信的已审核公开信、一封私密信，正文和回信都明确标为本机演示。
 - 自动生成的临时演示站长密钥只写到 `/private/tmp/march-rabbit-mailbox-demo-4184.token`（0600），不打印、不入仓库；不是生产密钥。
 - 管理页为 `http://localhost:4184/mailbox-admin/?mailbox-demo=1`，只在手动登录后读取管理列表。
+- 本机演示模式的管理页／返回主页链接保留 `?mailbox-demo=1`，不会因跳转意外使用生产 API；普通本机页面与生产链接不被修改。
 - 生产页面即使带 `?mailbox-demo=1`，也不会启用本机覆写。
 - 不访问生产农场；不请求 GitHub API。静态服务器拒绝提供 server、tests、scripts、隐藏文件及目录穿越路径。
 
@@ -56,11 +57,13 @@ npm run dev:mailbox -- --seed-demo
 | 方法 | 路径 | 权限与输出 |
 | --- | --- | --- |
 | GET | `/health` | 只返回版本、ready |
-| GET | `/letters` | 仅已审核公开信，不读取私密／待审核正文或数量 |
+| GET | `/letters` | 旧 DTO：仅已审核公开信，不读取回信、私密／待审核正文或数量 |
+| GET | `/letters?replies=1` | 已审核公开信，附 `reply: null` 或 `{text,updatedAt}` |
 | POST | `/submit` | 可信 Origin、严格公开／私密 DTO；返回通用回执，无正文回显 |
-| GET | `/admin/letters?kind=guestbook` | 独立 bearer token，公开信（含待审核） |
+| GET | `/admin/letters?kind=guestbook` | 独立 bearer token，旧 DTO，公开信（含待审核） |
+| GET | `/admin/letters?kind=guestbook&replies=1` | 独立 bearer token，公开信及回信；待审核只附 `reply:null` |
 | GET | `/admin/letters?kind=treehole` | 独立 bearer token，仅私密信，无昵称 |
-| POST | `/admin/action` | 独立 bearer token、可信 Origin、选中信 ID + revision；approve / delete |
+| POST | `/admin/action` | 独立 bearer token、可信 Origin、选中信 ID + revision；approve / delete / reply / withdraw-reply |
 
 - Unicode 正文 1～240 个 codepoints，昵称最多 12；严格字段／ID／时间／控制字符校验，规范化 NFC 和换行，纯 textContent 展示，不解析投稿 HTML。
 - 请求体实际流式上限 4 KB，客户端响应上限 256 KB，客户端超时 12 秒。请求 omit credentials、no-store、no-referrer。
@@ -69,6 +72,34 @@ npm run dev:mailbox -- --seed-demo
 - 网络结果不明时，前端冻结原文字和原编号，重试同一投递；成功回执到达后才清正文。已知拒绝保留文字，允许修正。
 - 相同 ID、访客标记和规范化正文返回原回执；另一个访客或不同正文不能覆盖原信。同 ID 管理重试返回原结果。最近 400 条之外不保证仍能找回回执；不要主动反复生成编号投递相同私密内容。
 - 损坏索引／正文／回执／防刷数据拒绝处理，不重置或公开；删除不影响农场或其他信件。
+
+## 站长回信扩展（2026-12-11 已部署，前端随本提交发布）
+
+### 管理行为
+
+仅已审核的 `guestbook` 可以发布、修改或撤下回信；署名由前端固定为「三月兔」。回信 1～240 个 Unicode codepoints，规范化与控制字符规则沿用留言；不接受 author、updatedAt 或身份字段输入。
+
+- 新命令 `reply` 为 `{version:1,id,action:"reply",letterId,revision,text}`；`withdraw-reply` 为 `{version:1,id,action:"withdraw-reply",letterId,revision}`。
+- 旧 approve/delete 命令与回执格式不变。管理请求仍须独立 bearer token、可信 Origin 和选中信件 revision。pending/treehole 回信操作拒绝，且不读取其 reply key；私密管理查询携带 `replies` 也拒绝。
+- 编辑不提交，发布／修改／撤下均需独立确认。草稿在本页内存，切后台、pagehide、锁定或卸载时清除；迟到响应不能重新恢复管理内容。
+- 不明结果允许同编号重试；已知冲突要求取消、退出编辑并刷新。确认写入后的管理列表失败不会重建待提交命令或鼓励再次发布。
+- 撤下仅删除当前回信，不删除原留言。删除留言同时清除选中 letter/reply，其他信件与树洞不受影响；回执保留规则不变，旧发布回执重试不会复活已撤下的回信或已删除的信。
+- 不添加楼中楼、点赞、自动回复、通知、账号或额外身份记录。**这不是树洞回信功能，树洞的隐私边界完全不变。**
+
+### 数据格式与兼容发布
+
+每封回信独立存为 `reply:<letterId>` → `{text,updatedAt}`；时间来自 Worker 时钟。meta 仍为 version:1，仅更新现有全局／选中信件 revision，原 createdAt 与正文不改变。reply/meta/receipt 在同一 transaction 写入；失败不安装新内存索引。损坏回信拒绝新列表／编辑／撤下，不覆盖或重置；默认旧列表仍能读取原留言。
+
+`replies=1` 是显式 opt-in，只支持公共列表与 guestbook 管理列表，值只能为单个 `1`。默认接口不读 reply key、不输出新增字段，因此缓存的旧前端仍能通过精确 DTO 校验。新客户端只有在 opt-in 请求得到 400 时回退旧路径，并在本页关闭回复入口；401/403/429/503 与损坏成功响应不降级、不假报成功。
+
+2026-12-11 获站长授权，独立 `march-rabbit-mailbox` 已部署回信扩展，版本 `65426071-dbab-4e28-8c0f-36332a00a5fe`，前端随本提交发布。现有 API、secrets、DO binding／class／实例和迁移历史不变，公共农场未修改。生产只读验收 `/health` 就绪、默认旧 DTO 不增加回信字段、`/letters?replies=1` 返回严格新 DTO、精确 CORS 和未授权管理 401 均通过；没有读取站长密钥或创建／编辑／删除任何生产信件。后续维护仍按以下顺序：
+
+1. 先获得授权，以现有 `server/mailbox/wrangler.toml` 更新独立 `march-rabbit-mailbox` Worker；保留 `MAILBOX` binding、`RabbitMailbox` class、`rabbit-mailbox-v1` 实例和迁移历史。
+2. 保留现有两份 secrets，不重新生成、不覆盖、不打印。生产 API 地址不变，`assets/mailbox/config.json` 无需修改。
+3. 兼容 Worker 发布后再推送前端；旧前端仍使用默认 DTO。不要把农场 Worker 纳入本次发布。
+4. 已写入回信后不要盲目回滚到旧 Worker：旧后端不读 reply key，旧 delete 不会清除它，可能产生遗留回信。优先保持新后端并回滚前端，或先做有备份的专门兼容维护；不要重置 DO 或迁移历史。
+
+新增 39 项专项测试；信箱共 110 / 110，全项目 1296 / 1296 通过，dry-run 打包通过。本机 HTTP 用临时合成凭证完成发布／修改／撤下和同编号重试，精确删除合成测试信后原演示信／树洞不变。Chrome 只验收公开示例、树洞隔离和未登录管理页；未通过 GUI 输入管理员凭证或执行管理写入。桌面与 320／390 px 窄屏无横向溢出，已恢复默认视口。测试服务使用 4185，未重启原 4184 或触碰原 4182 画作／相册／贴纸。
 
 ## 验收记录
 

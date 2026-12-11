@@ -1,0 +1,4 @@
+import {validateAquarium} from './aquarium.js?aquarium-v1';
+export const AQUARIUM_SAVE_KEY='march-rabbit:pixel-aquarium:v1',AQUARIUM_SAVE_LIMIT=16384;
+export function readAquariumSave(storage){let raw;try{raw=storage.getItem(AQUARIUM_SAVE_KEY);}catch{return {kind:'unavailable',raw:null,layout:null};}if(raw===null)return {kind:'empty',raw,layout:null};try{if(typeof raw!=='string'||new TextEncoder().encode(raw).length>AQUARIUM_SAVE_LIMIT)throw Error('oversize');return {kind:'loaded',raw,layout:validateAquarium(JSON.parse(raw))};}catch{return {kind:'damaged',raw,layout:null};}}
+export function writeAquariumSave(storage,layout,expectedRaw,{force=false}={}){const raw=JSON.stringify(validateAquarium(layout));try{if(!force&&storage.getItem(AQUARIUM_SAVE_KEY)!==expectedRaw)return {kind:'conflict'};storage.setItem(AQUARIUM_SAVE_KEY,raw);return {kind:'saved',raw};}catch{return {kind:'unavailable'};}}

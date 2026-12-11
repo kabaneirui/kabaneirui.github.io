@@ -1,4 +1,4 @@
-import {MailboxError,exactKeys,validId,validTime,validateSubmission,validateAction,validateReceipt} from '../../assets/mailbox/schema.js';
+import {MailboxError,exactKeys,validId,validTime,validateSubmission,validateAction,validateReceipt,validateReply} from '../../assets/mailbox/schema.js';
 const MAX_BODY=4096,MAX_KIND=100,MAX_RECEIPTS=400,ADMIN_HEADER='Authorization';
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
 const failure=e=>json({error:e instanceof MailboxError?e.message:'信箱暂时不可用；投递结果未确认，请保留本页并重试。'},e instanceof MailboxError?e.status:503);
@@ -12,7 +12,19 @@ export async function readJSON(request){
   try{while(true){const part=await reader.read();if(part.done)break;bytes+=part.value.byteLength;if(bytes>MAX_BODY){await reader.cancel();throw new MailboxError('纸条请求超过 4 KB。',413);}text+=decoder.decode(part.value,{stream:true});}text+=decoder.decode();return JSON.parse(text);}catch(e){if(e instanceof MailboxError)throw e;throw new MailboxError('纸条 JSON 格式不正确。');}
 }
 async function clientKey(request,env){const ip=request.headers.get('CF-Connecting-IP');if(!secretOK(env.MAILBOX_RATE_SALT)||!ip)throw new MailboxError('信箱防刷配置尚未就绪。',503);return digest(env.MAILBOX_RATE_SALT+':'+ip);}
-function route(request){const url=new URL(request.url),path=url.pathname;const methods={'/health':'GET','/letters':'GET','/submit':'POST','/admin/letters':'GET','/admin/action':'POST'};if(!methods[path])throw new MailboxError('没有这个信箱接口。',404);if(request.method!=='OPTIONS'&&request.method!==methods[path])throw new MailboxError('接口方法不支持。',405);if(path==='/admin/letters'){if([...url.searchParams.keys()].some(k=>k!=='kind')||url.searchParams.getAll('kind').length!==1||!['guestbook','treehole'].includes(url.searchParams.get('kind')))throw new MailboxError('请选择公开留言或私密树洞。');}else if(url.search)throw new MailboxError('接口不接受额外查询参数。');return {url,path};}
+function route(request){
+  const url=new URL(request.url),path=url.pathname,methods={'/health':'GET','/letters':'GET','/submit':'POST','/admin/letters':'GET','/admin/action':'POST'};
+  if(!methods[path])throw new MailboxError('没有这个信箱接口。',404);
+  if(request.method!=='OPTIONS'&&request.method!==methods[path])throw new MailboxError('接口方法不支持。',405);
+  const replies=url.searchParams.has('replies');
+  if(replies&&(url.searchParams.getAll('replies').length!==1||url.searchParams.get('replies')!=='1'))throw new MailboxError('回信查询格式不正确。');
+  if(path==='/admin/letters'){
+    if([...url.searchParams.keys()].some(k=>k!=='kind'&&k!=='replies')||url.searchParams.getAll('kind').length!==1||!['guestbook','treehole'].includes(url.searchParams.get('kind'))||replies&&url.searchParams.get('kind')!=='guestbook')throw new MailboxError('请选择公开留言或私密树洞。');
+  }else if(path==='/letters'){
+    if([...url.searchParams.keys()].some(k=>k!=='replies'))throw new MailboxError('接口不接受额外查询参数。');
+  }else if(url.search)throw new MailboxError('接口不接受额外查询参数。');
+  return {url,path,replies};
+}
 export default {async fetch(request,env){
   const origin=request.headers.get('Origin'),allowed=new Set((env.ALLOWED_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean)),permitted=!!origin&&allowed.has(origin);let response;
   try{
@@ -59,15 +71,26 @@ export class RabbitMailbox{
     const result={version:1,accepted:true,id:submission.id,kind:submission.kind,receivedAt:createdAt,replay:false};
     await this.ctx.storage.transaction(async tx=>{await tx.put('letter:'+submission.id,{submission,client,digest:hash});await this.addReceipt(tx,meta,key,{client,digest:hash,result});await tx.put('meta',meta);});this.meta=meta;return json(result,201);
   }
-  async list(kind,admin){const entries=this.meta.entries.filter(e=>e.kind===kind&&(admin||e.status==='approved')).slice(0,admin?100:20),letters=[];
-    for(const entry of entries){const raw=await this.ctx.storage.get('letter:'+entry.id),s=validateStored(raw,entry);letters.push(admin?{id:entry.id,kind,createdAt:entry.createdAt,revision:entry.revision,status:entry.status,text:s.text,...(kind==='guestbook'?{nickname:s.nickname,avatar:s.avatar}:{})}:{id:entry.id,createdAt:entry.createdAt,nickname:s.nickname,avatar:s.avatar,text:s.text});}
+  async readReply(entry){if(entry.kind!=='guestbook'||entry.status!=='approved')return null;const raw=await this.ctx.storage.get('reply:'+entry.id);if(raw===undefined)return null;try{return validateReply(raw);}catch{throw new MailboxError('回信存储损坏，已停止读取；不会覆盖或重置。',503);}}
+  async list(kind,admin,replies=false){const entries=this.meta.entries.filter(e=>e.kind===kind&&(admin||e.status==='approved')).slice(0,admin?100:20),letters=[];
+    for(const entry of entries){const raw=await this.ctx.storage.get('letter:'+entry.id),s=validateStored(raw,entry),extra=replies?{reply:await this.readReply(entry)}:{};letters.push(admin?{id:entry.id,kind,createdAt:entry.createdAt,revision:entry.revision,status:entry.status,text:s.text,...extra,...(kind==='guestbook'?{nickname:s.nickname,avatar:s.avatar}:{})}:{id:entry.id,createdAt:entry.createdAt,nickname:s.nickname,avatar:s.avatar,text:s.text,...extra});}
     return json({version:1,...(admin?{kind}:{}),letters});
   }
   async action(request){
     const command=validateAction(await readJSON(request)),key='receipt:admin:'+command.id,hash=await digest(JSON.stringify(command)),old=await this.ctx.storage.get(key);if(old){if(!exactKeys(old,'digest,result')||!exactKeys(old.result,'id,ok,revision,version')||old.result.version!==1||old.result.ok!==true||old.result.id!==command.id||!Number.isSafeInteger(old.result.revision)||old.result.revision<1)throw new MailboxError('管理回执损坏，不能确认操作。',503);if(old.digest!==hash)throw new MailboxError('管理编号已使用。',409);return json(old.result);}
     const entry=this.meta.entries.find(e=>e.id===command.letterId);if(!entry)throw new MailboxError('信件已经被整理，请刷新管理列表。',409);if(entry.revision!==command.revision)throw new MailboxError('另一页修改了信件，请刷新后重新确认。',409);if(command.action==='approve'&&entry.kind==='treehole')throw new MailboxError('树洞不能公开；没有执行操作。',403);
-    const meta=structuredClone(this.meta);meta.revision++;const selected=meta.entries.find(e=>e.id===entry.id);if(command.action==='approve'){selected.status='approved';selected.revision=meta.revision;}else meta.entries=meta.entries.filter(e=>e.id!==entry.id);
-    const result={version:1,ok:true,id:command.id,revision:meta.revision};await this.ctx.storage.transaction(async tx=>{if(command.action==='delete')await tx.delete('letter:'+entry.id);await this.addReceipt(tx,meta,key,{digest:hash,result});await tx.put('meta',meta);});this.meta=meta;return json(result);
+    const isReply=command.action==='reply'||command.action==='withdraw-reply';
+    if(isReply&&(entry.kind!=='guestbook'||entry.status!=='approved'))throw new MailboxError('只有已审核公开的留言可以回信；树洞不提供回信。',403);
+    if(isReply){const existing=await this.readReply(entry);if(command.action==='withdraw-reply'&&!existing)throw new MailboxError('没有可撤下的回信，请刷新列表。',409);}
+    const meta=structuredClone(this.meta);meta.revision++;const selected=meta.entries.find(e=>e.id===entry.id);
+    if(command.action==='delete')meta.entries=meta.entries.filter(e=>e.id!==entry.id);else{selected.revision=meta.revision;if(command.action==='approve')selected.status='approved';}
+    const result={version:1,ok:true,id:command.id,revision:meta.revision};
+    await this.ctx.storage.transaction(async tx=>{
+      if(command.action==='delete'){await tx.delete('letter:'+entry.id);await tx.delete('reply:'+entry.id);}
+      if(command.action==='reply')await tx.put('reply:'+entry.id,{text:command.text,updatedAt:this.clock()});
+      if(command.action==='withdraw-reply')await tx.delete('reply:'+entry.id);
+      await this.addReceipt(tx,meta,key,{digest:hash,result});await tx.put('meta',meta);
+    });this.meta=meta;return json(result);
   }
-  async fetch(request){try{return await this.serial(async()=>{const {url,path}=route(request);if(path==='/health'||request.method==='OPTIONS')throw new MailboxError('没有这个内部接口。',404);if(path.startsWith('/admin/'))await authenticate(request,this.env);const client=request.headers.get('X-Mailbox-Client');await this.throttle(client,false);if(path==='/letters')return this.list('guestbook',false);if(path==='/submit')return this.submit(request,client);if(path==='/admin/letters')return this.list(url.searchParams.get('kind'),true);return this.action(request);});}catch(e){return failure(e);}}
+  async fetch(request){try{return await this.serial(async()=>{const {url,path,replies}=route(request);if(path==='/health'||request.method==='OPTIONS')throw new MailboxError('没有这个内部接口。',404);if(path.startsWith('/admin/'))await authenticate(request,this.env);const client=request.headers.get('X-Mailbox-Client');await this.throttle(client,false);if(path==='/letters')return this.list('guestbook',false,replies);if(path==='/submit')return this.submit(request,client);if(path==='/admin/letters')return this.list(url.searchParams.get('kind'),true,replies);return this.action(request);});}catch(e){return failure(e);}}
 }

@@ -51,9 +51,9 @@ test('HTML previews and first idle frame use new art, with no obsolete avatar fl
   assert.equal((html.match(/\/pixel-pet\/idle.webp/g) || []).length, 4);
   assert.match(html, /id="desktop-pet-image"[^>]*width="256" height="256"/);
   assert.ok(html.indexOf('pixel-pet.css') > html.indexOf('retro.css'));
-  assert.match(html, /app.js\?mailbox-v1/);
-  assert.match(read('assets/arcade/app.js'), /pet-ui.js\?mailbox-v1/);
-  assert.match(read('assets/arcade/pet-ui.js'), /pet-companion.js\?mailbox-v1/);
+  assert.match(html, /app.js\?aquarium-v1/);
+  assert.match(read('assets/arcade/app.js'), /pet-ui.js\?aquarium-v1/);
+  assert.match(read('assets/arcade/pet-ui.js'), /pet-companion.js\?aquarium-v1/);
 });
 test('care window retains real controls and semantic meters/progress with numeric status', () => {
   assert.match(html, /PET_COMPANION.EXE/);

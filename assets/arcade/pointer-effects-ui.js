@@ -13,7 +13,7 @@ export function initPointerEffects({ document: doc = document, window: win = win
   try { storage = win.localStorage; enabled = pointerPreference(storage.getItem(POINTER_EFFECTS_KEY)); } catch { /* Session-only fallback. */ }
   const gameOpen = () => { const player = doc.getElementById('arcade-player'); return player && !player.hidden; };
   const allowed = () => !disposed && !!context && enabled && !motion.matches && mouse.matches && !doc.hidden && doc.hasFocus() && !gameOpen() && !doc.querySelector('dialog[open]');
-  const blocked = target => !target?.closest || !!target.closest('a, button, input, textarea, select, option, summary, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="slider"], .lobby-card, #desktop-pet, #desktop-pet-menu, #pet-home, #music-corner, #pixel-doodle, dialog');
+  const blocked = target => !target?.closest || !!target.closest('a, button, input, textarea, select, option, summary, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="slider"], .lobby-card, #desktop-pet, #desktop-pet-menu, #pet-home, #music-corner, #pixel-doodle, #pixel-aquarium, dialog');
   function on(target, type, fn, options) { target.addEventListener(type, fn, options); listeners.push(() => target.removeEventListener(type, fn, options)); }
   function clear() {
     if (frameId !== null) win.cancelAnimationFrame(frameId);

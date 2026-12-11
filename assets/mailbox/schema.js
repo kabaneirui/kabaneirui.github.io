@@ -16,13 +16,22 @@ export function validateSubmission(value){
   if(value.kind==='guestbook'&&exactKeys(value,'avatar,id,kind,nickname,text,version')&&AVATARS.includes(value.avatar))return {version:1,id:value.id,kind:'guestbook',nickname:nicknameText(value.nickname),avatar:value.avatar,text:letterText(value.text)};
   throw new MailboxError('纸条类型或字段不正确；树洞不收集昵称。');
 }
-export function validateAction(value){if(!exactKeys(value,'action,id,letterId,revision,version')||value.version!==1||!validId(value.id)||!validId(value.letterId)||!['approve','delete'].includes(value.action)||!Number.isSafeInteger(value.revision)||value.revision<1)throw new MailboxError('管理操作格式不正确。');return {...value};}
+export function replyText(value){try{return letterText(value);}catch{throw new MailboxError('回信需要 1～240 个字，不能包含控制字符。');}}
+export function validateReply(value){
+  if(!exactKeys(value,'text,updatedAt')||!validTime(value.updatedAt))throw new MailboxError('回信数据不正确。',502);
+  try{return {text:replyText(value.text),updatedAt:value.updatedAt};}catch{throw new MailboxError('回信内容不正确。',502);}
+}
+export function validateAction(value){
+  const fields=value?.action==='reply'?'action,id,letterId,revision,text,version':'action,id,letterId,revision,version';
+  if(!exactKeys(value,fields)||value.version!==1||!validId(value.id)||!validId(value.letterId)||!['approve','delete','reply','withdraw-reply'].includes(value.action)||!Number.isSafeInteger(value.revision)||value.revision<1)throw new MailboxError('管理操作格式不正确。');
+  return {...value,...(value.action==='reply'?{text:replyText(value.text)}:{})};
+}
 export function validatePublicLetters(value){
   if(!exactKeys(value,'letters,version')||value.version!==1||!Array.isArray(value.letters)||value.letters.length>20)throw new MailboxError('留言墙返回了不正确的数据。',502);const ids=new Set();
-  return {version:1,letters:value.letters.map(e=>{if(!exactKeys(e,'avatar,createdAt,id,nickname,text')||!validId(e.id)||ids.has(e.id)||!validTime(e.createdAt)||!AVATARS.includes(e.avatar))throw new MailboxError('留言墙数据不正确。',502);ids.add(e.id);return {id:e.id,nickname:nicknameText(e.nickname),avatar:e.avatar,text:letterText(e.text),createdAt:e.createdAt};})};
+  return {version:1,letters:value.letters.map(e=>{if(!(exactKeys(e,'avatar,createdAt,id,nickname,text')||exactKeys(e,'avatar,createdAt,id,nickname,reply,text'))||!validId(e.id)||ids.has(e.id)||!validTime(e.createdAt)||!AVATARS.includes(e.avatar))throw new MailboxError('留言墙数据不正确。',502);ids.add(e.id);return {id:e.id,nickname:nicknameText(e.nickname),avatar:e.avatar,text:letterText(e.text),createdAt:e.createdAt,...('reply' in e?{reply:e.reply===null?null:validateReply(e.reply)}:{})};})};
 }
 export function validateAdminLetters(value,kind){
   if(!exactKeys(value,'kind,letters,version')||value.version!==1||value.kind!==kind||!Array.isArray(value.letters)||value.letters.length>100)throw new MailboxError('管理列表返回了不正确的数据。',502);const ids=new Set();
-  return {version:1,kind,letters:value.letters.map(e=>{const names=kind==='guestbook'?'avatar,createdAt,id,kind,nickname,revision,status,text':'createdAt,id,kind,revision,status,text';if(!exactKeys(e,names)||e.kind!==kind||!validId(e.id)||ids.has(e.id)||!validTime(e.createdAt)||!Number.isSafeInteger(e.revision)||e.revision<1||kind==='guestbook'&&!AVATARS.includes(e.avatar)||!(kind==='guestbook'?['pending','approved']:['private']).includes(e.status))throw new MailboxError('管理列表内容不正确。',502);ids.add(e.id);return {...e,text:letterText(e.text),...(kind==='guestbook'?{nickname:nicknameText(e.nickname)}:{})};})};
+  return {version:1,kind,letters:value.letters.map(e=>{const names=kind==='guestbook'?'avatar,createdAt,id,kind,nickname,revision,status,text':'createdAt,id,kind,revision,status,text';if(!(exactKeys(e,names)||kind==='guestbook'&&exactKeys(e,'avatar,createdAt,id,kind,nickname,reply,revision,status,text'))||e.kind!==kind||!validId(e.id)||ids.has(e.id)||!validTime(e.createdAt)||!Number.isSafeInteger(e.revision)||e.revision<1||kind==='guestbook'&&!AVATARS.includes(e.avatar)||!(kind==='guestbook'?['pending','approved']:['private']).includes(e.status))throw new MailboxError('管理列表内容不正确。',502);if('reply' in e&&e.reply!==null&&e.status!=='approved')throw new MailboxError('未审核留言不能带回信。',502);ids.add(e.id);return {...e,...('reply' in e?{reply:e.reply===null?null:validateReply(e.reply)}:{}),text:letterText(e.text),...(kind==='guestbook'?{nickname:nicknameText(e.nickname)}:{})};})};
 }
 export function validateReceipt(value,submission){if(!exactKeys(value,'accepted,id,kind,receivedAt,replay,version')||value.version!==1||value.accepted!==true||value.id!==submission.id||value.kind!==submission.kind||!validTime(value.receivedAt)||typeof value.replay!=='boolean')throw new MailboxError('投递结果无法确认，请用原编号重试。',502);return {...value};}
