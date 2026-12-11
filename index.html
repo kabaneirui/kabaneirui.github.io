@@ -42,11 +42,12 @@
   <link rel="stylesheet" href="/assets/town/town.css?town-seasons-v2">
   <link rel="stylesheet" href="/assets/town/town-postcard.css?town-card-v1">
   <link rel="stylesheet" href="/assets/navigation/site-navigation.css?site-nav-v1">
+  <link rel="stylesheet" href="/assets/arcade/shelf.css?shelf-v1">
   <link rel="preload" href="/assets/arcade/fonts/fusion-pixel-12px-zh-hans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/assets/arcade/theme-boot.js?retro-v1"></script>
   <!-- Pin the shared save modules together; cached game modules still resolve one store instance. -->
-  <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?minesweeper-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?minesweeper-v1","/assets/arcade/games.js":"/assets/arcade/games.js?minesweeper-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?minesweeper-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?minesweeper-v1","/assets/arcade/brawl.js":"/assets/arcade/brawl.js?practice-v1","/assets/arcade/theme.js":"/assets/arcade/theme.js?retro-v1","/assets/arcade/music.js":"/assets/arcade/music.js?soundcloud-v1","/assets/arcade/music-embeds.js":"/assets/arcade/music-embeds.js?soundcloud-v1"}}</script>
-  <script type="module" src="/assets/arcade/app.js?site-nav-v1"></script>
+  <script type="importmap">{"imports":{"/assets/arcade/store.js":"/assets/arcade/store.js?minesweeper-v1","/assets/arcade/save-data.js":"/assets/arcade/save-data.js?minesweeper-v1","/assets/arcade/games.js":"/assets/arcade/games.js?shelf-v1","/assets/arcade/arcade-catalog.js":"/assets/arcade/arcade-catalog.js?minesweeper-v1","/assets/arcade/journal.js":"/assets/arcade/journal.js?minesweeper-v1","/assets/arcade/brawl.js":"/assets/arcade/brawl.js?practice-v1","/assets/arcade/theme.js":"/assets/arcade/theme.js?retro-v1","/assets/arcade/music.js":"/assets/arcade/music.js?soundcloud-v1","/assets/arcade/music-embeds.js":"/assets/arcade/music-embeds.js?soundcloud-v1"}}</script>
+  <script type="module" src="/assets/arcade/app.js?shelf-v1"></script>
   <script type="module" src="/assets/farm/home.js?estate-v2"></script>
   <script type="module" src="/assets/arcade/pixel-doodle-ui.js?album-v1"></script>
   <script type="module" src="/assets/mailbox/ui.js?mail-feedback-v1"></script>
@@ -193,8 +194,30 @@
               <div class="town-footer"><p id="town-hint">点一栋小屋，去喜欢的角落。也可以用 Tab 选招牌、Enter 前往；原来的入口都还在。</p><button id="town-card-open" type="button" aria-haspopup="dialog" aria-controls="town-card-dialog" disabled>制作小镇明信片 ▧</button><a href="#travel-journal">翻翻旅行手帐 ↗</a></div><p class="town-note">只是另一条小路：不自动开始游戏、不打开共享服务，也不会改动你的存档。</p><p class="town-note">昼夜按北京时间固定时段变化，不代表实时天气或日出日落；选择仅本页有效。</p><p id="town-season-note" class="town-note">季节按北京月份划分：3–5 月春、6–8 月夏、9–11 月秋、12–2 月冬。春日花瓣、秋日落叶与冬日飘雪都是艺术装饰，不代表北京实时天气；选择仅本页有效。</p><noscript><p class="town-note">地图仍可跳转，保留静态白天和冬日明信片；昼夜、季节切换和动态小景需要 JavaScript。</p></noscript>
             </section>
             <div id="lobby-continue" class="lobby-continue" hidden><div><span>上次的冒险，还好好留着</span><h2 id="lobby-continue-title">接着上次玩</h2><p id="lobby-continue-progress"></p></div><button id="lobby-continue-button" type="button">继续上次进度 <span aria-hidden="true">→</span></button></div>
-            <div class="lobby-shelf-heading" id="game-shelf"><div><span class="section-eyebrow">SELECT YOUR GAME / 选一台街机</span><h2>今天想玩哪一台？</h2></div><button id="lobby-random" type="button">帮我随机挑一台 <span aria-hidden="true">✧</span></button></div>
-            <div class="lobby-cards">
+            <div class="lobby-shelf-heading" id="game-shelf"><div><span class="section-eyebrow">SELECT YOUR GAME / 选一台街机</span><h2>今天想玩哪一台？</h2></div><button id="lobby-random" type="button"><span id="lobby-random-label">帮我随机挑一台</span> <span aria-hidden="true">✧</span></button></div>
+            <section id="lobby-browser" class="arcade-browser" aria-label="寻找游戏" hidden>
+              <div class="arcade-browser-header"><span>▦ arcade_index.exe / 街机索引</span><span>先挑一台，再慢慢玩</span></div>
+              <form id="lobby-search-form" class="arcade-search-form" role="search" aria-label="搜索街机">
+                <label for="lobby-search">找一台街机</label><input id="lobby-search" type="search" maxlength="60" placeholder="名字 / 关键词，如扫雷、空格" autocomplete="off" aria-controls="lobby-cards" aria-describedby="lobby-filter-count"><button id="lobby-filter-reset" type="button" disabled>清除筛选</button>
+              </form>
+              <div class="arcade-category-buttons" role="group" aria-label="街机分类">
+                <button type="button" data-shelf-category="all" aria-pressed="true" aria-controls="lobby-cards"><span aria-hidden="true">▦</span>全部</button>
+                <button type="button" data-shelf-category="puzzle" aria-pressed="false" aria-controls="lobby-cards"><span aria-hidden="true">◇</span>益智</button>
+                <button type="button" data-shelf-category="action" aria-pressed="false" aria-controls="lobby-cards"><span aria-hidden="true">◆</span>动作</button>
+                <button type="button" data-shelf-category="coop" aria-pressed="false" aria-controls="lobby-cards"><span aria-hidden="true">♧</span>双人</button>
+                <button type="button" data-shelf-category="rhythm" aria-pressed="false" aria-controls="lobby-cards"><span aria-hidden="true">♫</span>音游</button>
+              </div>
+              <p id="lobby-filter-count" class="arcade-filter-count" role="status" aria-live="polite" aria-atomic="true">全部街机 · 10 / 10 台</p>
+              <div id="lobby-search-empty" class="arcade-search-empty" hidden><strong>这台街机还没找到 ◇</strong>试试换个名字或关键词，也可以点「清除筛选」回到全部十台。分类和搜索会一起筛选。</div>
+              <div class="arcade-recent"><div class="arcade-recent-header"><h3>最近玩过 / 快捷入口</h3><button id="lobby-recent-clear" type="button" hidden>清除最近</button></div><p id="lobby-recent-hint">进入一台街机后，这里会留下快捷入口。</p>
+                <div id="lobby-recent-list" class="arcade-recent-list" hidden>
+                  <button type="button" data-recent-slot="0" hidden><span data-recent-name></span><span data-recent-action></span></button>
+                  <button type="button" data-recent-slot="1" hidden><span data-recent-name></span><span data-recent-action></span></button>
+                  <button type="button" data-recent-slot="2" hidden><span data-recent-name></span><span data-recent-action></span></button>
+                </div>
+              </div>
+            </section>
+            <div class="lobby-cards" id="lobby-cards">
             <article class="lobby-card lobby-mint" data-lobby-game="maze"><div class="lobby-cover"><img src="/assets/arcade/retro-art/covers/maze.svg" width="280" height="160" alt=""><span class="lobby-number">01</span><span class="lobby-completed" data-card-badge hidden>初次完成 ✓</span></div><div class="lobby-card-copy"><div class="lobby-tags"><span>单人</span><span>画画 / 益智</span></div><h3>兔子迷宫</h3><p class="lobby-description">画一条路，或陪小兔慢慢走。</p><p class="lobby-progress" data-card-progress>随时可以出发</p><p class="lobby-record" data-card-record>第一段冒险，等你来</p><button id="lobby-open-maze" type="button" data-open-game="maze">进去玩一会儿 <span aria-hidden="true">↗</span></button></div></article>
             <article class="lobby-card lobby-lavender" data-lobby-game="huarong"><div class="lobby-cover"><img src="/assets/arcade/retro-art/covers/huarong.svg" width="280" height="160" alt=""><span class="lobby-number">02</span><span class="lobby-completed" data-card-badge hidden>初次完成 ✓</span></div><div class="lobby-card-copy"><div class="lobby-tags"><span>单人</span><span>经典益智</span></div><h3>华容道</h3><p class="lobby-description">十块棋子，腾一条解围的路。</p><p class="lobby-progress" data-card-progress>随时可以出发</p><p class="lobby-record" data-card-record>第一段冒险，等你来</p><button id="lobby-open-huarong" type="button" data-open-game="huarong">进去玩一会儿 <span aria-hidden="true">↗</span></button></div></article>
             <article class="lobby-card lobby-peach" data-lobby-game="breakout"><div class="lobby-cover"><img src="/assets/arcade/retro-art/covers/breakout.svg" width="280" height="160" alt=""><span class="lobby-number">03</span><span class="lobby-completed" data-card-badge hidden>初次完成 ✓</span></div><div class="lobby-card-copy"><div class="lobby-tags"><span>单人</span><span>反应 / 动作</span></div><h3>打砖块</h3><p class="lobby-description">接住小兔球，碰一碰彩色砖块。</p><p class="lobby-progress" data-card-progress>随时可以出发</p><p class="lobby-record" data-card-record>第一段冒险，等你来</p><button id="lobby-open-breakout" type="button" data-open-game="breakout">进去玩一会儿 <span aria-hidden="true">↗</span></button></div></article>

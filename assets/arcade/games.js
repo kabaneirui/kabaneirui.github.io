@@ -45,6 +45,7 @@ export function openGame(game, focus = true) {
   active = game; lobby = false; display();
   if (changed) store.update(save => { save.settings.activeGame = game; }, 'game-choice');
   notify();
+  document.dispatchEvent(new CustomEvent('arcade:game-open', { detail: { game } }));
   if (focus) {
     player.scrollIntoView({ block: 'start', behavior: 'instant' });
     const title = panels[game].querySelector('h2'); title.tabIndex = -1; title.focus({ preventScroll: true });
@@ -59,7 +60,9 @@ export function showLobby(focus = true) {
   document.dispatchEvent(new CustomEvent('arcade:before-export')); store.flush();
   if (focus) {
     lobbyPanel.scrollIntoView({ block: 'start', behavior: 'instant' });
-    document.getElementById(`lobby-open-${active}`).focus({ preventScroll: true });
+    // A filtered-out card cannot take focus: keep the return action in the visible shelf.
+    const destination = [document.getElementById(`lobby-open-${active}`), document.getElementById('lobby-search'), document.getElementById('lobby-random')].find(node => node?.getClientRects().length);
+    destination?.focus({ preventScroll: true });
   }
 }
 for (const [game, button] of Object.entries(choices)) button.addEventListener('click', () => openGame(game));

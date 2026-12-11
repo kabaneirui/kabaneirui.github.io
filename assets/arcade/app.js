@@ -5,7 +5,7 @@ import './music-ui.js?music-friend-v1';
 import { createMaze, solveMaze, movePlayer } from './maze.js';
 import { store } from './store.js';
 import { newRoundId, puzzleHash, rewardCompletion } from './save-data.js';
-import './pet-ui.js?site-nav-v1';
+import './pet-ui.js?shelf-v1';
 import './minesweeper-ui.js?minesweeper-v1';
 import './huarong-ui.js';
 import './breakout-ui.js';
@@ -16,7 +16,7 @@ import './bubble-ui.js';
 import './brawl-ui.js?result-v1';
 import './rhythm-ui.js?doodle-fix-v1';
 import './games.js';
-import './lobby-ui.js';
+import './lobby-ui.js?shelf-v1';
 import './journal-ui.js?result-v1';
 
 const $ = (id) => document.getElementById(id);

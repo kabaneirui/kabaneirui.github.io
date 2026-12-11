@@ -1,0 +1,29 @@
+/* A small millennium-era cabinet index. Original game cards stay in place. */
+.arcade-browser{min-width:0;margin:0 0 24px;padding:16px;border:1px solid var(--line);background:var(--retro-panel);box-shadow:3px 3px 0 var(--retro-shadow)}
+.arcade-browser-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 14px;color:var(--retro-purple);font:9px/1.7 var(--mono)}
+.arcade-browser-header>span:last-child{color:var(--muted);font:12px/1.5 var(--pixel)}
+.arcade-search-form{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}
+.arcade-search-form label{font:12px var(--pixel);color:var(--retro-cyan)}
+.arcade-search-form input{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:0;padding:10px 12px;background:var(--paper);color:var(--ink);font:14px/1.5 var(--pixel)}
+.arcade-search-form input::placeholder{color:var(--muted);opacity:1}
+.arcade-browser button{min-height:44px;border:1px solid var(--line);border-radius:1px;padding:9px 12px;background:var(--retro-raised);color:var(--ink);font:12px/1.5 var(--pixel);cursor:pointer}
+.arcade-browser button:hover:not(:disabled){border-color:var(--retro-cyan);color:var(--retro-cyan)}
+.arcade-browser button:disabled{color:var(--muted);opacity:.6;cursor:default}
+.arcade-category-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.arcade-category-buttons button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1 1 90px}
+.arcade-category-buttons button span{font:14px monospace;color:var(--retro-purple)}
+.arcade-category-buttons button[aria-pressed="true"]{color:var(--retro-cyan);border-color:var(--retro-cyan);background:#20303d;box-shadow:inset 0 -2px var(--retro-cyan)}
+.arcade-filter-count{margin:12px 0 0;min-height:20px;font-size:11px;line-height:1.8;color:var(--muted)}
+.arcade-recent{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.arcade-recent-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.arcade-recent h3{font:16px/1.5 var(--pixel);font-weight:400;color:var(--retro-purple);margin:0}
+.arcade-recent-header button{padding:6px 10px;font-size:11px;background:transparent}
+.arcade-recent p{margin:6px 0 10px;font-size:10px;line-height:1.8;color:var(--muted)}
+.arcade-recent-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.arcade-recent-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;text-align:left}
+.arcade-recent-list [data-recent-name]{overflow-wrap:anywhere}
+.arcade-recent-list [data-recent-action]{white-space:nowrap;color:var(--retro-cyan);font-size:10px}
+.arcade-search-empty{padding:18px 12px;margin:14px 0 0;border:1px dashed var(--line);background:var(--paper);color:var(--muted);font-size:12px;line-height:1.9}
+.arcade-search-empty strong{display:block;color:var(--retro-pink);font:16px/1.5 var(--pixel);font-weight:400;margin-bottom:6px}
+@media(max-width:700px){.arcade-search-form{grid-template-columns:minmax(0,1fr) auto;gap:8px}.arcade-search-form label{grid-column:1/-1}.arcade-recent-list{grid-template-columns:1fr}.arcade-category-buttons button{flex-basis:75px}.arcade-browser-header>span:last-child{display:none}}
+@media(max-width:380px){.arcade-browser{padding:12px}.arcade-search-form input{font-size:12px;padding:10px 8px}.arcade-browser button{padding:9px 8px}.arcade-category-buttons{gap:6px}.arcade-category-buttons button{flex-basis:64px}}

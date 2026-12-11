@@ -11,9 +11,10 @@ test('retro skin loads after existing themes and all game/storage imports remain
   assert.ok(html.indexOf('theme.css')<html.indexOf('retro.css'));
   assert.ok(html.indexOf('retro.css')<html.indexOf('theme-boot.js'));
   const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);
-  for(const module of ['store','save-data','games'])assert.equal(map.imports[`/assets/arcade/${module}.js`],`/assets/arcade/${module}.js?minesweeper-v1`);
+  for(const module of ['store','save-data'])assert.equal(map.imports[`/assets/arcade/${module}.js`],`/assets/arcade/${module}.js?minesweeper-v1`);
+  assert.equal(map.imports['/assets/arcade/games.js'],'/assets/arcade/games.js?shelf-v1');
   assert.equal(map.imports['/assets/arcade/theme.js'],'/assets/arcade/theme.js?retro-v1');
-  assert.match(html,/app.js\?site-nav-v1/);
+  assert.match(html,/app.js\?shelf-v1/);
 });
 test('new hero uses original local art, accessible game shelf and real navigation',()=>{
   assert.match(html,/id="game-shelf"/);assert.match(html,/class="retro-start" href="#game-shelf"/);

@@ -228,5 +228,5 @@ test('markup and UI expose original art, accessible controls, optional sound/sha
   assert.match(html,/id="brawl-board"[^>]*tabindex="0"[^>]*aria-describedby=/);assert.match(html,/id="brawl-status"[^>]*role="status"/);assert.match(css,/min-height:44px/);assert.match(css,/html\[data-theme="night"\] \.cabinet\.brawl-cabinet/);
   assert.match(ui,/pointercancel.*lostpointercapture/);assert.match(ui,/prefers-reduced-motion/);assert.match(ui,/visibilitychange/);assert.match(ui,/arcade:before-export/);assert.match(ui,/event\.altKey\|\|event\.ctrlKey\|\|event\.metaKey/);
   assert.doesNotMatch(ui,/fetch\(|localStorage|setInterval/);assert.doesNotMatch(read('assets/arcade/game-covers/brawl.svg'),/https?:\/\/(?!www\.w3\.org)/);
-  const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);for(const name of ['store','save-data','games','arcade-catalog','journal'])assert.equal(map.imports[`/assets/arcade/${name}.js`],`/assets/arcade/${name}.js?minesweeper-v1`);
+  const map=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]);for(const name of ['store','save-data','arcade-catalog','journal'])assert.equal(map.imports[`/assets/arcade/${name}.js`],`/assets/arcade/${name}.js?minesweeper-v1`);assert.equal(map.imports['/assets/arcade/games.js'],'/assets/arcade/games.js?shelf-v1');
 });
