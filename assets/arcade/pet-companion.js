@@ -1,14 +1,16 @@
-import {PET_IDLE_ACTIONS,PET_LISTEN_ACTIONS,PET_GESTURE_POSES,petGestureArt,choosePetAction,petWalkPhase} from './companion-actions.js?pet-state-v1';
+import {PET_IDLE_ACTIONS,PET_LISTEN_ACTIONS,PET_GESTURE_FRAMES,petGestureArt,choosePetAction,petWalkPhase} from './companion-actions.js?pet-state-v1';
 import {MAIL_DELIVERY_EVENT, MAIL_DELIVERY_TIMING, createMailDelivery} from '../mailbox/feedback.js?mail-delivery-v1';
 import { store } from './store.js';
 import { GIFTS, MAX_AFFECTION, growthProgress } from './pet-growth.js';
 import { clampPetPoint, petPoint, petRatios, isPetDrag, menuPoint, petOverlaps, planPetWalk, shouldYieldPet } from './companion-geometry.js?lobby-v2';
-import { createDailyLife, createDailyPoseSequence, dailyAllowed, dailyLine, WALK_FRAMES } from './companion-life.js?pet-state-v1';
+import { createDailyLife, createDailyPoseSequence, dailyAllowed, dailyLine, WALK_FRAMES, DAILY_DURATIONS, DAILY_POSE_FRAMES } from './companion-life.js?pet-theater-v1';
 
-import { createPetMusic } from './pet-music.js?pet-state-v1';
+import { createPetMusic } from './pet-music.js?pet-theater-v1';
 import { MUSIC_STATE_EVENT } from './music-feedback.js?music-friend-v1';
 
-import { PIXEL_PET_POSES as poses, pixelPetArt as art } from './pixel-pet-art.js';
+import { createPetTheater, petTheaterPlay, PET_THEATER_FRAMES, PET_THEATER_DURATIONS } from './pet-theater.js?pet-theater-v1';
+
+import { pixelPetArt as art } from './pixel-pet-art.js';
 
 /** Viewport companion. Autonomous routines never change saved position or pet stats. */
 export function initCompanion({ onCare, onManage }) {
@@ -52,13 +54,28 @@ export function initCompanion({ onCare, onManage }) {
   let previewIndex = 0;
   let lastVisualAction = null;
   let lastPointer = null;
-  const poseSequence = createDailyPoseSequence({setPose});
+  const theater = createPetTheater();
+  const theaterAuto = $('pet-theater-auto');
+  const theaterScene = $('pet-theater-scene');
+  const poseSequence = createDailyPoseSequence({setPose, frames:{...DAILY_POSE_FRAMES, ...PET_THEATER_FRAMES}});
+  function refreshTheater() {
+    const current = theater.current();
+    $('pet-theater-status').textContent = current ? `北京时间 · ${current.play.period}（${current.play.hours}）· ${theaterAuto.checked ? '偶尔上演' : '自动小剧场已关闭'}。` : '北京时间暂不可用，仍可手动预览。';
+  }
+  function ambientLine(kind) { return petTheaterPlay(kind)?.line ?? dailyLine(kind); }
+  function chooseAmbient(state, {music=false,lastAction=null}={}) {
+    refreshTheater();
+    return theater.pick(state,{enabled:theaterAuto.checked,lastAction}) ?? choosePetAction(state,Math.random,{music,lastAction});
+  }
   const game = $('arcade-player');
   const lobby = $('arcade');
   const inArcade = target => game.contains(target) || lobby.contains(target);
   const inDoodle = target => !!target?.closest?.('#pixel-doodle, #pixel-stickers, #sticker-layer, #sticker-dock');
   const inWorkspace = target => inArcade(target) || inDoodle(target) || !!target?.closest?.('#rabbit-mailbox, #pixel-aquarium, #sharing-corner');
-  for (const pose of [...poses,...PET_GESTURE_POSES]) { const image = new Image(); image.src = petGestureArt(pose)??art(pose); }
+  const warmed=new Set();
+  function warmPose(pose){if(warmed.has(pose))return;warmed.add(pose);const image=new Image();image.src=petGestureArt(pose)??art(pose);}
+  function warmAction(kind){for(const [,pose] of PET_THEATER_FRAMES[kind]??PET_GESTURE_FRAMES[kind]??[])warmPose(pose);if(kind==='walk')for(const pose of WALK_FRAMES)warmPose(pose);}
+  warmPose(pet.sleeping?'sleep':'idle');
 
   function viewport() {
     const visual = window.visualViewport;
@@ -127,6 +144,7 @@ export function initCompanion({ onCare, onManage }) {
   function setPose(pose) {
     if (pose === currentPose) return;
     currentPose = pose;
+    warmPose(pose);
     root.dataset.pose = pose;
     $('desktop-pet-image').src = petGestureArt(pose)??art(pose);
   }
@@ -136,6 +154,8 @@ export function initCompanion({ onCare, onManage }) {
     if (walkFrame !== null) cancelAnimationFrame(walkFrame);
     walkFrame = null; walking = null;
     root.dataset.behavior = 'idle';
+    theaterScene.hidden = true;
+    delete root.dataset.theater;
     delete root.dataset.direction;
     delete root.dataset.gesture;delete root.dataset.peekDirection;
     if (!drag && performance.now() >= careUntil) setPose(pet.sleeping ? 'sleep' : 'idle');
@@ -158,6 +178,7 @@ export function initCompanion({ onCare, onManage }) {
     routine?.interrupt(delay);
   }
   function syncRoutine() {
+    refreshTheater();
     deliveryCue?.sync();
     if (document.hidden || !windowFocused || preferences.minimized || pet.sleeping || reducedMotion.matches || !game.hidden || pageAway) routine?.pause();
     else routine?.start();
@@ -324,13 +345,20 @@ export function initCompanion({ onCare, onManage }) {
     musicCompanion?.sync();
     if (busyUntil > performance.now()) quietTimer = setTimeout(updateYield, busyUntil - performance.now() + 10);
   }
-  function beginDaily(kind, { duration, speak }) {
+  function beginDaily(kind, { duration, speak, forced = false }) {
+    warmAction(kind);
     lastVisualAction=kind;
     root.dataset.behavior = kind;
+    const play = petTheaterPlay(kind);
+    if (play) {
+      if (!forced) theater.markStarted(kind);
+      root.dataset.theater = kind;
+      theaterScene.hidden = false;
+    }
     if(PET_IDLE_ACTIONS.some(a=>a.id===kind))root.dataset.gesture=kind;
     if(kind==='peek'){const center=root.getBoundingClientRect().left+dimensions().width/2;root.dataset.peekDirection=lastPointer&&lastPointer.x<center?'left':'right';}
     $('pet-play-sparkles').hidden = !['peek','hop'].includes(kind);
-    if (kind !== 'walk') { poseSequence.play(kind); if (speak) say(dailyLine(kind), null, { ambient: true }); return; }
+    if (kind !== 'walk') { poseSequence.play(kind); if (speak) say(ambientLine(kind), null, { ambient: true }); return; }
     const plan = walkPlan();
     if (!plan) { stopDaily(); return; }
     walking = plan;
@@ -354,8 +382,8 @@ export function initCompanion({ onCare, onManage }) {
     }
     walkFrame = requestAnimationFrame(step);
   }
-  routine = createDailyLife({ getContext: () => ({...context(), lastAction:lastVisualAction,careActive: performance.now() < careUntil || musicCompanion?.active()}), onAction: beginDaily, onStop: stopDaily });
-  musicCompanion = createPetMusic({getContext:context,chooseGesture:(state,last)=>choosePetAction(state,Math.random,{music:true,lastAction:lastVisualAction??last}), onStart({speak, variant, duration}) {
+  routine = createDailyLife({ durations:{...DAILY_DURATIONS,...PET_THEATER_DURATIONS}, chooseAction:state=>chooseAmbient(state,{lastAction:state.lastAction})?.id??null, getContext: () => ({...context(), lastAction:lastVisualAction,careActive: performance.now() < careUntil || musicCompanion?.active()}), onAction: beginDaily, onStop: stopDaily });
+  musicCompanion = createPetMusic({getContext:context,chooseGesture:(state,last)=>chooseAmbient(state,{music:true,lastAction:lastVisualAction??last}), onStart({speak, variant, duration}) {
     routine.interrupt(duration + 3000);
     lastVisualAction=variant;
     const listening=PET_LISTEN_ACTIONS.some(a=>a.id===variant);
@@ -363,7 +391,7 @@ export function initCompanion({ onCare, onManage }) {
     root.dataset.listening = String(listening);
     root.dataset.musicGesture = variant;
     $('pet-music-notes').hidden = !listening;
-    if (speak) say(dailyLine(listening?'music':variant), null, {ambient:true, music:true});
+    if (speak) say(ambientLine(listening?'music':variant), null, {ambient:true, music:true});
   }, onStop() {
     stopDaily();
     root.dataset.listening = 'false';
@@ -472,6 +500,22 @@ export function initCompanion({ onCare, onManage }) {
     musicCompanion.interrupt(6500);
     if (!routine.preview(kind)) say('我先安静等一会儿，等你忙完再伸个懒腰。');
   });
+  theaterAuto.addEventListener('change', () => {
+    refreshTheater();
+    if (root.dataset.theater) { routine.interrupt(); musicCompanion.interrupt(6000); }
+  });
+  $('pet-preview-theater').addEventListener('click', () => {
+    refreshTheater();
+    if (pet.sleeping) { say('它睡得正香，先轻轻叫醒再看小剧场吧。'); return; }
+    if (reducedMotion.matches) { say('已跟随减少动态效果设置，今天就静静陪你。'); return; }
+    const selected = $('pet-theater-play').value;
+    const play = selected === 'current' ? theater.current()?.play : petTheaterPlay(selected);
+    if (!play) return;
+    if (preferences.minimized) patchPreferences({minimized:false});
+    musicCompanion.interrupt(play.duration + 3000);
+    if (!routine.preview(play.id)) say('等你忙完，小剧场再轻轻开幕。');
+  });
+  document.addEventListener('site:section-change', refreshTheater);
   $('desktop-pet-play-gift').addEventListener('click', playGift);
   $('desktop-pet-stroll').addEventListener('click', () => {
     if (preferences.activity !== 'free') { say('现在是原地陪伴。打开自由活动后，我再去散步。'); return; }

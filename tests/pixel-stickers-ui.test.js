@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {initStickerDesktop} from '../assets/arcade/sticker-desktop-ui.js';
 import {mountPixelStickers} from '../assets/arcade/pixel-stickers-ui.js';
 import {STICKER_KEY,STICKER_BYTES,emptyStickers,addSticker,serializeStickers,parseStickers} from '../assets/arcade/pixel-stickers.js';
 import {doodleTemplate,blankDoodle} from '../assets/arcade/pixel-doodle.js';
 const art=(title='月光兔兔')=>({title,doc:doodleTemplate('rabbit')}),layout=(id='one',title='月光兔兔')=>addSticker(emptyStickers(),art(title),id),flush=()=>new Promise(r=>setImmediate(r));
-function fixture({raw=null,failRead=false,failWrite=false}={}){
+function fixture({raw=null,failRead=false,failWrite=false,resident=false}={}){
  class Events{listeners=new Map();addEventListener(n,f){if(!this.listeners.has(n))this.listeners.set(n,new Set());this.listeners.get(n).add(f);}removeEventListener(n,f){this.listeners.get(n)?.delete(f);}dispatchEvent(e){for(const f of this.listeners.get(e.type)??[])f(e);}fire(n,args={}){const event={type:n,target:this,button:0,pointerType:'mouse',pointerId:1,clientX:100,clientY:100,defaultPrevented:false,preventDefault(){this.defaultPrevented=true;},...args};this.dispatchEvent(event);return event;}}
  const doc=new Events();doc.hidden=false;doc.documentElement={clientWidth:1440};doc.activeElement=null;
  class Node extends Events{parent=null;children=[];dataset={};attrs={};style={};hidden=false;disabled=false;textContent='';value='';files=[];ownerDocument=doc;capture=null;
@@ -13,7 +14,9 @@ function fixture({raw=null,failRead=false,failWrite=false}={}){
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Node());return nodes.get(id);},root=new Node(),layer=new Node(),dock=new Node(),lock=new Node();dock.append(lock);dock.querySelector=()=>lock;root.querySelector=s=>node(s.slice(1));doc.createElement=()=>new Node();doc.getElementById=id=>node(id);node('arcade-player').hidden=true;
  const data=new Map([['arcade','game'],['album','art'],['farm','farm'],['canvas','current']]);if(raw!==null)data.set(STICKER_KEY,raw);const reads=[],writes=[],storage={getItem:k=>{reads.push(k);if(failRead)throw Error('private');return data.get(k)??null;},setItem:(k,v)=>{if(failWrite)throw Error('quota');writes.push([k,v]);data.set(k,v);}};
  const win=new Events();win.innerWidth=1440;win.innerHeight=900;win.CustomEvent=class{constructor(type){this.type=type;}};const timers=[],urls=[],revoked=[];win.setTimeout=fn=>timers.push(fn);const urlAPI={createObjectURL:blob=>{const url='blob:sticker-'+urls.length;urls.push({blob,url});return url;},revokeObjectURL:url=>revoked.push(url)};let ids=0;
- const ui=mountPixelStickers(root,{layer,dock,getStorage:()=>storage,hostWindow:win,urlAPI,newId:()=> 'new-'+ ++ids});const click=id=>node(id).fire('click'),view=()=>layer.children[0],select=(index=0)=>node('sticker-list').fire('click',{target:node('sticker-list').children[index]});
+ const options={getStorage:()=>storage,hostWindow:win,urlAPI,newId:()=> 'new-'+ ++ids};
+ const get=doc.getElementById;doc.getElementById=id=>id==='pixel-stickers'?root:id==='sticker-layer'?layer:id==='sticker-dock'?dock:get(id);
+ const ui=resident?initStickerDesktop(doc,options):mountPixelStickers(root,{...options,layer,dock});const click=id=>node(id).fire('click'),view=()=>layer.children[0],select=(index=0)=>node('sticker-list').fire('click',{target:node('sticker-list').children[index]});
  return {ui,root,layer,dock,lock,node,doc,win,data,storage,reads,writes,urls,revoked,timers,click,view,select,block:(r,w=r)=>{failRead=r;failWrite=w;}};
 }
 test('opening restores only sticker key, starts locked and never writes any save',()=>{const f=fixture({raw:serializeStickers(layout())});assert.equal(f.ui.editing,false);assert.equal(f.layer.dataset.editing,'false');assert.equal(f.view().tabIndex,-1);assert.equal(f.view().attrs.role,'img');assert.equal(f.view().children[1].hidden,true);assert.equal(f.dock.hidden,true);assert.deepEqual(f.reads,[STICKER_KEY]);assert.equal(f.writes.length,0);f.ui.dispose();});
@@ -41,3 +44,16 @@ test('safe names never use HTML and disposal removes listeners, layer and late f
 test('markup and CSS make locked decoration inert and transparent, while arrangement has 44px touch handles',()=>{const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../assets/arcade/pixel-stickers.css',import.meta.url),'utf8'),src=readFileSync(new URL('../assets/arcade/pixel-stickers-ui.js',import.meta.url),'utf8');assert.match(html,/id="sticker-layer"[^>]*data-editing="false"/);assert.match(html,/id="sticker-export-text"[^>]*readonly/);assert.match(html,/id="sticker-import-text"[^>]*maxlength="131072"/);assert.match(css,/\.pixel-sticker\{[^}]*pointer-events:none[^}]*background:transparent/);assert.match(css,/data-editing="true"[^}]*pointer-events:auto/);assert.match(css,/\.sticker-resize\{[^}]*width:44px;height:44px/);assert.doesNotMatch(src,/fetch\(|innerHTML|store\.js|setInterval|requestAnimationFrame/);});
 
 test('a still-open game prevents restarting arrangement or catching pointers; adding remains saved and inert',()=>{const f=fixture();f.node('arcade-player').hidden=false;f.doc.fire('arcade:game-change');const result=f.ui.add(art());assert.equal(result.ok,true);assert.equal(f.ui.editing,false);assert.equal(f.layer.hidden,true);assert.match(result.message,/收起游戏/);f.click('sticker-toggle');assert.equal(f.ui.editing,false);const count=f.writes.length;f.click('sticker-right');assert.equal(f.writes.length,count);f.node('arcade-player').hidden=true;f.doc.fire('arcade:game-change');f.click('sticker-toggle');assert.equal(f.ui.editing,true);f.ui.dispose();});
+
+
+test('resident saved stickers appear before the editor and repeated editor visits reuse one instance',()=>{
+ const f=fixture({raw:serializeStickers(layout()),resident:true});
+ assert.equal(f.layer.children.length,1);assert.equal(f.layer.hidden,false);assert.equal(f.ui.editing,false);assert.equal(f.writes.length,0);
+ const before=[...f.win.listeners.values()].reduce((n,v)=>n+v.size,0),view=f.view();
+ for(let i=0;i<10;i++)assert.equal(initStickerDesktop(f.doc),f.ui);
+ assert.equal(f.view(),view);assert.equal([...f.win.listeners.values()].reduce((n,v)=>n+v.size,0),before);assert.deepEqual(f.reads,[STICKER_KEY]);
+ f.ui.dispose();
+});
+test('resident initializer tolerates no document or missing markup without retaining a failed instance',()=>{
+ assert.equal(initStickerDesktop(null),null);const doc={getElementById:()=>null};assert.equal(initStickerDesktop(doc),null);assert.equal(initStickerDesktop(doc),null);
+});

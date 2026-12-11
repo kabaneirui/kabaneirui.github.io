@@ -1,0 +1,6 @@
+/* Desktop-neutral loading feedback; no mobile layout changes. Existing live sections are never cloned. */
+.runtime-load-state{grid-column:1/-1;border:1px solid var(--retro-purple,#9470b0);padding:12px 16px;margin:12px 0;background:var(--retro-panel,#211930);color:var(--ink,#f0e7fa);font:12px/1.8 var(--pixel,monospace)}
+.runtime-load-state[hidden]{display:none}
+.runtime-load-state p{margin:0}
+.runtime-load-state button{margin-top:8px;border:1px solid var(--retro-purple,#9470b0);padding:6px 12px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.runtime-load-state button:focus-visible{outline:2px solid var(--retro-cyan,#74e5eb);outline-offset:3px}

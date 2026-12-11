@@ -1,6 +1,7 @@
 import { createHuarong, movePiece, canMove, hasEscaped } from './huarong.js';
 import { store } from './store.js';
 import { MAX_UNDO, newRoundId, rewardCompletion } from './save-data.js';
+import { createActiveClock } from './active-clock.js?runtime-v1';
 
 const $ = (id) => document.getElementById(id);
 const panel = $('huarong-game');
@@ -25,6 +26,7 @@ let hintTimeout = null;
 let startTime = null;
 let endTime = null;
 let pausedAt = null;
+let clockSuspended = false;
 let drag = null;
 
 function say(message, kind = '') {
@@ -35,6 +37,7 @@ function say(message, kind = '') {
 function updateTime() {
   const seconds = startTime === null ? 0 : Math.floor(((endTime ?? pausedAt ?? performance.now()) - startTime) / 1000);
   $('huarong-elapsed').textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  timeClock.sync(); saveClock.sync();
 }
 
 function render() {
@@ -247,7 +250,7 @@ $('huarong-reset').addEventListener('click', reset);
 level.addEventListener('change', reset);
 
 function updateActivity() {
-  if (panel.hidden || document.hidden) {
+  if (clockSuspended || panel.hidden || document.hidden) {
     if (startTime !== null && endTime === null && pausedAt === null) pausedAt = performance.now();
     if (worker) { cancelHint(); say('已停止提示计算。回来后可以继续玩。'); }
     drag = null;
@@ -256,10 +259,12 @@ function updateActivity() {
     startTime += performance.now() - pausedAt;
     pausedAt = null;
   }
+  timeClock.sync(); saveClock.sync();
 }
 document.addEventListener('arcade:game-change', updateActivity);
 document.addEventListener('visibilitychange', updateActivity);
-setInterval(() => { if (!panel.hidden && !document.hidden && startTime !== null && endTime === null) updateTime(); }, 250);
+window.addEventListener('pagehide', () => { clockSuspended = true; updateActivity(); });
+window.addEventListener('pageshow', () => { clockSuspended = false; updateActivity(); });
 function huarongSnapshot() {
   return { level: level.value, pieces: structuredClone(pieces), selected, history: structuredClone(history), steps: moveCount, roundId, elapsedMs: startTime === null ? 0 : Math.max(0, Math.floor((endTime ?? pausedAt ?? performance.now()) - startTime)) };
 }
@@ -276,13 +281,15 @@ function restoreHuarong(data) {
   const now = performance.now();
   startTime = moveCount > 0 || data?.elapsedMs > 0 ? now - (data?.elapsedMs ?? 0) : null;
   endTime = hasEscaped(pieces) ? now : null;
-  pausedAt = startTime !== null && endTime === null && (panel.hidden || document.hidden) ? now : null;
+  pausedAt = startTime !== null && endTime === null && (clockSuspended || panel.hidden || document.hidden) ? now : null;
   say(data ? hasEscaped(pieces) ? '上次已经解围成功！可以换个布局继续挑战。' : '上次的棋盘和悔棋记录都在，接着想想看。' : '移动棋子，给曹操腾出通向下方出口的路。', hasEscaped(pieces) ? 'success' : '');
   render();
 }
 store.subscribe((save, event) => { if (event.reason === 'restore') restoreHuarong(save.games.huarong); });
 document.addEventListener('arcade:before-export', persistHuarong);
-setInterval(() => { if (!panel.hidden && !document.hidden && startTime !== null && endTime === null) persistHuarong(); }, 5000);
+const clockAllowed = () => !clockSuspended && !panel.hidden && !document.hidden && startTime !== null && endTime === null && pausedAt === null;
+const timeClock = createActiveClock({ allowed: clockAllowed, onTick: updateTime });
+const saveClock = createActiveClock({ allowed: clockAllowed, onTick: persistHuarong, interval: 5000 });
 const savedHuarong = store.get().games.huarong;
 restoreHuarong(savedHuarong);
 if (!savedHuarong) persistHuarong();

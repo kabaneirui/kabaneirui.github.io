@@ -137,7 +137,7 @@ for(const local of [false,true]) test(`production SoundCloud default preserves l
 });
 test('default playlist cache revision reaches the configuration alongside the shared tenth-game save module pins',()=>{
   const read=path=>readFileSync(new URL(`../${path}`,import.meta.url),'utf8');
-  assert.match(read('index.html'),/app.js\?pet-state-v1/);assert.match(read('assets/arcade/app.js'),/music-ui.js\?music-friend-v1/);
+  assert.match(read('index.html'),/app.js\?runtime-v1/);assert.match(read('assets/arcade/app.js'),/music-ui.js\?music-friend-v1/);
   assert.match(read('assets/arcade/music-ui.js'),/music-embed-ui.js\?soundcloud-default-v1/);assert.match(read('assets/arcade/music-embed-ui.js'),/embeds.json\?soundcloud-default-v1/);
   const map=JSON.parse(read('index.html').match(/<script type="importmap">([^<]+)<\/script>/)[1]);
   assert.equal(map.imports['/assets/arcade/store.js'],'/assets/arcade/store.js?minesweeper-v1');assert.equal(map.imports['/assets/arcade/music.js'],'/assets/arcade/music.js?soundcloud-v1');

@@ -91,9 +91,9 @@ test('state adjustment stays presentation-only and the browser dependency chain 
  const source=read('assets/arcade/companion-actions.js'),ui=read('assets/arcade/pet-companion.js'),html=read('index.html');
  assert.doesNotMatch(source,/store|localStorage|fetch\(|setInterval|Date\.|performance\.|\.update\(/);
  assert.match(ui,/petState: \{ fullness: pet.fullness, mood: pet.mood, energy: pet.energy, cleanliness: pet.cleanliness \}/);
- assert.match(ui,/companion-actions.js\?pet-state-v1/);assert.match(ui,/companion-life.js\?pet-state-v1/);assert.match(ui,/pet-music.js\?pet-state-v1/);
- assert.match(read('assets/arcade/companion-life.js'),/companion-actions.js\?pet-state-v1/);assert.match(read('assets/arcade/pet-music.js'),/companion-life.js\?pet-state-v1/);
- assert.match(html,/app.js\?pet-state-v1/);assert.match(read('assets/arcade/app.js'),/pet-ui.js\?pet-state-v1/);assert.match(read('assets/arcade/pet-ui.js'),/pet-companion.js\?pet-state-v1/);
+ assert.match(ui,/companion-actions.js\?pet-state-v1/);assert.match(ui,/companion-life.js\?pet-theater-v1/);assert.match(ui,/pet-music.js\?pet-theater-v1/);
+ assert.match(read('assets/arcade/companion-life.js'),/companion-actions.js\?pet-state-v1/);assert.match(read('assets/arcade/pet-music.js'),/companion-life.js\?pet-theater-v1/);
+ assert.match(html,/app.js\?runtime-v1/);assert.match(read('assets/arcade/app.js'),/pet-ui.js\?runtime-v1/);assert.match(read('assets/arcade/pet-ui.js'),/pet-companion.js\?runtime-v1/);
  assert.match(html,/pet-gestures.css\?pet-gestures-v1/);assert.match(html,/精力低时更容易打哈欠/);
  const imports=JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports;
  assert.equal(imports['/assets/arcade/store.js'],'/assets/arcade/store.js?minesweeper-v1');assert.equal(imports['/assets/arcade/music.js'],'/assets/arcade/music.js?soundcloud-v1');

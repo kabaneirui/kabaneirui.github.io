@@ -1,0 +1,29 @@
+/* Temporary scenery inside the existing touch target, never saved equipment. */
+.companion-theater-settings{display:grid;gap:10px;margin:16px 0;padding:14px;border:2px solid var(--retro-purple);min-width:0}
+.companion-theater-settings legend{padding:0 8px;font-weight:700}
+.companion-theater-settings p{margin:0;font-size:13px;line-height:1.8}
+.companion-theater-settings #pet-theater-status{color:var(--retro-cyan);font-weight:700}
+.companion-theater-settings details{border-top:1px dashed var(--retro-purple);padding-top:8px}
+.companion-theater-settings summary{cursor:pointer;font-size:13px}
+.companion-theater-settings details p{margin-top:8px}
+.companion-theater-settings select{max-width:100%;min-height:44px}
+.pet-theater-scene{position:absolute;inset:0;pointer-events:none;z-index:3}
+.pet-theater-scene[hidden]{display:none}
+.pet-theater-scene>span{display:none;position:absolute;pointer-events:none}
+html[data-theme] .desktop-pet[data-theater] .desktop-pet-image{transform-origin:50% 90%;animation:pet-theater-rest 5s steps(8,end) 1}
+.desktop-pet[data-theater="theater-morning"] .pet-theater-sun{display:block;left:21%;top:24%;width:9px;height:9px;background:#ffdd91;box-shadow:-3px 3px #f1af60,3px -3px #ffedbb,0 -9px 0 -3px #ffdd91,0 9px 0 -3px #ffdd91,-9px 0 0 -3px #ffdd91,9px 0 0 -3px #ffdd91;animation:pet-theater-glint 4.5s steps(6,end) 1}
+html[data-theme] .desktop-pet[data-theater="theater-morning"] .desktop-pet-image{animation:pet-theater-wake 4.5s steps(9,end) 1}
+.desktop-pet[data-theater="theater-afternoon"] .pet-theater-shadow{display:block;left:28%;top:82%;width:44%;height:4%;background:#523c6b66;box-shadow:3px 2px #38234844;z-index:-1;animation:pet-theater-shadow 4.8s steps(10,end) 1}
+html[data-theme] .desktop-pet[data-theater="theater-afternoon"] .desktop-pet-image{animation:pet-theater-play 4.8s steps(12,end) 1}
+.desktop-pet[data-theater="theater-evening"] .pet-theater-breeze{display:block;left:19%;top:27%;color:#a9e6da;font:24px/1 var(--pixel);text-shadow:2px 2px #241835;animation:pet-theater-breeze 4.6s steps(10,end) 1}
+.desktop-pet[data-theater="theater-night"] .pet-theater-pillow{display:block;left:38%;top:72%;width:26%;height:15%;background:#beafe8;border:3px solid #715595;box-shadow:3px 3px #3d275f,inset 3px 3px #eadcfb,inset -3px -3px #9c83c2;transform:rotate(-5deg);animation:pet-theater-pillow 5s steps(8,end) 1}
+.pet-theater-pillow::after{content:"✦";display:block;color:#f9df99;font:14px/1 var(--pixel);text-align:center}
+.desktop-pet[data-theater="theater-night"] .pet-theater-moon{display:block;left:24%;top:22%;color:#ead7ab;font:22px/1 var(--pixel);text-shadow:2px 2px #3d275f;animation:pet-theater-glint 5s steps(8,end) 1}
+@keyframes pet-theater-rest{0%,100%{transform:rotate(0)}25%,65%{transform:rotate(-2deg) translateY(2px)}}
+@keyframes pet-theater-wake{0%,100%{transform:scale(1)}20%{transform:rotate(-2deg)}45%{transform:rotate(2deg)}70%{transform:scaleY(1.02) translateY(-2px)}}
+@keyframes pet-theater-play{0%,100%{transform:translateY(0)}25%{transform:rotate(-2deg)}45%{transform:translateY(-5px)}60%{transform:translateY(1px)}80%{transform:rotate(2deg)}}
+@keyframes pet-theater-shadow{0%,100%{transform:scaleX(1)}45%{transform:scaleX(.7)}60%{transform:scaleX(1.08)}}
+@keyframes pet-theater-glint{0%,100%{opacity:0}20%,80%{opacity:1}50%{opacity:.65}}
+@keyframes pet-theater-breeze{0%,100%{opacity:0;transform:translateX(0)}25%{opacity:1}80%{opacity:.6;transform:translateX(12px)}}
+@keyframes pet-theater-pillow{0%,100%{opacity:0;transform:translateY(4px) rotate(-5deg)}20%,80%{opacity:1;transform:translateY(0) rotate(-5deg)}50%{transform:translateY(1px) rotate(-3deg)}}
+@media(prefers-reduced-motion:reduce){.pet-theater-scene{display:none!important}html[data-theme] .desktop-pet[data-theater] .desktop-pet-image{animation:none!important;transform:none!important}}

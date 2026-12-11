@@ -176,10 +176,10 @@ test('old seven-section session remains compatible and adds only a sharing coord
 test('markup, responsive styles, desktop pet avoidance and isolated cache chain are integrated', () => {
   const html = read('index.html'), ui = read('assets/sharing/ui.js'), css = read('assets/sharing/sharing.css');
   assert.match(html, /id="sharing-corner"[^>]*data-site-surface="sharing"/); assert.match(html, /data-site-link="sharing"/); assert.match(html, /option value="sharing"/);
-  assert.match(html, /sharing\/ui.js\?sharing-community-v1/); assert.match(html, /sharing\/sharing.css\?sharing-v2/); assert.match(html, /app.js\?pet-state-v1/);
+  assert.match(read('assets/arcade/app.js'), /sharing\/ui.js\?sharing-community-v1/); assert.match(html, /sharing\/sharing.css\?sharing-v2/); assert.match(html, /app.js\?runtime-v1/);
   assert.match(html, /site-navigation-ui.js\?noticeboard-v1/); assert.match(read('assets/navigation/site-navigation-ui.js'), /site-navigation.js\?noticeboard-v1/);
   assert.match(read('assets/navigation/site-navigation.css'), /repeat\(8,/); assert.match(css, /max-width:540px/); assert.match(css, /min-height:44px/); assert.match(css, /\[hidden\]/);
-  assert.match(read('assets/arcade/pet-companion.js'), /#sharing-corner button, #sharing-corner input/); assert.match(read('assets/arcade/pet-ui.js'), /pet-companion.js\?pet-state-v1/);
+  assert.match(read('assets/arcade/pet-companion.js'), /#sharing-corner button, #sharing-corner input/); assert.match(read('assets/arcade/pet-ui.js'), /pet-companion.js\?runtime-v1/);
   assert.doesNotMatch(ui, /innerHTML|fetch\(|localStorage|sessionStorage|setInterval|requestAnimationFrame|setTimeout|addEventListener\('keydown'/);
   assert.ok(html.indexOf('id="sharing-corner"') < html.indexOf('id="music-corner"'));
   const imports = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports;
@@ -242,5 +242,5 @@ test('new markup explicitly labels summaries and preserves old cache/module iden
   assert.match(html, /data-sharing-type="game"/); assert.match(html, /小说 \/ 动画 \/ 游戏/); assert.match(html, /作品简介 · 资料整理/); assert.match(html, /站长的分享理由/);
   assert.doesNotMatch(html.slice(html.indexOf('id="sharing-fallback"'), html.indexOf('id="sharing-list"')), /展示模板|等待第一份/);
   assert.match(ui, /catalog.js\?sharing-v2/); assert.match(ui, /sharing.js\?sharing-v2/); assert.match(css, /repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(html, /site-navigation-ui.js\?noticeboard-v1/); assert.match(html, /app.js\?pet-state-v1/); assert.match(html, /town.js\?town-sharing-v1/);
+  assert.match(html, /site-navigation-ui.js\?noticeboard-v1/); assert.match(html, /app.js\?runtime-v1/); assert.match(html, /town.js\?town-sharing-v1/);
 });

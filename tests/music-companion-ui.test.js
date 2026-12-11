@@ -7,6 +7,7 @@ import {MAIL_DELIVERY_EVENT} from '../assets/mailbox/feedback.js';
 const config=JSON.parse(readFileSync(new URL('../assets/arcade/music/embeds.json',import.meta.url),'utf8'));
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function fixture(t){
+  const warmed=[];
   const keys=['document','window','Image','performance','setTimeout','clearTimeout','requestAnimationFrame','cancelAnimationFrame'];
   const original=new Map(keys.map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
   t.after(()=>{for(const [key,descriptor] of original){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}});
@@ -50,16 +51,17 @@ function fixture(t){
   }
   nodes.set('music-audio',new Audio());
   for(const id of ['desktop-pet','pet-speech','desktop-pet-menu','pet-music-notes','pet-play-sparkles','music-panel','arcade-player'])node(id).hidden=true;
+  node('pet-theater-auto').checked=true;node('pet-theater-play').value='current';node('pet-theater-scene').hidden=true;
   node('desktop-pet').replaceChildren(node('pet-touch'),node('desktop-pet-name'));
   const media=new Events();media.matches=false;
   const win=new Events();win.innerHeight=800;win.innerWidth=1200;win.matchMedia=()=>media;
   doc=new Events();doc.getElementById=node;doc.createElement=tag=>new Element(tag);doc.documentElement={clientWidth:1200};doc.body=new Element('body');doc.activeElement=doc.body;doc.hasFocus=()=>true;doc.querySelector=()=>null;doc.querySelectorAll=()=>[];doc.hidden=false;
   const scEvents=new Map(),calls={play:0,pause:0};const api=()=>({bind:(name,fn)=>scEvents.set(name,fn),unbind:name=>scEvents.delete(name),play:()=>calls.play++,pause:()=>calls.pause++,isPaused:fn=>fn(true)});
   api.Events={READY:'ready',PLAY:'play',PAUSE:'pause',FINISH:'finish',ERROR:'error'};win.SC={Widget:api};
-  for(const [key,value] of Object.entries({document:doc,window:win,Image:class{},performance:{now:()=>time},setTimeout:setTimer,clearTimeout:clearTimer,requestAnimationFrame:fn=>setTimer(()=>fn(time),16),cancelAnimationFrame:clearTimer}))Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});
+  for(const [key,value] of Object.entries({document:doc,window:win,Image:class{set src(value){warmed.push(value);}},performance:{now:()=>time},setTimeout:setTimer,clearTimeout:clearTimer,requestAnimationFrame:fn=>setTimer(()=>fn(time),16),cancelAnimationFrame:clearTimer}))Object.defineProperty(globalThis,key,{configurable:true,writable:true,value});
   const oldFetch=globalThis.fetch;t.after(()=>globalThis.fetch=oldFetch);
   globalThis.fetch=async url=>({ok:true,json:async()=>url.includes('embeds.json')?structuredClone(config):{version:1,tracks:[]}});
-  return {node,doc,win,media,scEvents,calls,advance,timers};
+  return {node,doc,win,media,scEvents,calls,advance,timers,warmed};
 }
 test('real music UI and companion share confirmed transport, preserve collapse, yield safely and never write a save',async t=>{
   const s=fixture(t);const oldRandom=Math.random;t.after(()=>Math.random=oldRandom);Math.random=()=>.9;const before=store.exportText();await import('../assets/arcade/music-ui.js?ui-test');await tick();await tick();
@@ -183,3 +185,70 @@ for(const energy of [50,0])test(`real confirmed music uses current energy ${ener
  s.doc.fire('arcade:music-state',{detail:{source:'embed',status:'playing',playing:true}});const root=s.node('desktop-pet');assert.equal(root.dataset.musicGesture,energy===0?'yawn':'grimace');assert.equal(root.dataset.gesture,energy===0?'yawn':'grimace');
  s.doc.fire('arcade:music-state',{detail:{source:'embed',status:'paused',playing:false}});assert.equal(root.dataset.behavior,'idle');assert.equal(store.exportText(),before);s.win.fire('pagehide');
 });
+
+
+test('companion warms only idle at startup, then the chosen action frames once without altering save',t=>{
+  const s=fixture(t),before=store.exportText();initCompanion({onCare:()=>{},onManage:()=>{}});
+  assert.equal(s.warmed.length,1);assert.match(s.warmed[0],/idle\.webp/);
+  const preview=s.node('pet-preview-daily');preview.fire('click');
+  assert.equal(s.node('desktop-pet').dataset.behavior,'look');assert.equal(new Set(s.warmed).size,s.warmed.length);assert.ok(s.warmed.length<10);assert.ok(s.warmed.some(src=>src.includes('head-left')));assert.ok(s.warmed.some(src=>src.includes('head-right')));
+  const count=s.warmed.length;s.advance(2000);assert.equal(s.warmed.length,count);
+  for(const kind of ['yawn','roll','grimace','nuzzle','walk','shake','sit','hop','scratch','doze','tail','peek'])preview.fire('click');
+  assert.equal(new Set(s.warmed).size,s.warmed.length);assert.ok(s.warmed.length<=33);s.win.fire('pagehide');s.advance(60000);assert.equal(store.exportText(),before);
+});
+
+function theaterClock(t, initial='2026-12-11T08:00:00') {
+  let stamp=Date.parse(`${initial}+08:00`);
+  const original=Object.getOwnPropertyDescriptor(Date,'now'), random=Math.random;
+  Object.defineProperty(Date,'now',{configurable:true,writable:true,value:()=>stamp});Math.random=()=>0;
+  t.after(()=>{Object.defineProperty(Date,'now',original);Math.random=random;});
+  return value=>stamp=Date.parse(`${value}+08:00`);
+}
+const theaterDurations={'theater-morning':4500,'theater-afternoon':4800,'theater-evening':4600,'theater-night':5000};
+for(const [kind,duration] of Object.entries(theaterDurations))test(`real ${kind} preview shows finite scenery, retains equipment and position, and cleans up`,t=>{
+  const s=fixture(t);theaterClock(t);const before=store.exportText();initCompanion({onCare:()=>{},onManage:()=>{}});
+  const root=s.node('desktop-pet'),scene=s.node('pet-theater-scene'),point=[root.style.left,root.style.top],toy=s.node('pet-gift-toy'),gift=[toy.hidden,toy.src,toy.dataset.gift];
+  assert.equal(s.warmed.length,1);s.node('pet-theater-play').value=kind;s.node('pet-preview-theater').fire('click');
+  assert.equal(root.dataset.theater,kind);assert.equal(root.dataset.behavior,kind);assert.equal(root.dataset.gesture,undefined);assert.equal(scene.hidden,false);assert.ok(s.warmed.length<12);assert.equal(new Set(s.warmed).size,s.warmed.length);
+  s.advance(duration-300);assert.equal(root.dataset.theater,kind);s.advance(300);assert.equal(root.dataset.theater,undefined);assert.equal(scene.hidden,true);assert.equal(root.dataset.behavior,'idle');assert.equal(root.dataset.pose,'idle');assert.deepEqual([root.style.left,root.style.top],point);assert.deepEqual([toy.hidden,toy.src,toy.dataset.gift],gift);assert.equal(store.exportText(),before);s.win.fire('pagehide');s.advance(120000);assert.equal(scene.hidden,true);
+});
+test('manual theater works out of period with automatic setting off and does not consume the current automatic play',t=>{
+  const s=fixture(t);theaterClock(t);initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');s.node('pet-theater-auto').checked=false;s.node('pet-theater-auto').fire('change');
+  s.node('pet-theater-play').value='theater-night';s.node('pet-preview-theater').fire('click');assert.equal(root.dataset.theater,'theater-night');s.advance(5000);assert.equal(root.dataset.theater,undefined);
+  for(let i=0;i<300;i++){s.advance(100);assert.equal(root.dataset.theater,undefined);}
+  s.node('pet-theater-auto').checked=true;s.node('pet-theater-auto').fire('change');let saw=false;
+  for(let i=0;i<120;i++){s.advance(100);if(root.dataset.theater==='theater-morning')saw=true;}assert.ok(saw);
+  assert.match(s.node('pet-theater-status').textContent,/北京时间 · 早晨/);s.win.fire('pagehide');
+});
+test('automatic theater starts after 20 idle seconds only, once per page/day, sharing original timer opportunities',t=>{
+  const s=fixture(t);theaterClock(t);const before=store.exportText();initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');
+  s.advance(19999);assert.equal(root.dataset.theater,undefined);let starts=0,last=null;
+  for(let i=0;i<1000;i++){s.advance(100);const current=root.dataset.theater??null;if(current&&!last){starts++;assert.equal(current,'theater-morning');}last=current;}
+  assert.equal(starts,1);assert.equal(store.exportText(),before);s.win.fire('pagehide');s.advance(120000);assert.equal(root.dataset.theater,undefined);assert.equal(s.node('pet-theater-scene').hidden,true);
+});
+test('manually previewing current theater does not consume its automatic opportunity',t=>{
+  const s=fixture(t);theaterClock(t);initCompanion({onCare:()=>{},onManage:()=>{}});s.node('pet-preview-theater').fire('click');assert.equal(s.node('desktop-pet').dataset.theater,'theater-morning');s.advance(4500);
+  let saw=false;for(let i=0;i<400;i++){s.advance(100);if(s.node('desktop-pet').dataset.theater==='theater-morning')saw=true;}assert.equal(saw,true);s.win.fire('pagehide');
+});
+test('disabling auto theater stops scenery immediately, but original random idle actions continue',t=>{
+  const s=fixture(t);theaterClock(t);const before=store.exportText();initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');s.advance(26000);assert.equal(root.dataset.theater,'theater-morning');
+  s.node('pet-theater-auto').checked=false;s.node('pet-theater-auto').fire('change');assert.equal(root.dataset.theater,undefined);assert.equal(s.node('pet-theater-scene').hidden,true);assert.match(s.node('pet-theater-status').textContent,/已关闭/);
+  let ordinary=false;for(let i=0;i<400;i++){s.advance(100);assert.equal(root.dataset.theater,undefined);if(root.dataset.gesture)ordinary=true;}assert.ok(ordinary);assert.equal(store.exportText(),before);s.win.fire('pagehide');
+});
+test('confirmed music can play the current theater without controlling audio, and pause cancels every frame',t=>{
+  const s=fixture(t);theaterClock(t);const before=store.exportText();initCompanion({onCare:()=>{},onManage:()=>{}});const root=s.node('desktop-pet');s.advance(23000);
+  s.doc.fire('arcade:music-state',{detail:{source:'embed',playing:true,status:'loading'}});assert.equal(root.dataset.theater,undefined);
+  s.doc.fire('arcade:music-state',{detail:{source:'embed',playing:true,status:'playing'}});assert.equal(root.dataset.theater,'theater-morning');assert.equal(root.dataset.musicGesture,'theater-morning');assert.equal(root.dataset.listening,'false');assert.equal(s.node('pet-music-notes').hidden,true);assert.match(s.node('pet-speech').textContent,/第一缕阳光/);assert.equal(s.calls.pause,0);
+  s.advance(650);assert.equal(root.dataset.pose,'scratch-up');s.doc.fire('arcade:music-state',{detail:{source:'embed',playing:false,status:'paused'}});assert.equal(root.dataset.theater,undefined);assert.equal(s.node('pet-theater-scene').hidden,true);assert.equal(root.dataset.pose,'idle');s.advance(1000);assert.equal(root.dataset.pose,'idle');assert.equal(s.calls.pause,0);assert.equal(store.exportText(),before);s.win.fire('pagehide');
+});
+test('theater period refreshes on navigation/foreground without creating a separate clock or catch-up queue',t=>{
+  const s=fixture(t),setWall=theaterClock(t);initCompanion({onCare:()=>{},onManage:()=>{}});const before=s.timers.size;
+  assert.match(s.node('pet-theater-status').textContent,/早晨/);setWall('2026-12-11T18:00:00');s.doc.fire('site:section-change',{detail:{view:'profile'}});assert.match(s.node('pet-theater-status').textContent,/傍晚/);assert.equal(s.timers.size,before);
+  s.doc.hidden=true;s.doc.fire('visibilitychange');setWall('2026-12-12T01:00:00');s.advance(86400000);assert.equal(s.node('desktop-pet').dataset.theater,undefined);s.doc.hidden=false;s.doc.fire('visibilitychange');assert.match(s.node('pet-theater-status').textContent,/夜间/);assert.equal(s.node('desktop-pet').dataset.theater,undefined);s.win.fire('pagehide');
+});
+for(const reason of ['menu','drag','hover','typing','yield','care','sleep','minimized','reduced','game','hidden','blur','pagehide'])test(`active theater cancels immediately for ${reason}, with no delayed scenery or save writes`,t=>{
+  const s=fixture(t);theaterClock(t);const before=store.exportText(),c=initCompanion({onCare:()=>{},onManage:()=>{}}),root=s.node('desktop-pet');s.node('pet-theater-play').value='theater-night';s.node('pet-preview-theater').fire('click');assert.equal(root.dataset.theater,'theater-night');
+  switch(reason){case 'menu':s.node('desktop-pet-name').fire('click');break;case 'drag':s.node('pet-touch').fire('pointerdown',{isPrimary:true,button:0,pointerId:1,clientX:1100,clientY:650,preventDefault(){}});break;case 'hover':root.fire('pointerenter');break;case 'typing':{const input=s.node('mail-guest-text');input.tag='textarea';s.doc.activeElement=input;s.doc.fire('focusin',{target:input});break;}case 'yield':{const panel=s.node('mail-panel');panel.getClientRects=()=>[{}];panel.getBoundingClientRect=()=>root.getBoundingClientRect();s.doc.querySelectorAll=()=>[panel];s.doc.fire('arcade:doodle-layout');break;}case 'care':c.say('吃点胡萝卜','feed');break;case 'sleep':{const save=store.get();save.pet.sleeping=true;c.render(save);break;}case 'minimized':{const save=store.get();save.settings.companion.minimized=true;c.render(save);break;}case 'reduced':s.media.matches=true;s.media.fire('change');break;case 'game':s.node('arcade-player').hidden=false;s.doc.fire('arcade:game-change');break;case 'hidden':s.doc.hidden=true;s.doc.fire('visibilitychange');break;case 'blur':s.win.fire('blur');break;case 'pagehide':s.win.fire('pagehide');break;}
+  assert.equal(root.dataset.theater,undefined);assert.equal(s.node('pet-theater-scene').hidden,true);s.advance(5200);assert.equal(root.dataset.theater,undefined);assert.equal(s.node('pet-theater-scene').hidden,true);assert.equal(store.exportText(),before);s.win.fire('pagehide');s.advance(120000);
+});
+test('theater previews never wake sleeping pets or override reduced-motion settings',t=>{const s=fixture(t);theaterClock(t);const c=initCompanion({onCare:()=>{},onManage:()=>{}}),save=store.get();save.pet.sleeping=true;c.render(save);s.node('pet-preview-theater').fire('click');assert.equal(s.node('desktop-pet').dataset.theater,undefined);assert.equal(s.node('desktop-pet').dataset.pose,'sleep');c.render(store.get());s.media.matches=true;s.media.fire('change');s.node('pet-preview-theater').fire('click');assert.equal(s.node('desktop-pet').dataset.theater,undefined);s.win.fire('pagehide');});

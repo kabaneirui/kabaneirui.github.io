@@ -5,7 +5,7 @@ import { formatCoopTime } from './coop.js';
 import { formatLinkTime } from './linkup.js';
 import { store } from './store.js';
 import { GIFTS, MAX_AFFECTION, growthProgress, growthFeedback, equipGift } from './pet-growth.js';
-import { initCompanion } from './pet-companion.js?pet-state-v1';
+import { initCompanion } from './pet-companion.js?runtime-v1';
 import { careForPet, arrangePet, validName, FURNITURE, parseBackup, petAchievements, MAX_BACKUP_BYTES } from './save-data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,6 +22,7 @@ for (const [key, gift] of Object.entries(GIFTS)) {
   card.className = 'collection-card';
   card.dataset.collection = key;
   const image = document.createElement('img');
+  image.loading = 'lazy'; image.decoding = 'async';
   image.src = `/assets/arcade/pet-gifts/${key}.svg`;
   image.width = 54; image.height = 54; image.alt = '';
   const copy = document.createElement('div');

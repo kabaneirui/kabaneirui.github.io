@@ -43,13 +43,13 @@ export function chooseDailyAction(context, random = Math.random) {
   return choosePetAction(context,random)?.id??null;
 }
 /** A single cancellable sprite-frame timer. Never mutate position or saved equipment. */
-export function createDailyPoseSequence({setPose, setTimer = setTimeout, clearTimer = clearTimeout}) {
+export function createDailyPoseSequence({setPose, frames: frameTable = DAILY_POSE_FRAMES, setTimer = setTimeout, clearTimer = clearTimeout}) {
   let timer = null, epoch = 0, disposed = false;
   function cancel() { clearTimer(timer); timer = null; epoch++; }
   return {
     play(kind) {
-      if (disposed || !Object.hasOwn(DAILY_POSE_FRAMES, kind)) return false;
-      cancel(); const frames = DAILY_POSE_FRAMES[kind], token = epoch;
+      if (disposed || !Object.hasOwn(frameTable, kind)) return false;
+      cancel(); const frames = frameTable[kind], token = epoch;
       function next(index) {
         if (disposed || token !== epoch) return;
         timer = null; setPose(frames[index][1]);
@@ -63,7 +63,7 @@ export function createDailyPoseSequence({setPose, setTimer = setTimeout, clearTi
   };
 }
 /** Single cancellable timer, injectable clock for deterministic lifecycle tests. */
-export function createDailyLife({ getContext, onAction, onStop, now = () => performance.now(), random = Math.random, setTimer = setTimeout, clearTimer = clearTimeout }) {
+export function createDailyLife({ getContext, onAction, onStop, now = () => performance.now(), random = Math.random, setTimer = setTimeout, clearTimer = clearTimeout, chooseAction = chooseDailyAction, durations = DAILY_DURATIONS }) {
   let timer = null, active = null, running = false, epoch = 0, lastAction = null;
   let nextWalkAt = 0, nextLineAt = now() + 90000;
   function cancel() { clearTimer(timer); timer = null; epoch++; }
@@ -71,30 +71,34 @@ export function createDailyLife({ getContext, onAction, onStop, now = () => perf
   function stopAction() { if (active) { active = null; onStop(); } }
   function startAction(kind, forced = false) {
     const context = getContext();
-    if (!Object.hasOwn(DAILY_DURATIONS,kind) || !dailyAllowed(context) || (kind === 'walk' && (context.activity !== 'free' || !context.canWalk)) || (kind === 'toy' && !['yarn','carrot'].includes(context.toy))) return false;
+    if (!Object.hasOwn(durations,kind) || !Number.isFinite(durations[kind]) || durations[kind] <= 0 || !dailyAllowed(context) || (kind === 'walk' && (context.activity !== 'free' || !context.canWalk)) || (kind === 'toy' && !['yarn','carrot'].includes(context.toy))) return false;
+    const startEpoch = epoch;
     if (active) stopAction();
+    if (!running || startEpoch !== epoch) return false;
     active = kind; lastAction = kind;
     if (kind === 'walk') nextWalkAt = now() + 25000;
     const speak = !!context.chatter && !context.speechActive && (forced || now() >= nextLineAt);
     if (speak) nextLineAt = now() + 90000;
-    const token=epoch;onAction(kind, { duration: DAILY_DURATIONS[kind], speak });
+    const token=epoch;onAction(kind, { duration: durations[kind], speak, forced });
     if(token!==epoch||active!==kind||!running)return false;
-    schedule(DAILY_DURATIONS[kind]); return true;
+    schedule(durations[kind]); return true;
   }
   function tick() {
     timer = null;
     if (!running) return;
     const context = getContext();
     if (context.hidden || context.minimized || context.sleeping || context.reducedMotion || context.gameView) { running = false; stopAction(); return; }
-    if (active) { stopAction(); schedule(DAILY_TIMING.rest + unitRandom(random) * DAILY_TIMING.restRange); return; }
-    const action = chooseDailyAction({ ...context, lastAction:context.lastAction??lastAction, canWalk: context.canWalk && now() >= nextWalkAt }, random);
-    if (action) startAction(action); else schedule(DAILY_TIMING.retry);
+    if (active) { const token = epoch; stopAction(); if (running && token === epoch) schedule(DAILY_TIMING.rest + unitRandom(random) * DAILY_TIMING.restRange); return; }
+    const token = epoch;
+    const action = dailyAllowed(context) ? chooseAction({ ...context, lastAction:context.lastAction??lastAction, canWalk: context.canWalk && now() >= nextWalkAt }, random) : null;
+    if (!running || token !== epoch) return;
+    if (!action || !startAction(action)) { if (running && token === epoch) schedule(DAILY_TIMING.retry); }
   }
   return {
     start() { if (running) return; running = true; schedule(DAILY_TIMING.first + unitRandom(random) * DAILY_TIMING.firstRange); },
     pause() { running = false; cancel(); stopAction(); },
     interrupt(delay = 6000) { cancel(); stopAction(); if (running) schedule(delay); },
-    preview(kind) { if (!running || !Object.hasOwn(DAILY_DURATIONS, kind)) return false; return startAction(kind, true); },
+    preview(kind) { if (!running || !Object.hasOwn(durations, kind)) return false; return startAction(kind, true); },
     activity: () => active,
   };
 }

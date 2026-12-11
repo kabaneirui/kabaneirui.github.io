@@ -1,5 +1,5 @@
 /** Occasional visual listening, never rhythm detection, saved progression or rewards. */
-import { dailyAllowed, unitRandom } from './companion-life.js?pet-state-v1';
+import { dailyAllowed, unitRandom } from './companion-life.js?pet-theater-v1';
 export const PET_MUSIC_TIMING = Object.freeze({duration:3600, interval:8000, maxInterval:14000, speech:90000, retry:1500});
 export function petMusicAllowed(context) {
   return dailyAllowed(context) && !context.gameView

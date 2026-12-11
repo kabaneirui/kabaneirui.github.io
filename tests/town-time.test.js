@@ -176,7 +176,7 @@ test('palettes and lights are scoped, pointer-transparent, motion-safe and keep 
 test('fresh scene resources and time helper are cache-versioned without touching shared save pins or companion modules', () => {
   const html = read('index.html'), js = read('assets/town/town.js'), css = read('assets/town/town.css');
   assert.match(html, /town\/town.css\?town-sharing-v1/); assert.match(html, /town\/town.js\?town-sharing-v1/); assert.match(js, /town-time.js\?town-season-v1/); assert.match(css, /village.svg\?town-daylight-v1/);
-  assert.match(html, /app.js\?pet-state-v1/); const imports = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports;
+  assert.match(html, /app.js\?runtime-v1/); const imports = JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports;
   assert.equal(imports['/assets/arcade/store.js'], '/assets/arcade/store.js?minesweeper-v1'); assert.equal(imports['/assets/arcade/music.js'], '/assets/arcade/music.js?soundcloud-v1');
 });
 

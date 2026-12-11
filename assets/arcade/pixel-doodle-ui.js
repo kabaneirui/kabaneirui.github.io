@@ -1,7 +1,7 @@
 import {DOODLE_SIZE,DOODLE_PALETTE,blankDoodle,doodlePoint,paintDoodleLine,fillDoodle,doodleTemplate,createDoodleHistory,drawDoodle,renderDoodlePNG} from './pixel-doodle.js?doodle-v1';
 import {DOODLE_SAVE_KEY,readDoodleSave,writeDoodleSave} from './doodle-save.js?doodle-v1';
 import {mountDoodleAlbum} from './doodle-album-ui.js?album-v1';
-import {mountPixelStickers} from './pixel-stickers-ui.js?stickers-v1';
+import {initStickerDesktop} from './sticker-desktop-ui.js?runtime-v1';
 const TOOL_NAMES={pencil:'画笔',eraser:'橡皮',fill:'填色',picker:'取色'};
 /** Scoped input and isolated autosave: opening this window never changes the arcade store. */
 export function mountPixelDoodle(root,{getStorage=()=>window.localStorage,hostWindow=window,renderPNG=renderDoodlePNG,urlAPI=URL,onSticker=null}={}) {
@@ -161,6 +161,6 @@ export function mountPixelDoodle(root,{getStorage=()=>window.localStorage,hostWi
   return {open,close,get:()=>editor?.get()??null,dispose(){finishStroke();album?.dispose();disposed=true;active=false;invalidatePNG();for(const cleanup of cleanups)cleanup();}};
 }
 if(typeof document!=='undefined'){
-  const stickers=mountPixelStickers(document.getElementById('pixel-stickers'),{layer:document.getElementById('sticker-layer'),dock:document.getElementById('sticker-dock')});
+  const stickers=initStickerDesktop(document);
   mountPixelDoodle(document.getElementById('pixel-doodle'),{onSticker:stickers?entry=>stickers.add(entry):null});
 }
